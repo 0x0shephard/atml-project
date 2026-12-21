@@ -50,7 +50,7 @@ You have only this repository as context. Read before doing anything:
 uv venv --python 3.11 .venv && uv pip install --python .venv/bin/python -e ".[dev]"
 .venv/bin/python -m pytest -q
 uv tool install kaggle --with six      # then the human runs: kaggle auth login
-kaggle quota                           # GPU hours left this week (30 per week, resets Fri 05:00 PKT)
+kaggle quota                           # GPU hours left this week (30 per week, resets Sat 05:00 PKT)
 ```
 
 The Kaggle account must be phone-verified, so it has GPU and internet access. `kaggle/push.sh

@@ -26,7 +26,7 @@ folders.
 ## Compute
 
 - Each person runs on their **own Kaggle account**: 30 GPU-h per week on T4×2, resetting
-  Friday 05:00 PKT. Three accounts give about 90 GPU-h per week, against roughly 120 GPU-h of
+  Saturday 05:00 PKT. Three accounts give about 90 GPU-h per week, against roughly 120 GPU-h of
   work left. So **about 2 weeks of runs** if everyone launches promptly after each reset.
 - One account can run **one session per notebook name**. To run two sessions at once, use
   `KERNEL=crs-run-b`, and give them different groups (see `kaggle/push.sh`).
@@ -190,11 +190,11 @@ human-checked detector. Most of this is small runs and careful checking, with no
 
 | Week starting | Lead | Member A | Member B |
 |---|---|---|---|
-| Fri 28 Nov | T01 AWQ main, T15 offline | T03 code + 7B smoke | T11 human check, T07, T08 |
-| Fri 5 Dec | T02 AWQ extend, T13 penalty | T04 r1-7b runs | T09, T10 vote4 |
-| Fri 12 Dec | T15 live, T16 | T04 finish, T05 qwen3-8b | T12 judge, T14 controls |
-| Fri 19 Dec | T17 draft | T06 7B extend | Reruns / gaps |
+| Sat 28 Nov | T01 AWQ main, T15 offline | T03 code + 7B smoke | T11 human check, T07, T08 |
+| Sat 5 Dec | T02 AWQ extend, T13 penalty | T04 r1-7b runs | T09, T10 vote4 |
+| Sat 12 Dec | T15 live, T16 | T04 finish, T05 qwen3-8b | T12 judge, T14 controls |
+| Sat 19 Dec | T17 draft | T06 7B extend | Reruns / gaps |
 | Jan | Full draft; decide ICML (late Jan) vs NeurIPS (May) | Gaps, ablations | Gaps, appendix tables |
 
-**Weekly sync:** each member updates their ledger rows before the Friday reset, so the next
+**Weekly sync:** each member updates their ledger rows before the Saturday reset, so the next
 week's launches can be planned from the ledger alone.

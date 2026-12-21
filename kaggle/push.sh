@@ -19,6 +19,10 @@ KERNEL=${KERNEL:-crs-run}
 BUILD="$ROOT/build/kaggle-$KUSER-$KERNEL"  # per notebook, so two pushes can overlap
 rm -rf "$BUILD" && mkdir -p "$BUILD/code" "$BUILD/results" "$BUILD/kernel"
 
+copy() {  # recursive copy; on macOS a clone that takes no extra disk space, elsewhere a normal copy
+  cp -cR "$@" 2>/dev/null || cp -R "$@"
+}
+
 dsver() {  # "<status> <version>" of a dataset; retries through API hiccups, "unknown 0" if it gives up
   local out
   for _ in 1 2 3 4 5; do
@@ -60,7 +64,7 @@ JSON
   fi
 }
 
-cp -r "$ROOT/src" "$ROOT/configs" "$ROOT/data" "$ROOT/pyproject.toml" "$BUILD/code/"
+copy "$ROOT/src" "$ROOT/configs" "$ROOT/data" "$ROOT/pyproject.toml" "$BUILD/code/"
 find "$BUILD/code" -name __pycache__ -prune -exec rm -rf {} +
 # stamp this upload; the kernel refuses to run code with another stamp. On 2026-11-23 a kernel
 # started before Kaggle had processed the new crs-code version, ran the previous one and failed
@@ -70,11 +74,12 @@ dataset "$BUILD/code" crs-code "crs-code"
 CODE_OLD=$DSV
 
 mkdir -p "$BUILD/results/results"
-[ -d "$ROOT/results" ] && cp -r "$ROOT/results/." "$BUILD/results/results/"
+[ -d "$ROOT/results" ] && copy "$ROOT/results/." "$BUILD/results/results/"
 # runs with a longer length limit live in their own folders (results-32k-ext/ ...): ship them too,
 # so an extend job resumes instead of starting over
 for d in "$ROOT"/results-*/; do
-  [ -d "$d" ] && cp -r "$d" "$BUILD/results/$(basename "$d")"
+  d=${d%/}  # BSD cp -R copies only the contents of "dir/"
+  [ -d "$d" ] && copy "$d" "$BUILD/results/$(basename "$d")"
 done
 touch "$BUILD/results/results/KEEP" "$BUILD/results/crs-results.marker"
 dataset "$BUILD/results" crs-results "crs-results"

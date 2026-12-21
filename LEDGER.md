@@ -16,7 +16,7 @@ the same commit as the results it describes. Rules are at the bottom.
   (late January) is possible only if the scale-up in W2 finishes by early January.
 - **Team plan and briefs for each member:** [docs/TEAM_PLAN.md](docs/TEAM_PLAN.md).
 
-_Last updated: 2026-11-27 (Lead): offline loop-stop estimate (T15 v2)._
+_Last updated: 2026-12-22 (Lead): R1 AWQ main runs launched (T01); two ledger errors corrected._
 
 ## Status at a glance
 
@@ -25,7 +25,7 @@ _Last updated: 2026-11-27 (Lead): offline loop-stop estimate (T15 v2)._
 | W0 Code and pipeline | Lead | ~95% | Tensor-parallel for 7–8B models (part of W2) |
 | W1 Core results, 1.5B/1.7B | Lead / B | ~80% | Qwen3 leftovers, finishing base-hf |
 | W2 Scale-up to 7–8B | **A** | 0% | Add 2-GPU support, then R1-7B base |
-| W3 Like-for-like with Lotfi (AWQ) | Lead | ~30% | R1 AWQ main runs after the 28 Nov reset |
+| W3 Like-for-like with Lotfi (AWQ) | Lead | ~30% | R1 AWQ main runs in progress (22 Dec), then the 32k extend |
 | W4 Fixes: word penalty (theirs), stopping rule (ours) | Lead / B | ~5% | Pen-hand on R1, offline early-stop study |
 | W5 Variance and voting (4 samples) | **B** | 0% | R1 vote4 runs |
 | W6 Measurement validity (human labels, judge) | **B** | ~40% | 40-row human check, judge run |
@@ -45,7 +45,7 @@ Each finding cites the run folders it comes from.
      Forced answers for the other 240 problems are still missing.
    - 3-bit: 44.4% → 49.4%.
    - 50% pruned: 53.1% → 56.7%.
-   - Qwen3 4-bit: 52.5% → 67.5%. (`scored_budget_*.jsonl`)
+   - Qwen3 4-bit: 55.9% → 67.5% on the same 338 problems. (`scored_budget_*.jsonl`)
 3. **Lotfi's rise is not reproduced with plain rounding (RTN).**
    - R1 full size had-it share: 26%, matching their 26%. At 32k it is 26–30%.
    - RTN W3: 18% at 8k and 24% at 32k, against their 52%.
@@ -72,7 +72,7 @@ Each finding cites the run folders it comes from.
      only where looping is heavy: Qwen3 wanda-50 +13 points, Qwen3 W4 +2.5, R1 asvd-r95 +2.5.
      Counting So/Therefore conclusions too fires far too early (R1 base 68% → 37% at k=2).
    - **Cutting the thinking at 4,096 tokens and forcing an answer does better on almost every
-     model** (R1: +2 to +5 points; Qwen3 W4: +15) and uses fewer tokens.
+     model** (R1: +2 to +5 points; Qwen3 W4: +12 on the same 338 problems) and uses fewer tokens.
    - The 4k budget was picked after seeing the 5 budgets, so it needs a held-out check.
    - **A loop-triggered stop adds nothing on top of a budget** (offline, 27 Nov;
      `scripts/loop_stop_offline.py`). The rule: when the thinking repeats itself (a 32-token
@@ -87,7 +87,7 @@ Each finding cites the run folders it comes from.
        it, which lags the loop by up to one budget step.
    - **Forcing the answer matters more than cutting early.** A cap at the 8k limit with a forced
      answer is as accurate as one at 4k: R1 base 71.9 vs 70.3; R1 W3 49.2 vs 49.4; Qwen3 W4 68.9
-     vs 67.5. The 4k cap only costs about 30% fewer tokens, so the 4k result is not a lucky pick.
+     vs 67.5. The 4k cap uses about 30% fewer tokens, so the 4k result is not a lucky pick.
    - **Practical point:** when the live loop stop (64x8) fires, it should force an answer instead
      of scoring the chain as cut off. That alone lifts R1 asvd-r95 from 33% to 48%.
    - **Lotfi's word penalty has not been run by us yet** (T13), so there is no head-to-head.
@@ -219,7 +219,7 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 
 | ID | Task | Owner | Pri | GPU-h | Status | Output folder |
 |---|---|---|---|---|---|---|
-| T01 | R1 AWQ main runs + forced answers (`r1-awq.yaml r1-awq-main`): W3 and W4 on Pile (as Lotfi), W3 on in-domain chains | Lead | P0 | 6 | todo (after 28 Nov reset) | `results/r1-1.5b/awq-*` |
+| T01 | R1 AWQ main runs + forced answers (`r1-awq.yaml r1-awq-main`): W3 and W4 on Pile (as Lotfi), W3 on in-domain chains | Lead | P0 | 6 | running since 2026-12-22 on jonraza15 (limit 7 h + 1.5 h forced answers) | `results/r1-1.5b/awq-*` |
 | T02 | R1 AWQ 32k extend on MATH-500 (`r1-awq-extend`), all three AWQ versions | Lead | P0 | 6 | blocked on T01 | `results-32k-ext/r1-1.5b/awq-*` |
 | T03 | 2-GPU (tensor-parallel) support for 7–8B models | A | P0 | 1 (test) | todo | code |
 | T04 | R1-Distill-Qwen-7B: base, rtn-w4, rtn-w3, awq-w4, awq-w3, wanda-50 + forced answers | A | P0 | ~20 | blocked on T03 | `results/r1-7b/*` |
@@ -257,10 +257,11 @@ One line per Kaggle session or local check. Newest at the bottom.
 | 2026-11-25 | Lead / local CPU | rtn_drift_check.py | 0 | no RTN bug; Qwen3 amplifies error ~5× | 118e1fb |
 | 2026-11-25 | Lead / local CPU | rtn_drift_check.py (AWQ) | 0 | AWQ halves W3 drift on R1 | f60c19e |
 | 2026-11-26 | Lead / local CPU | stop_rule_offline.py, lotfi_definition.py, rtn_drift_check.py (Pile vs in-domain AWQ) | 0 | stop rule v1 ≤ 4k budget; Lotfi definition matches; Pile ≈ in-domain AWQ | 7d4fb5e |
-| 2026-11-27 | Lead / local CPU | loop_stop_offline.py | 0 | loop stop beats the free run; adds −0.1 pts on top of a 4k/8k cap | this commit |
+| 2026-11-27 | Lead / local CPU | loop_stop_offline.py | 0 | loop stop beats the free run; adds −0.1 pts on top of a 4k/8k cap | 662b777 |
+| 2026-12-22 | Lead / jonraza15 | r1-awq.yaml r1-awq-main | – | running | – |
 
-**Kaggle quota** (30 GPU-h per account per week; resets Friday 05:00 PKT): jonraza15 0.78 h and
-sarfrazahmads 0.95 h left until Fri 28 Nov.
+**Kaggle quota** (30 GPU-h per account per week; resets Saturday 05:00 PKT). On 2026-12-22, before
+the T01 launch, jonraza15 and sarfrazahmads each had the full 30 h, expiring Sat 26 Dec.
 
 ## Decisions
 
@@ -276,6 +277,7 @@ sarfrazahmads 0.95 h left until Fri 28 Nov.
 | 2026-11-25 | Add AWQ (AutoAWQ defaults, in-domain calibration) | Like-for-like with Lotfi. **Limitation:** they probably calibrated on general text |
 | 2026-11-26 | Target NeurIPS 2027; scale to 7–8B; 4 samples for key settings | Reviewer must-haves: scale, variance, same method as Lotfi |
 | 2026-11-26 | `awq-w3/w4-g128` now calibrate on Pile general text (AutoAWQ's recipe, as Lotfi et al.); `awq-w3-g128-ind` keeps the in-domain chains | Like-for-like with Lotfi; the pair shows how much calibration text matters. No AWQ runs existed yet, so nothing is invalidated |
+| 2026-12-22 | Correction: Qwen3 W4's forced-answer gain is +12 points, not +15 | The old figure compared 360 free-run problems with 338 forced ones; on the shared 338 it is 55.9% → 67.5% |
 
 ## Rules
 
