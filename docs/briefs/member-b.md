@@ -22,9 +22,9 @@ You have only this repository as context. Read before doing anything:
 
 - **Compressed models mostly fail because they can't stop.** Wrong answers are mostly chains that
   hit the token limit, often looping. Forcing an answer early recovers much of the loss.
-- **The "had the right answer, then lost it" share (had-it) doesn't rise as Lotfi report.**
-  Their 26% → 52% under 3-bit AWQ is not reproduced with plain rounding (RTN) on R1-1.5B: it
-  stays at about 18–25%. It does rise for pruning and low rank.
+- **The "had the right answer, then lost it" share (had-it) rises only for some methods.**
+  Lotfi's 26% → 52% under 3-bit AWQ reproduces on R1-1.5B with their calibration text (53%,
+  22 Dec), but not with plain rounding (RTN, about 18–25%). It also rises for pruning and low rank.
 - **The had-it share depends on an automatic answer detector.** The detector's loose rule is
   about 80% precise, judged so far by two Claude labellers, **not humans**. That is the weakest
   link a reviewer will attack, and your T11 fixes it.

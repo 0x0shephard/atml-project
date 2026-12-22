@@ -63,7 +63,7 @@ to keep the ledger.
 
 ## Member A brief: scale-up to 7–8B (W2: T03 → T04 → T05 → T06)
 
-**Goal:** show whether the "can't stop" pattern and the flat had-it share hold at 7–8B. This is
+**Goal:** show whether the "can't stop" pattern and the had-it results (up under AWQ W3, flat under RTN) hold at 7–8B. This is
 the single biggest step from workshop to main conference.
 
 ### T03: two-GPU support (code, ~1–2 days)
@@ -178,6 +178,8 @@ human-checked detector. Most of this is small runs and careful checking, with no
    they decide the headline:
    - **If AWQ W3 stays flat:** "the rise doesn't replicate; the failure is not stopping".
    - **If it rises:** "AWQ and RTN fail differently".
+   - **Result (T01, 22 Dec): it rises,** to 53% at 8k, and nearly all of it is failure to stop. T02
+     checks whether that holds at 32k.
 2. **T15: our fix.** Since the failure is "can't stop", test a stopping rule: end the thinking
    once the same answer has been concluded k times, then force the answer.
    - It can be studied **offline on the saved chains first**, with zero GPU, using

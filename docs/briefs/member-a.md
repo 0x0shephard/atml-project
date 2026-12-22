@@ -17,10 +17,10 @@ You have only this repository as context. Read before doing anything:
 
 - **Compressed models mostly fail because they can't stop.** Wrong answers are mostly chains that
   hit the token limit, often looping. Forcing an answer early recovers much of the loss.
-- **The "had the right answer, then lost it" share doesn't rise as Lotfi report.** Their 26% →
-  52% under 3-bit AWQ is not reproduced with plain rounding (RTN) on R1-1.5B: it stays at about
-  18–25%. It does rise for pruning and low rank. AWQ runs on 1.5B (the lead's task) will test
-  the method difference.
+- **The "had the right answer, then lost it" share rises only for some methods.** Lotfi's 26% →
+  52% under 3-bit AWQ reproduces on R1-1.5B with their calibration text (53%, 22 Dec), but not
+  with plain rounding (RTN, about 18–25%). Nearly all of those AWQ chains are cut off, and most
+  answer correctly when forced: the model has the answer but doesn't stop.
 - **Qwen3-1.7B is far more fragile than R1-1.5B.** It has 5–10× larger activation outliers.
 
 **Your question at 7–8B:** do these three patterns hold?

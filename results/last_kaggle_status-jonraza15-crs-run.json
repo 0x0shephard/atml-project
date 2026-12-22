@@ -1,43 +1,33 @@
 {
  "jobs": [
   {
-   "group": "qwen3-finish",
+   "group": "r1-awq-main",
    "kind": "gen",
-   "model": "qwen3-1.7b",
-   "setting": "rtn-w4-g128",
+   "model": "r1-1.5b",
+   "setting": "awq-w3-g128-ind",
    "fix": "none",
    "samples": 1,
    "returncode": 0
   },
   {
-   "group": "qwen3-finish",
+   "group": "r1-awq-main",
    "kind": "gen",
-   "model": "qwen3-1.7b",
-   "setting": "wanda-50",
+   "model": "r1-1.5b",
+   "setting": "awq-w3-g128",
    "fix": "none",
    "samples": 1,
    "returncode": 0
   },
   {
-   "group": "qwen3-finish",
+   "group": "r1-awq-main",
    "kind": "gen",
-   "model": "qwen3-1.7b",
-   "setting": "wanda-30",
+   "model": "r1-1.5b",
+   "setting": "awq-w4-g128",
    "fix": "none",
    "samples": 1,
-   "stopped_at_budget": true,
-   "returncode": -9
+   "returncode": 0
   }
  ],
- "hours": 4.001935001545482,
- "left": [
-  {
-   "group": "qwen3-finish",
-   "kind": "gen",
-   "model": "qwen3-1.7b",
-   "setting": "wanda-30",
-   "fix": "none",
-   "samples": 1
-  }
- ]
+ "hours": 6.434615337053935,
+ "left": []
 }

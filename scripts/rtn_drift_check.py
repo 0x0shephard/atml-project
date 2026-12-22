@@ -12,7 +12,8 @@ rounding ~5x (activation outliers ~17k vs ~1.5k). No code bug; no fp16 overflow.
   rtn-w4 KL 0.038 top-1 92.5% | awq-w4 KL 0.026 top-1 93.9%
   rtn-w3 KL 0.226 top-1 82.6% | awq-w3 KL 0.113 top-1 87.9%   (AWQ halves the W3 drift)
   2026-11-26, calibration text: awq-w3 on Pile (as Lotfi) KL 0.121 top-1 88.0% nll 0.651;
-  on R1's own chains (awq-w3-g128-ind) KL 0.113 top-1 87.9% nll 0.643. The text barely matters.
+  on R1's own chains (awq-w3-g128-ind) KL 0.113 top-1 87.9% nll 0.643. Close here, but NOT in the live
+  runs (2026-12-22): 16.1% vs 41.7% right. This check misses the failure to stop.
 """
 import json, sys, time
 from collections import defaultdict
