@@ -27,7 +27,7 @@ extended to line-start words, it ties on accuracy with fewer tokens._
 | W1 Core results, 1.5B/1.7B | Lead / B | ~80% | Qwen3 leftovers, finishing base-hf |
 | W2 Scale-up to 7–8B | **A** | 0% | Add 2-GPU support, then R1-7B base |
 | W3 Like-for-like with Lotfi (AWQ) | Lead | ~90% | T01 and T02 done. Open: a second calibration draw, and why their AWQ W3 is less damaged than ours |
-| W4 Fixes: word penalty (theirs), stopping rule (ours) | Lead / B | ~35% | T13 done. Next: `pen-lotfi-all` on rtn-w3, wanda-50, asvd-r95, then the T14 controls |
+| W4 Fixes: word penalty (theirs), stopping rule (ours) | Lead / B | ~35% | T13 second session running (`pen-lotfi-all` on rtn-w3, wanda-50, asvd-r95), then the T14 controls |
 | W5 Variance and voting (4 samples) | **B** | 0% | R1 vote4 runs |
 | W6 Measurement validity (human labels, judge) | **B** | ~40% | 40-row human check, judge run |
 | W7 Writing and figures | Lead | ~10% | Outline and figure 1 once W3 lands |
@@ -308,7 +308,7 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T10 | Variance and voting: R1 base, rtn-w3, awq-w3, wanda-50 with 4 samples (`samples: 4`) | B | P1 | ~12 | todo (awq-w3 unblocked) | `results/r1-1.5b/*/none-vote4` |
 | T11 | Human check of the answer detector: 40 rows (`crs.run manual export`) | B | P0 | 0 | todo | `reports/manual_check.csv` |
 | T12 | LLM judge over all runs on Kaggle (`crs.run judge`) | B | P1 | 2 | todo | `outcome_judged` |
-| T13 | Lotfi's word penalty on R1 (`r1-penalty.yaml`): their exact list on awq-w3, base, rtn-w3, wanda-50, asvd-r95; every word form on awq-w3 and base; λ=1 on awq-w3 | Lead | P0 | 8 | done 2026-12-23 (8 runs, 360/360 each; forced answers for 5 of the 8) | `results/r1-1.5b/*/pen-lotfi*` |
+| T13 | Lotfi's word penalty on R1 (`r1-penalty.yaml`): their exact list on awq-w3, base, rtn-w3, wanda-50, asvd-r95; every word form on awq-w3 and base; λ=1 on awq-w3 | Lead | P0 | 8 | first session done 2026-12-23 (8 runs, 360/360 each; forced answers for 5 of the 8); second running (launched 2026-12-23, jonraza15, `r1-penalty2.yaml`: every word form on rtn-w3, wanda-50, asvd-r95, plus the 3 missing forced answers) | `results/r1-1.5b/*/pen-lotfi*` |
 | T14 | Penalty controls: pen-mined, pen-random, pen-entropy on R1 rtn-w3 + base | B | P1 | 8 | todo (unblocked; use Lotfi's list, see the brief) | `results/r1-1.5b/*/pen-*` |
 | T15 | Our fix: early stop. Offline v1 (repeated answer) and v2 (loop stop) are done: neither beats a 4k budget with a forced answer, because loops start too late to matter under a cap. Next: decide whether the fix is simply "budget + forced answer", or try an earlier signal (entropy) | Lead | P0 | 0 → 6 | in progress | `scripts/stop_rule_offline.py`, `scripts/loop_stop_offline.py` |
 | T16 | Bootstrap CIs and paired tests in every report table (`ledger_table.py` is a start) | Lead | P1 | 0 | partly done | `reports/` |
@@ -338,7 +338,7 @@ One line per Kaggle session or local check. Newest at the bottom.
 | 2026-12-22 | Lead / jonraza15 | r1-awq.yaml r1-awq-main | 6.4 | all 3 done. AWQ W3 Pile 16.1% free, 51.9% forced@4k, had-it 53%; AWQ W3 own chains 41.7%, had-it 36%; AWQ W4 65.8%, had-it 26% | 7176180 |
 | 2026-12-23 | Lead / jonraza15 | r1-awq.yaml r1-awq-extend | 0 | failed at start: a Kaggle CLI version notice broke push.sh's upload check, so nothing was uploaded and the code-version guard stopped the session. push.sh fixed | ead5caf |
 | 2026-12-23 | Lead / jonraza15 | r1-awq.yaml r1-awq-extend | 2.9 | all 3 done. AWQ W3 Pile 16.5%, had-it 65%, 121 of 132 continued chains looped; AWQ W3 own chains 50.5%, 44%; AWQ W4 85.5%, 17% | 425277d |
-| 2026-12-23 | Lead / jonraza15 | r1-penalty.yaml (all groups) | 8.1 | all 8 done. AWQ W3: penalty as published 42.5%, every word form 53.9%, forced@4k 51.9%, no fix 16.1%. No forced answers yet for asvd-r95 pen-lotfi, base pen-lotfi-all, AWQ W3 pen-lotfi-l1 (out of time) | this commit |
+| 2026-12-23 | Lead / jonraza15 | r1-penalty.yaml (all groups) | 8.1 | all 8 done. AWQ W3: penalty as published 42.5%, every word form 53.9%, forced@4k 51.9%, no fix 16.1%. No forced answers yet for asvd-r95 pen-lotfi, base pen-lotfi-all, AWQ W3 pen-lotfi-l1 (out of time) | 1368286 |
 
 **Kaggle quota** (30 GPU-h per account per week; resets Saturday 05:00 PKT). On 2026-12-22, before
 the T01 launch, jonraza15 and sarfrazahmads each had the full 30 h, expiring Sat 26 Dec. T01 used about 6.4 h of jonraza15's.

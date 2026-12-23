@@ -68,6 +68,32 @@ def job_name(job: dict) -> str:
     return f"{name}__{job['results']}" if job.get("results") else name
 
 
+def run_on_gpus(todo: list[dict], n_gpu: int, start, out_of_time, cleanup, poll_s: float = 10) -> list[dict]:  # noqa: ANN001
+    """Run one process per GPU until `todo` is empty; once out of time, start no more but let the
+    running ones finish. Returns the jobs that ran, with their return codes."""
+    queue, running, done = list(todo), {}, []
+    while queue or running:
+        for gpu, (proc, job) in list(running.items()):
+            if proc.poll() is not None:
+                try:  # vLLM's engine process can outlive its parent and keep the GPU's memory
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError):
+                    pass
+                done.append({**job, "returncode": proc.returncode})
+                cleanup(gpu)
+                del running[gpu]
+        if queue and out_of_time():
+            print(f"out of time for the forced-answer step, {len(queue)} not started", flush=True)
+            queue = []
+        for gpu in range(n_gpu):
+            if gpu not in running and queue:
+                job = queue.pop(0)
+                running[gpu] = (start(job, gpu), job)
+        if running:
+            time.sleep(poll_s)
+    return done
+
+
 def main() -> None:
     os.makedirs(LOGS, exist_ok=True)
     code_src = find_input("pyproject.toml")
@@ -185,9 +211,10 @@ def main() -> None:
         time.sleep(20)
 
     def write_status() -> None:
-        json.dump({"jobs": status, "hours": (time.time() - T0) / 3600, "left": queue},
+        json.dump({"jobs": status, "forced": forced, "hours": (time.time() - T0) / 3600, "left": queue},
                   open(f"{WORK}/status.json", "w"), indent=1)
 
+    forced: list[dict] = []
     write_status()
     # forced answers at each thinking budget (incl. the 8,192 cut-off) for the single-sample runs
     # that have chains, first those that finished this session. Runs with a fix get only the two
@@ -202,14 +229,20 @@ def main() -> None:
                 and os.path.exists(f"{rd}/records.jsonl") and not os.path.exists(f"{rd}/budget_8192.jsonl"):
             seen.add(key)
             todo.append(job)
-    for job in todo:
-        if (time.time() - T0) / 3600 > TIME_BUDGET_H + POST_BUDGET_H:
-            print("out of time for the forced-answer step", flush=True)
-            break
-        some = "" if job["fix"] == "none" else "--budgets 4096 8192 "
-        sh(f"{sys.executable} -m crs.run budget --model {job['model']} --setting {job['setting']} --fix {job['fix']} {some}"
-           f"--results {RESULTS} --ckpt-dir /tmp/ckpt/budget >> {LOGS}/budget.log 2>&1", cwd=code, env=env)
-        shutil.rmtree("/tmp/ckpt/budget", ignore_errors=True)
+
+    def start_forced(job: dict, gpu: int) -> subprocess.Popen:
+        name = f"budget__{job['model']}__{job['setting']}__{job['fix']}"
+        cmd = [sys.executable, "-m", "crs.run", "budget", "--model", job["model"], "--setting", job["setting"],
+               "--fix", job["fix"], *([] if job["fix"] == "none" else ["--budgets", "4096", "8192"]),
+               "--results", RESULTS, "--ckpt-dir", f"/tmp/ckpt/budget{gpu}"]
+        print(f"[{(time.time() - T0) / 3600:.2f} h] GPU{gpu}: {name}", flush=True)
+        with open(f"{LOGS}/{name}.log", "a") as log:
+            return subprocess.Popen(cmd, cwd=code, env={**env, "CUDA_VISIBLE_DEVICES": str(gpu)},
+                                    stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+
+    forced = run_on_gpus(todo, n_gpu, start_forced,
+                         lambda: (time.time() - T0) / 3600 > TIME_BUDGET_H + POST_BUDGET_H,
+                         lambda gpu: shutil.rmtree(f"/tmp/ckpt/budget{gpu}", ignore_errors=True))
     open(f"{RESULTS}/KEEP", "w").close()
     write_status()
     print(json.dumps({"hours": (time.time() - T0) / 3600, "left": len(queue)}), flush=True)

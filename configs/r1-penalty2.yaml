@@ -1,0 +1,26 @@
+# T13, second session (planned 2026-12-23). In the first one Lotfi's penalty tied with a forced
+# answer only when it covered their words in every form (pen-lotfi-all), and that ran on AWQ W3 and
+# base alone. Does the tie hold for plain rounding, pruning and low rank?
+#
+# Session (HOURS=3 POST_HOURS=1.5): ~3.4 GPU-h of generation, then forced answers at 4,096 and 8,192
+# tokens for all six runs below, one per GPU.
+groups:
+  - name: r1-pen-all-forms-2
+    models: [r1-1.5b]
+    settings: [rtn-w3-g128, wanda-50, asvd-r95]
+    fix: pen-lotfi-all
+
+  # Finished on 2026-12-23, so there is nothing to generate and these exit at once. Listed so that
+  # the forced-answer step picks them up: the first session ran out of time for them.
+  - name: forced-left-base
+    models: [r1-1.5b]
+    settings: [base]
+    fix: pen-lotfi-all
+  - name: forced-left-awq
+    models: [r1-1.5b]
+    settings: [awq-w3-g128]
+    fix: pen-lotfi-l1
+  - name: forced-left-asvd
+    models: [r1-1.5b]
+    settings: [asvd-r95]
+    fix: pen-lotfi
