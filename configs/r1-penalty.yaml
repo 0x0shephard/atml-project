@@ -1,0 +1,24 @@
+# T13: Lotfi et al.'s word penalty on R1-1.5B, against our "limit the thinking and force an answer"
+# (planned 2026-12-23). 8k limit, 360 problems, paired with the existing no-fix runs.
+#
+# Session (HOURS=7 POST_HOURS=1): at most ~15.5 GPU-h if the penalty shortens nothing, on 2 GPUs.
+# Most important first, so whatever the time limit cuts off is the least needed; it resumes next time.
+#   pen-lotfi      exactly as published (their 50 leading-space tokens), lambda 3
+#   pen-lotfi-all  the same words in every form, incl. "Wait" at the start of a line, lambda 3
+#   pen-lotfi-l1   as published, lambda 1: is the answer sensitive to the strength?
+# Afterwards the kernel forces answers at 4,096 and 8,192 tokens on these runs too (penalty + budget).
+groups:
+  - name: r1-pen-main
+    models: [r1-1.5b]
+    settings: [awq-w3-g128, base, rtn-w3-g128, wanda-50, asvd-r95]
+    fix: pen-lotfi
+
+  - name: r1-pen-all-forms
+    models: [r1-1.5b]
+    settings: [awq-w3-g128, base]
+    fix: pen-lotfi-all
+
+  - name: r1-pen-strength
+    models: [r1-1.5b]
+    settings: [awq-w3-g128]
+    fix: pen-lotfi-l1

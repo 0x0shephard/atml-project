@@ -44,13 +44,14 @@ class ExpandedList:
     skipped: list[str]
 
 
-def expand_wordlist(words: list[str], tokenizer) -> ExpandedList:  # noqa: ANN001
+def expand_wordlist(words: list[str], tokenizer,  # noqa: ANN001
+                    prefixes: tuple[str, ...] | list[str] = VARIANT_PREFIXES) -> ExpandedList:
     ids: set[int] = set()
     variants: dict[str, list[int]] = {}
     skipped = []
     for w in words:
         found = []
-        for pre in VARIANT_PREFIXES:
+        for pre in prefixes:
             enc = tokenizer.encode(pre + w, add_special_tokens=False)
             if len(enc) == 1:
                 found.append(enc[0])

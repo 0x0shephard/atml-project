@@ -22,6 +22,25 @@ def test_handwritten_list_mostly_single_tokens(tok):
     assert len(exp.skipped) < len(words) / 2
 
 
+def test_lotfi_list_matches_paper(tok):
+    words = read_wordlist("lotfi")
+    assert len(words) == 50 == len(set(words)) and {"but", "But", "maybe", "Wait"} <= set(words)
+    space = expand_wordlist(words, tok, [" "])  # as published: leading-space tokens only
+    assert tok.encode(" Wait", add_special_tokens=False)[0] in space.token_ids
+    assert tok.encode("Wait", add_special_tokens=False)[0] not in space.token_ids
+    assert set(space.token_ids) < set(expand_wordlist(words, tok).token_ids)
+
+
+def test_lotfi_fix_reaches_the_sampler(tok):
+    from crs import run
+
+    wait, line_wait = (tok.encode(w, add_special_tokens=False)[0] for w in (" Wait", "Wait"))
+    spec = {f: run.decode_spec("r1-1.5b", f, tok, 16, 1).logit_bias for f in ("pen-lotfi", "pen-lotfi-l1", "pen-lotfi-all")}
+    assert spec["pen-lotfi"][wait] == -3.0 and line_wait not in spec["pen-lotfi"]
+    assert spec["pen-lotfi-l1"] == {t: -1.0 for t in spec["pen-lotfi"]}
+    assert spec["pen-lotfi-all"][wait] == spec["pen-lotfi-all"][line_wait] == -3.0
+
+
 def test_entropy_penalty_gating():
     pen = EntropyPenalty(token_ids=[1, 2], alpha_max=6.0, h0=1.5, tau=0.5, think_end_ids=[9])
     flat = torch.zeros(10)  # uniform: entropy ln(10) = 2.3 > h0

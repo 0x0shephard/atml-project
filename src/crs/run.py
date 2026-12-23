@@ -26,7 +26,7 @@ import numpy as np
 from . import config, data
 from .backends.base import Backend, DecodeSpec, make_backend
 from .decoding.budget import FORCED_MAX_TOKENS, budget_record, forced_prompt, needs_forcing
-from .decoding.penalties import expand_wordlist, logit_bias, read_wordlist
+from .decoding.penalties import VARIANT_PREFIXES, expand_wordlist, logit_bias, read_wordlist
 from .prompts import load_tokenizer, prompt_ids, token_info
 from .record import GenResult, RunWriter, build_record, iter_records, load_arrays, run_dir, write_records
 
@@ -48,7 +48,8 @@ def decode_spec(model_key: str, fix_name: str, tokenizer, max_tokens: int, sampl
     spec = DecodeSpec(max_tokens=max_tokens, temperature=s["temperature"], top_p=s["top_p"], top_k=s.get("top_k", -1),
                       n=samples, logprobs_k=gd["logprobs_k"])
     if fx.type == "logit_bias":
-        wl = expand_wordlist(read_wordlist(fx.params["wordlist"], model_key), tokenizer)
+        wl = expand_wordlist(read_wordlist(fx.params["wordlist"], model_key), tokenizer,
+                             fx.params.get("prefixes", VARIANT_PREFIXES))
         spec.logit_bias = logit_bias(wl.token_ids, fx.params["alpha"])
     elif fx.type == "entropy_adaptive":
         wl = expand_wordlist(read_wordlist(fx.params["wordlist"], model_key), tokenizer)

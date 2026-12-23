@@ -206,10 +206,13 @@ Put a short table in the ledger.
 ### T14: controls for the word-penalty fix (after the lead's T13)
 
 The lead runs Lotfi's fix: a penalty on hesitation words like "wait" and "but"
-(`fix: pen-hand`, defined in `configs/fixes.yaml`). Your controls show whether any effect comes
+(`fix: pen-lotfi`, their exact 50 tokens, and `pen-lotfi-all`, defined in `configs/fixes.yaml`). Your controls show whether any effect comes
 from those specific words.
 
 1. Build the word lists locally: `.venv/bin/python -m crs.run wordlists --model r1-1.5b`.
+   Since 2026-12-23 the main penalty uses Lotfi's list (`lotfi.txt`), but this command still builds
+   the random control from our old `handwritten.txt`, and `pen-entropy` still uses that list.
+   Switch both to `lotfi` first, or the controls won't match the runs they control for.
 2. Run:
    ```yaml
    groups:

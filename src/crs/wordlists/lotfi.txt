@@ -1,0 +1,54 @@
+# Lotfi et al., arXiv 2606.00206v1, Appendix C, Table 8: the 50 "overthinking markers" of their main
+# penalty, checked against the paper on 2026-12-23. Case matters: both cases are listed only where
+# they list both. Their tokens all carry a leading space (" Wait"), so the space-free forms that open
+# a line ("Wait") are not penalised by them; configs/fixes.yaml picks the forms (`prefixes`).
+perhaps
+maybe
+wait
+Wait
+actually
+hold
+Hmm
+hmm
+Alternatively
+alternatively
+However
+however
+instead
+Instead
+But
+but
+though
+although
+yet
+rather
+unless
+otherwise
+nonetheless
+nevertheless
+regardless
+still
+anyway
+Or
+or
+either
+whether
+uncertain
+unsure
+possibly
+might
+could
+another
+different
+reconsider
+rethink
+backtrack
+retry
+recheck
+revisit
+doubt
+confused
+wrong
+mistake
+error
+incorrect

@@ -189,15 +189,16 @@ def main() -> None:
                   open(f"{WORK}/status.json", "w"), indent=1)
 
     write_status()
-    # forced answers at each thinking budget (incl. the 8,192 cut-off) for the no-fix,
-    # single-sample runs that have chains, first those that finished this session
+    # forced answers at each thinking budget (incl. the 8,192 cut-off) for the single-sample runs
+    # that have chains, first those that finished this session. Runs with a fix get only the two
+    # budgets we report (4,096 and the 8,192 cut-off), to save time
     seen, todo = set(), []
     # (runs in a separate results folder, e.g. a longer length limit, are skipped, and so are runs
     # whose forced answers already exist, e.g. from a `kind: budget` job this session)
     for job in [j for j in status if j.get("kind", "gen") == "gen"] + [j for j in jobs if j.get("kind", "gen") == "gen"]:
-        key = (job["model"], job["setting"])
-        rd = f"{RESULTS}/{job['model']}/{job['setting']}/none"
-        if job["fix"] == "none" and job["samples"] == 1 and key not in seen and not job.get("results") \
+        key = (job["model"], job["setting"], job["fix"])
+        rd = f"{RESULTS}/{job['model']}/{job['setting']}/{job['fix']}"
+        if job["samples"] == 1 and key not in seen and not job.get("results") \
                 and os.path.exists(f"{rd}/records.jsonl") and not os.path.exists(f"{rd}/budget_8192.jsonl"):
             seen.add(key)
             todo.append(job)
@@ -205,7 +206,8 @@ def main() -> None:
         if (time.time() - T0) / 3600 > TIME_BUDGET_H + POST_BUDGET_H:
             print("out of time for the forced-answer step", flush=True)
             break
-        sh(f"{sys.executable} -m crs.run budget --model {job['model']} --setting {job['setting']} --fix none "
+        some = "" if job["fix"] == "none" else "--budgets 4096 8192 "
+        sh(f"{sys.executable} -m crs.run budget --model {job['model']} --setting {job['setting']} --fix {job['fix']} {some}"
            f"--results {RESULTS} --ckpt-dir /tmp/ckpt/budget >> {LOGS}/budget.log 2>&1", cwd=code, env=env)
         shutil.rmtree("/tmp/ckpt/budget", ignore_errors=True)
     open(f"{RESULTS}/KEEP", "w").close()

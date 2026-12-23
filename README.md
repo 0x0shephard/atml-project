@@ -173,5 +173,6 @@ The report writes:
 - **HF backend speed.** The HF backend runs its own decode loop and drops sequences as they
   finish. `model.generate` kept every batch running to 8,192 steps, which came to about
   40 tok/s, roughly 12 h for one KV run.
-- **Hand-written word list.** `src/crs/wordlists/handwritten.txt` is a first draft. Align it
-  with Lotfi et al.'s list before the main runs.
+- **Word lists.** `src/crs/wordlists/lotfi.txt` is Lotfi et al.'s published list (their Table 8)
+  and is what the penalty runs use (`pen-lotfi*` in `configs/fixes.yaml`). `handwritten.txt` is our
+  older first draft; it still marks hesitation words in the records.

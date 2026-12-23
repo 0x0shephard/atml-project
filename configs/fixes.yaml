@@ -1,12 +1,21 @@
 # Training-free fixes applied while decoding.
 #   logit_bias       : subtract `alpha` from the logits of every single-token variant of the
 #                      words in the list (vLLM SamplingParams.logit_bias), for the whole output.
+#                      `prefixes` limits the variants, e.g. [" "] = leading-space tokens only.
 #   entropy_adaptive : penalty alpha_max * sigmoid((H - h0) / tau), where H is the entropy
 #                      (nats) of the current next-token distribution; only before </think>.
 #   budget           : no new generation; derived from the `none` run by truncating the
 #                      thinking at `max_think` tokens and forcing an answer (crs.run budget).
 fixes:
   none: {type: none}
+  # Lotfi et al.'s penalty, exactly as published: their 50 tokens (all with a leading space), minus
+  # lambda at every step. They sweep lambda 0.5-4.0 and report the best one per configuration.
+  pen-lotfi:     {type: logit_bias, wordlist: lotfi, prefixes: [" "], alpha: 3.0}
+  pen-lotfi-l1:  {type: logit_bias, wordlist: lotfi, prefixes: [" "], alpha: 1.0}
+  # Their words in every form. R1 mostly writes "Wait" at the start of a line, a separate token
+  # that their list leaves out, so this is the strongest fair version of their fix.
+  pen-lotfi-all: {type: logit_bias, wordlist: lotfi, alpha: 3.0}
+  # Our own first-draft list, written before we had theirs. It misses " but", " maybe", " perhaps".
   pen-hand:    {type: logit_bias, wordlist: handwritten, alpha: 3.0}
   pen-mined:   {type: logit_bias, wordlist: mined,       alpha: 3.0}
   pen-random:  {type: logit_bias, wordlist: random,      alpha: 3.0}

@@ -27,7 +27,7 @@ nearly all of it is looping._
 | W1 Core results, 1.5B/1.7B | Lead / B | ~80% | Qwen3 leftovers, finishing base-hf |
 | W2 Scale-up to 7–8B | **A** | 0% | Add 2-GPU support, then R1-7B base |
 | W3 Like-for-like with Lotfi (AWQ) | Lead | ~90% | T01 and T02 done. Open: a second calibration draw, and why their AWQ W3 is less damaged than ours |
-| W4 Fixes: word penalty (theirs), stopping rule (ours) | Lead / B | ~5% | Pen-hand on R1, offline early-stop study |
+| W4 Fixes: word penalty (theirs), stopping rule (ours) | Lead / B | ~5% | T13 running: Lotfi's exact penalty on R1 |
 | W5 Variance and voting (4 samples) | **B** | 0% | R1 vote4 runs |
 | W6 Measurement validity (human labels, judge) | **B** | ~40% | 40-row human check, judge run |
 | W7 Writing and figures | Lead | ~10% | Outline and figure 1 once W3 lands |
@@ -279,7 +279,7 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T10 | Variance and voting: R1 base, rtn-w3, awq-w3, wanda-50 with 4 samples (`samples: 4`) | B | P1 | ~12 | todo (awq-w3 unblocked) | `results/r1-1.5b/*/none-vote4` |
 | T11 | Human check of the answer detector: 40 rows (`crs.run manual export`) | B | P0 | 0 | todo | `reports/manual_check.csv` |
 | T12 | LLM judge over all runs on Kaggle (`crs.run judge`) | B | P1 | 2 | todo | `outcome_judged` |
-| T13 | Lotfi's word penalty (pen-hand) on R1: base, rtn-w3, awq-w3, wanda-50, asvd-r95 | Lead | P0 | 8 | todo | `results/r1-1.5b/*/pen-hand` |
+| T13 | Lotfi's word penalty on R1 (`r1-penalty.yaml`): their exact list on awq-w3, base, rtn-w3, wanda-50, asvd-r95; every word form on awq-w3 and base; λ=1 on awq-w3 | Lead | P0 | 8 | running (launched 2026-12-23, jonraza15) | `results/r1-1.5b/*/pen-lotfi*` |
 | T14 | Penalty controls: pen-mined, pen-random, pen-entropy on R1 rtn-w3 + base | B | P1 | 8 | blocked on T13 | `results/r1-1.5b/*/pen-*` |
 | T15 | Our fix: early stop. Offline v1 (repeated answer) and v2 (loop stop) are done: neither beats a 4k budget with a forced answer, because loops start too late to matter under a cap. Next: decide whether the fix is simply "budget + forced answer", or try an earlier signal (entropy) | Lead | P0 | 0 → 6 | in progress | `scripts/stop_rule_offline.py`, `scripts/loop_stop_offline.py` |
 | T16 | Bootstrap CIs and paired tests in every report table (`ledger_table.py` is a start) | Lead | P1 | 0 | partly done | `reports/` |
@@ -330,6 +330,9 @@ the T01 launch, jonraza15 and sarfrazahmads each had the full 30 h, expiring Sat
 | 2026-12-22 | Correction: Qwen3 W4's forced-answer gain is +12 points, not +15 | The old figure compared 360 free-run problems with 338 forced ones; on the shared 338 it is 55.9% → 67.5% |
 | 2026-12-22 | Claim changed from "Lotfi's rise doesn't reproduce" to "it reproduces under AWQ W3 on Pile, and it is a failure to stop: the answer is still there when forced" | T01: had-it 53%, 159 of 161 of those chains cut off, forced@4k +35.8 points |
 | 2026-12-22 | Withdrawn: "calibration text barely matters" (26 Nov) | It rested on a KL check; the live runs differ by 25.6 points |
+| 2026-12-23 | T13 uses Lotfi's published word list (`pen-lotfi`, their Table 8), not our `pen-hand` draft | Ours missed lowercase " but", " maybe" and " perhaps" and penalised words they don't ("No", "Well"), so the comparison would have been unfair to them |
+| 2026-12-23 | T13 also runs their words in every form (`pen-lotfi-all`) | Their list has only leading-space tokens. In our AWQ W3 (Pile) chains "Wait" without the space appears 32,030 times, with it 5,377 |
+| 2026-12-23 | T13 strength is λ=3, plus λ=1 on awq-w3 | They report the best of 8 values (0.5–4) per configuration, with no validation split mentioned. We fix ours in advance and check the sensitivity; say so in the paper |
 
 ## Rules
 
