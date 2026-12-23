@@ -16,7 +16,7 @@ the same commit as the results it describes. Rules are at the bottom.
   (late January) is possible only if the scale-up in W2 finishes by early January.
 - **Team plan and briefs for each member:** [docs/TEAM_PLAN.md](docs/TEAM_PLAN.md).
 
-_Last updated: 2026-12-22 (Lead): R1 AWQ main runs done (T01). Lotfi's rise reproduces under AWQ W3
+_Last updated: 2026-12-23 (Lead): T02 (32k extend) running. 22 Dec: R1 AWQ main runs done (T01). Lotfi's rise reproduces under AWQ W3
 calibrated on Pile; findings 3 and 7 changed._
 
 ## Status at a glance
@@ -26,7 +26,7 @@ calibrated on Pile; findings 3 and 7 changed._
 | W0 Code and pipeline | Lead | ~95% | Tensor-parallel for 7–8B models (part of W2) |
 | W1 Core results, 1.5B/1.7B | Lead / B | ~80% | Qwen3 leftovers, finishing base-hf |
 | W2 Scale-up to 7–8B | **A** | 0% | Add 2-GPU support, then R1-7B base |
-| W3 Like-for-like with Lotfi (AWQ) | Lead | ~65% | Main runs done (22 Dec); the 32k extend (T02) is next |
+| W3 Like-for-like with Lotfi (AWQ) | Lead | ~65% | Main runs done (22 Dec); the 32k extend (T02) is running (23 Dec) |
 | W4 Fixes: word penalty (theirs), stopping rule (ours) | Lead / B | ~5% | Pen-hand on R1, offline early-stop study |
 | W5 Variance and voting (4 samples) | **B** | 0% | R1 vote4 runs |
 | W6 Measurement validity (human labels, judge) | **B** | ~40% | 40-row human check, judge run |
@@ -248,7 +248,7 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | ID | Task | Owner | Pri | GPU-h | Status | Output folder |
 |---|---|---|---|---|---|---|
 | T01 | R1 AWQ main runs + forced answers (`r1-awq.yaml r1-awq-main`): W3 and W4 on Pile (as Lotfi), W3 on in-domain chains | Lead | P0 | 6 | done 2026-12-22 (360/360 each, forced answers at all 5 budgets) | `results/r1-1.5b/awq-*` |
-| T02 | R1 AWQ 32k extend on MATH-500 (`r1-awq-extend`), all three AWQ versions | Lead | P0 | 6 | todo (ready; 250 chains to continue, 132 of them awq-w3-g128) | `results-32k-ext/r1-1.5b/awq-*` |
+| T02 | R1 AWQ 32k extend on MATH-500 (`r1-awq-extend`), all three AWQ versions | Lead | P0 | 6 | running since 2026-12-23 08:50 PKT on jonraza15 (limit 8 h; 250 chains to continue, 132 of them awq-w3-g128) | `results-32k-ext/r1-1.5b/awq-*` |
 | T03 | 2-GPU (tensor-parallel) support for 7–8B models | A | P0 | 1 (test) | todo | code |
 | T04 | R1-Distill-Qwen-7B: base, rtn-w4, rtn-w3, awq-w4, awq-w3, wanda-50 + forced answers | A | P0 | ~20 | blocked on T03 | `results/r1-7b/*` |
 | T05 | Qwen3-8B: same settings as T04 | A | P1 | ~20 | blocked on T03 | `results/qwen3-8b/*` |
@@ -286,7 +286,9 @@ One line per Kaggle session or local check. Newest at the bottom.
 | 2026-11-25 | Lead / local CPU | rtn_drift_check.py (AWQ) | 0 | AWQ halves W3 drift on R1 | f60c19e |
 | 2026-11-26 | Lead / local CPU | stop_rule_offline.py, lotfi_definition.py, rtn_drift_check.py (Pile vs in-domain AWQ) | 0 | stop rule v1 ≤ 4k budget; Lotfi definition matches; Pile ≈ in-domain AWQ | 7d4fb5e |
 | 2026-11-27 | Lead / local CPU | loop_stop_offline.py | 0 | loop stop beats the free run; adds −0.1 pts on top of a 4k/8k cap | 662b777 |
-| 2026-12-22 | Lead / jonraza15 | r1-awq.yaml r1-awq-main | 6.4 | all 3 done. AWQ W3 Pile 16.1% free, 51.9% forced@4k, had-it 53%; AWQ W3 own chains 41.7%, had-it 36%; AWQ W4 65.8%, had-it 26% | this commit |
+| 2026-12-22 | Lead / jonraza15 | r1-awq.yaml r1-awq-main | 6.4 | all 3 done. AWQ W3 Pile 16.1% free, 51.9% forced@4k, had-it 53%; AWQ W3 own chains 41.7%, had-it 36%; AWQ W4 65.8%, had-it 26% | 7176180 |
+| 2026-12-23 | Lead / jonraza15 | r1-awq.yaml r1-awq-extend | 0 | failed at start: a Kaggle CLI version notice broke push.sh's upload check, so nothing was uploaded and the code-version guard stopped the session. push.sh fixed | this commit |
+| 2026-12-23 | Lead / jonraza15 | r1-awq.yaml r1-awq-extend | – | running | – |
 
 **Kaggle quota** (30 GPU-h per account per week; resets Saturday 05:00 PKT). On 2026-12-22, before
 the T01 launch, jonraza15 and sarfrazahmads each had the full 30 h, expiring Sat 26 Dec. T01 used about 6.4 h of jonraza15's.

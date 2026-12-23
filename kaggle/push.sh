@@ -29,7 +29,8 @@ dsver() {  # "<status> <version>" of a dataset; retries through API hiccups, "un
     if out=$(kaggle datasets status "$1" --format 'json(status,current_version_number)' 2>/dev/null); then
       python3 - "$out" <<'PY' && return 0
 import json, sys
-d = json.loads(sys.argv[1])
+# the CLI may print an "outdated version" notice on stdout before the JSON (broke a push on 2026-12-23)
+d = json.loads(next(x for x in sys.argv[1].splitlines() if x.startswith("{")))
 v = d.get("current_version_number", d.get("currentVersionNumber", 0)) or 0
 print(str(d.get("status", "")).lower().split(".")[-1], int(v))
 PY
@@ -46,7 +47,8 @@ wait_ready() {  # slug old_version: wait until a version newer than old_version 
     if [ "$st" = "ready" ] && [ "${v:-0}" -gt "$2" ]; then echo "$1: version $v is ready"; return 0; fi
     sleep 15
   done
-  echo "warning: could not confirm a new $1 version is ready; the kernel stops itself if it finds old code" >&2
+  echo "error: could not confirm a new $1 version is ready, so the session was not started. Push again." >&2
+  return 1
 }
 
 DSV=0  # version a dataset had before this upload (set by dataset)
