@@ -1,0 +1,35 @@
+{
+  "sessions": [
+    {
+      "model": "r1-1.5b",
+      "setting": "base",
+      "fix": "pen-lotfi",
+      "samples": 1,
+      "max_tokens": 8192,
+      "n_problems": 360,
+      "tokens": 1308476,
+      "seconds": 3982.097688436508,
+      "tokens_per_s": 328.58962847637906,
+      "records_with_nonfinite_logprobs": 0,
+      "hesitation_skipped_words": [
+        "Hmmm",
+        "Huh",
+        "Whoa",
+        "Recheck",
+        "Rechecking",
+        "Reconsider",
+        "Reconsidering",
+        "Verifying",
+        "Mistake",
+        "Confused",
+        "Confusing",
+        "Contradiction",
+        "Unclear",
+        "Doubt"
+      ],
+      "logit_bias_tokens": 49,
+      "stopped_looping": 1,
+      "time": "2026-12-23 10:52:22"
+    }
+  ]
+}
