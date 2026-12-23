@@ -179,7 +179,7 @@ human-checked detector. Most of this is small runs and careful checking, with no
    - **If AWQ W3 stays flat:** "the rise doesn't replicate; the failure is not stopping".
    - **If it rises:** "AWQ and RTN fail differently".
    - **Result (T01, 22 Dec): it rises,** to 53% at 8k, and nearly all of it is failure to stop. T02
-     checks whether that holds at 32k.
+     (23 Dec): it holds at 32k (65% against 26%).
 2. **T15: our fix.** Since the failure is "can't stop", test a stopping rule: end the thinking
    once the same answer has been concluded k times, then force the answer.
    - It can be studied **offline on the saved chains first**, with zero GPU, using

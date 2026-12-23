@@ -1,0 +1,18 @@
+{
+  "sessions": [
+    {
+      "model": "r1-1.5b",
+      "setting": "awq-w3-g128-ind",
+      "fix": "none",
+      "samples": 1,
+      "max_tokens": 32768,
+      "extended_from": "/kaggle/working/results/r1-1.5b/awq-w3-g128-ind/none",
+      "n_copied": 126,
+      "n_continued": 74,
+      "stopped_looping": 52,
+      "new_tokens": 398302,
+      "seconds": 5411.116478443146,
+      "time": "2026-12-23 05:30:42"
+    }
+  ]
+}

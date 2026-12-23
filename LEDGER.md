@@ -16,8 +16,8 @@ the same commit as the results it describes. Rules are at the bottom.
   (late January) is possible only if the scale-up in W2 finishes by early January.
 - **Team plan and briefs for each member:** [docs/TEAM_PLAN.md](docs/TEAM_PLAN.md).
 
-_Last updated: 2026-12-23 (Lead): T02 (32k extend) running. 22 Dec: R1 AWQ main runs done (T01). Lotfi's rise reproduces under AWQ W3
-calibrated on Pile; findings 3 and 7 changed._
+_Last updated: 2026-12-23 (Lead): T02 done. At 32k the rise under AWQ W3 on Pile holds (65% against 26%), and
+nearly all of it is looping._
 
 ## Status at a glance
 
@@ -26,7 +26,7 @@ calibrated on Pile; findings 3 and 7 changed._
 | W0 Code and pipeline | Lead | ~95% | Tensor-parallel for 7–8B models (part of W2) |
 | W1 Core results, 1.5B/1.7B | Lead / B | ~80% | Qwen3 leftovers, finishing base-hf |
 | W2 Scale-up to 7–8B | **A** | 0% | Add 2-GPU support, then R1-7B base |
-| W3 Like-for-like with Lotfi (AWQ) | Lead | ~65% | Main runs done (22 Dec); the 32k extend (T02) is running (23 Dec) |
+| W3 Like-for-like with Lotfi (AWQ) | Lead | ~90% | T01 and T02 done. Open: a second calibration draw, and why their AWQ W3 is less damaged than ours |
 | W4 Fixes: word penalty (theirs), stopping rule (ours) | Lead / B | ~5% | Pen-hand on R1, offline early-stop study |
 | W5 Variance and voting (4 samples) | **B** | 0% | R1 vote4 runs |
 | W6 Measurement validity (human labels, judge) | **B** | ~40% | 40-row human check, judge run |
@@ -60,8 +60,21 @@ Each finding cites the run folders it comes from.
      chains gets 41.7% free, 25.6 points more than on Pile (CI 20.3 to 30.8). Forced at 4k the two
      are level: 54.7% against 51.9% (gap −2.8, CI −7.5 to +1.9). Its had-it share is 36% (29–42%).
    - **AWQ W4 behaves like full size:** 65.8% right, had-it 26%.
-   - **Caveats:** one Pile calibration draw and one sample per problem; the 8k limit inflates
-     cut-offs (T02 checks 32k); the had-it rule is ~80% precise, not checked on AWQ chains. The AWQ
+   - **It holds at 32k** (T02, 23 Dec, 200 MATH-500 problems; `results-32k-ext/r1-1.5b/awq-*/none`):
+     - AWQ W3 on Pile: had-it **65%** (108 of 167 errors, CI 57–72%) against base's 26% (11–41%).
+     - 106 of those 108 are chains that never finished. All of its unfinished chains were stopped
+       for looping; none reached 32k. Forced at 8k, 85 of the 106 (80%) answer correctly.
+     - **Four times more room barely helps:** 13.5% right at 8k, 16.5% at 32k. Forcing an answer at
+       4k gives 57.0% on the same problems (+40.5 points over the 32k free run, CI +33.5 to +47.5).
+     - AWQ W3 on R1's own chains: 50.5% right, had-it 44% (35–55%), 33 of 44 unfinished; forcing at
+       4k gives 62.0% (+11.5, CI +6.5 to +17.0).
+     - AWQ W4: 85.5% right, had-it 17% (5 of 29): no damage. Here thinking longer **helps**: forcing
+       at 4k costs 6.5 points (CI 2.5 to 11.0). A short budget suits models that loop, not healthy ones.
+   - **Our Pile model is more broken than theirs:** 16.5% right against their 47.0%. The rise
+     reproduces, their accuracy doesn't. Our own-chains version is nearer to theirs on both (50.5%
+     right, 44%; theirs 47.0%, 52%). The calibration draw or AWQ details may explain it; untested.
+   - **Caveats:** one Pile calibration draw and one sample per problem; loop-stopped chains are
+     assumed never to recover (1 false stop in 3,988 when tested on earlier models); the had-it rule is ~80% precise, not checked on AWQ chains. The AWQ
      runs used the live loop stop and base and RTN W3 did not; both count such chains as cut off.
 
    With the other methods:
@@ -165,6 +178,9 @@ answers, cut-off chains included; `scripts/lotfi_definition.py`)
 | 32k | rtn-w4 | 80.0% | 40 (12) | 10% | 32% | 45% |
 | 32k | rtn-w3 | 55.0% | 90 (45) | 9% | **24%** | 34% |
 | 32k | wanda-50 | 61.5% | 77 (42) | 10% | 38% | 40% |
+| 32k | awq-w4 (Pile) | 85.5% | 29 (10) | 7% | 17% | 41% |
+| 32k | awq-w3-ind (own chains) | 50.5% | 99 (74) | 18% | 44% | 53% |
+| 32k | **awq-w3 (Pile, as Lotfi)** | 16.5% | 167 (159) | 40% | **65%** | 60% |
 | 8k | asvd-r95 | 59.0% | 82 (77) | 10% | 48% | 45% |
 | 8k | base | 77.5% | 45 (37) | 7% | 36% | 47% |
 | 8k | rtn-w3 | 52.0% | 96 (76) | 10% | 24% | 33% |
@@ -186,7 +202,8 @@ inflated for short answers like "2"; it is an upper bound on a lenient judge.
    quantization as such. Our pruning and low-rank runs, which run long, also show 38–48%.
    **T01 supports this:** AWQ W3 on Pile runs on the most and has the highest share (64% at 8k).
    RTN W3 doesn't fit: 38% of its MATH-500 chains are cut off at 8k, yet its share is only 24%.
-4. **Remaining differences from their setup** (their 47.0% right is at a longer limit; T02 tests 32k):
+4. **Remaining differences from their setup** (T02 rules out the length limit as the reason for our
+   lower accuracy: 16.5% against their 47.0% at 32k):
    - AWQ calibration: theirs is Pile general text. **Done 26 Nov:** our main AWQ settings now use
      Pile too, and `awq-w3-g128-ind` keeps in-domain chains for comparison.
    - The GPT-5 judge against our rule.
@@ -231,6 +248,9 @@ MATH-500 (`results-32k-ext`).
 | results | r1-1.5b | svd-r95 | 120 | 0.0 (0.0–3.1) | 94.2 | 0.0 | – | -51.7 (-60.8 to -42.5), n=120 |
 | results | r1-1.5b | wanda-30 | 360 | 66.1 (61.1–70.8) | 25.8 | 18.9 | 70.0 | -1.9 (-5.6 to +1.7), n=360 |
 | results | r1-1.5b | wanda-50 | 360 | 53.1 (47.9–58.2) | 30.3 | 23.7 | 56.7 | -15.0 (-19.2 to -11.1), n=360 |
+| results-32k-ext | r1-1.5b | awq-w3-g128 | 200 | 16.5 (12.0–22.3) | 79.5 | 64.7 | – | -66.0 (-73.0 to -59.0), n=200 |
+| results-32k-ext | r1-1.5b | awq-w3-g128-ind | 200 | 50.5 (43.6–57.4) | 37.0 | 44.4 | – | -32.0 (-38.5 to -25.0), n=200 |
+| results-32k-ext | r1-1.5b | awq-w4-g128 | 200 | 85.5 (80.0–89.7) | 5.0 | 17.2 | – | +3.0 (-2.5 to +8.5), n=200 |
 | results-32k-ext | r1-1.5b | base | 200 | 82.5 (76.6–87.1) | 1.5 | 25.7 | – | |
 | results-32k-ext | r1-1.5b | rtn-w3-g128 | 200 | 55.0 (48.1–61.7) | 22.5 | 24.4 | – | -27.5 (-34.0 to -20.5), n=200 |
 | results-32k-ext | r1-1.5b | rtn-w4-g128 | 200 | 80.0 (73.9–85.0) | 6.0 | 32.5 | – | -2.5 (-7.5 to +2.5), n=200 |
@@ -248,7 +268,7 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | ID | Task | Owner | Pri | GPU-h | Status | Output folder |
 |---|---|---|---|---|---|---|
 | T01 | R1 AWQ main runs + forced answers (`r1-awq.yaml r1-awq-main`): W3 and W4 on Pile (as Lotfi), W3 on in-domain chains | Lead | P0 | 6 | done 2026-12-22 (360/360 each, forced answers at all 5 budgets) | `results/r1-1.5b/awq-*` |
-| T02 | R1 AWQ 32k extend on MATH-500 (`r1-awq-extend`), all three AWQ versions | Lead | P0 | 6 | running since 2026-12-23 08:50 PKT on jonraza15 (limit 8 h; 250 chains to continue, 132 of them awq-w3-g128) | `results-32k-ext/r1-1.5b/awq-*` |
+| T02 | R1 AWQ 32k extend on MATH-500 (`r1-awq-extend`), all three AWQ versions | Lead | P0 | 6 | done 2026-12-23 (200/200 each) | `results-32k-ext/r1-1.5b/awq-*` |
 | T03 | 2-GPU (tensor-parallel) support for 7–8B models | A | P0 | 1 (test) | todo | code |
 | T04 | R1-Distill-Qwen-7B: base, rtn-w4, rtn-w3, awq-w4, awq-w3, wanda-50 + forced answers | A | P0 | ~20 | blocked on T03 | `results/r1-7b/*` |
 | T05 | Qwen3-8B: same settings as T04 | A | P1 | ~20 | blocked on T03 | `results/qwen3-8b/*` |
@@ -287,8 +307,8 @@ One line per Kaggle session or local check. Newest at the bottom.
 | 2026-11-26 | Lead / local CPU | stop_rule_offline.py, lotfi_definition.py, rtn_drift_check.py (Pile vs in-domain AWQ) | 0 | stop rule v1 ≤ 4k budget; Lotfi definition matches; Pile ≈ in-domain AWQ | 7d4fb5e |
 | 2026-11-27 | Lead / local CPU | loop_stop_offline.py | 0 | loop stop beats the free run; adds −0.1 pts on top of a 4k/8k cap | 662b777 |
 | 2026-12-22 | Lead / jonraza15 | r1-awq.yaml r1-awq-main | 6.4 | all 3 done. AWQ W3 Pile 16.1% free, 51.9% forced@4k, had-it 53%; AWQ W3 own chains 41.7%, had-it 36%; AWQ W4 65.8%, had-it 26% | 7176180 |
-| 2026-12-23 | Lead / jonraza15 | r1-awq.yaml r1-awq-extend | 0 | failed at start: a Kaggle CLI version notice broke push.sh's upload check, so nothing was uploaded and the code-version guard stopped the session. push.sh fixed | this commit |
-| 2026-12-23 | Lead / jonraza15 | r1-awq.yaml r1-awq-extend | – | running | – |
+| 2026-12-23 | Lead / jonraza15 | r1-awq.yaml r1-awq-extend | 0 | failed at start: a Kaggle CLI version notice broke push.sh's upload check, so nothing was uploaded and the code-version guard stopped the session. push.sh fixed | ead5caf |
+| 2026-12-23 | Lead / jonraza15 | r1-awq.yaml r1-awq-extend | 2.9 | all 3 done. AWQ W3 Pile 16.5%, had-it 65%, 121 of 132 continued chains looped; AWQ W3 own chains 50.5%, 44%; AWQ W4 85.5%, 17% | this commit |
 
 **Kaggle quota** (30 GPU-h per account per week; resets Saturday 05:00 PKT). On 2026-12-22, before
 the T01 launch, jonraza15 and sarfrazahmads each had the full 30 h, expiring Sat 26 Dec. T01 used about 6.4 h of jonraza15's.

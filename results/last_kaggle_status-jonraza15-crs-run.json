@@ -1,33 +1,45 @@
 {
  "jobs": [
   {
-   "group": "r1-awq-main",
-   "kind": "gen",
+   "group": "r1-awq-extend",
+   "kind": "extend",
    "model": "r1-1.5b",
    "setting": "awq-w3-g128-ind",
    "fix": "none",
    "samples": 1,
+   "max_tokens": 32768,
+   "results": "results-32k-ext",
+   "chunk_size": 20,
+   "problems": "problems_math500.jsonl",
    "returncode": 0
   },
   {
-   "group": "r1-awq-main",
-   "kind": "gen",
+   "group": "r1-awq-extend",
+   "kind": "extend",
    "model": "r1-1.5b",
    "setting": "awq-w3-g128",
    "fix": "none",
    "samples": 1,
+   "max_tokens": 32768,
+   "results": "results-32k-ext",
+   "chunk_size": 20,
+   "problems": "problems_math500.jsonl",
    "returncode": 0
   },
   {
-   "group": "r1-awq-main",
-   "kind": "gen",
+   "group": "r1-awq-extend",
+   "kind": "extend",
    "model": "r1-1.5b",
    "setting": "awq-w4-g128",
    "fix": "none",
    "samples": 1,
+   "max_tokens": 32768,
+   "results": "results-32k-ext",
+   "chunk_size": 20,
+   "problems": "problems_math500.jsonl",
    "returncode": 0
   }
  ],
- "hours": 6.434615337053935,
+ "hours": 2.9245759221580294,
  "left": []
 }
