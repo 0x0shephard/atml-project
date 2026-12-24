@@ -179,3 +179,53 @@ def test_awq_settings_name_their_calibration():
     assert st["awq-w3-g128"].weight["calib"] == "pile"
     assert st["awq-w4-g128"].weight["calib"] == "pile"
     assert st["awq-w3-g128-ind"].weight["calib"] == "baseline_chains"
+
+
+def test_calibration_draws_do_not_overlap(tmp_path):
+    """T19: other draws use other text, the same number of blocks, and draw 0 is the old calibration."""
+    import json
+
+    import pytest
+
+    from crs.compress.apply import calibration_batches, pile_batches
+
+    class Tok:  # one token per character
+        def __call__(self, text, add_special_tokens=False, return_tensors=None):  # noqa: ANN001, ANN204
+            ids = [ord(c) for c in text]
+            return type("E", (), {"input_ids": torch.tensor([ids]) if return_tensors else ids})()
+
+    pool = tmp_path / "pool.jsonl"
+    pool.write_text("".join(json.dumps({"text": chr(200 + i) * 10}) + "\n" for i in range(40)))
+    old = pile_batches(Tok(), 10, 20, pool=pool)
+    d0, d1 = (pile_batches(Tok(), 10, 20, pool=pool, draw=k, blocks=5) for k in (0, 1))
+    assert len(old) == len(d0) == len(d1) == 5 and all(torch.equal(a, b) for a, b in zip(old, d0))
+    assert not {int(x) for b in d0 for x in b[0]} & {int(x) for b in d1 for x in b[0]}
+    with pytest.raises(ValueError):
+        pile_batches(Tok(), 10, 20, pool=pool, draw=4)
+
+    run = tmp_path / "m" / "base" / "none"
+    run.mkdir(parents=True)
+    text = "".join(chr(300 + i) for i in range(400))
+    (run / "records.jsonl").write_text(json.dumps({"rid": "a", "think_text": text, "answer_text": ""}) + "\n")
+    draws = [calibration_batches(Tok(), "m", tmp_path, 128, 10, "baseline_chains", k, 8) for k in range(3)]
+    sets = [{int(x) for b in bs for x in b[0]} for bs in draws]
+    assert all(len(bs) == 8 for bs in draws) and not (sets[0] & sets[1] or sets[1] & sets[2] or sets[0] & sets[2])
+    with pytest.raises(ValueError):
+        calibration_batches(Tok(), "m", tmp_path, 128, 10, "baseline_chains", 1, 20)
+    with pytest.raises(FileNotFoundError):
+        calibration_batches(Tok(), "absent", tmp_path, 128, 10, "baseline_chains", 1, 8)
+
+
+def test_calib_draws_verdicts():
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from calib_draws import text_gap, verdict_draws, verdict_text
+
+    assert [verdict_draws(x) for x in ([.6, .7, .8], [.6, .4, .8], [.1, .2, .3])] == ["HOLDS", "MIXED", "FAILS"]
+    ids = [str(i) for i in range(100)]
+    runs = {"p": {i: (int(int(i) < 20), int(int(i) < 50)) for i in ids}, "o": {i: (int(int(i) < 45), int(int(i) < 53)) for i in ids}}
+    free, forced = text_gap(runs, ids, ["p"], ["o"], iters=300)
+    assert round(free[0], 2) == 0.25 and round(forced[0], 2) == 0.03 and verdict_text(free, forced) == "HOLDS"
+    assert verdict_text(free, (0.2, 0.1, 0.3)) == "DOES NOT HOLD"

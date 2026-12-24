@@ -20,6 +20,15 @@ settings:
   - {name: awq-w4-g128,     family: wquant-awq,     severity: 1, backend: vllm, weight: {method: awq, bits: 4, group_size: 128, calib: pile}}
   - {name: awq-w3-g128,     family: wquant-awq,     severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: pile}}
   - {name: awq-w3-g128-ind, family: wquant-awq-ind, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: baseline_chains}}
+  # T19: is the AWQ W3 result luck of the calibration draw, or caused by the amount of text? AutoAWQ's recipe
+  # gives awq-w3-g128 only 61 blocks of 512 tokens, while awq-w3-g128-ind has 128. So: three draws of each text
+  # at 61 blocks (awq-w3-g128 is Pile's draw 0), and 128 blocks of Pile to compare with -ind.
+  - {name: awq-w3-pile-d1,   family: wquant-awq-draws, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: pile, calib_blocks: 61, calib_draw: 1}}
+  - {name: awq-w3-pile-d2,   family: wquant-awq-draws, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: pile, calib_blocks: 61, calib_draw: 2}}
+  - {name: awq-w3-pile-128,  family: wquant-awq-draws, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: pile, calib_blocks: 128}}
+  - {name: awq-w3-own61-d0,  family: wquant-awq-draws, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: baseline_chains, calib_blocks: 61}}
+  - {name: awq-w3-own61-d1,  family: wquant-awq-draws, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: baseline_chains, calib_blocks: 61, calib_draw: 1}}
+  - {name: awq-w3-own61-d2,  family: wquant-awq-draws, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: baseline_chains, calib_blocks: 61, calib_draw: 2}}
 
   # Unstructured pruning (Wanda: |W| * ||X||, per output row)
   - {name: wanda-10,      family: wanda, severity: 0.1, backend: vllm, weight: {method: wanda, sparsity: 0.1}}

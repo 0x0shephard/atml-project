@@ -7,6 +7,7 @@ model is saved as a normal HF checkpoint, which vLLM loads with no special suppo
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 from pathlib import Path
@@ -34,39 +35,57 @@ def target_linears(model: nn.Module) -> dict[str, nn.Linear]:
 PILE_POOL = DATA_DIR / "calib" / "pile_val_pool.jsonl"
 
 
-def pile_batches(tokenizer, n_samples: int, seq_len: int, pool: Path = PILE_POOL) -> list[torch.Tensor]:  # noqa: ANN001
+CHAIN_DRAWS = 4  # draws of the model's own chains start this many equal steps apart, so they never overlap
+
+
+def pile_batches(tokenizer, n_samples: int, seq_len: int, pool: Path = PILE_POOL, draw: int = 0,  # noqa: ANN001
+                 blocks: int | None = None) -> list[torch.Tensor]:
     """AutoAWQ's default calibration recipe on Pile validation text (what Lotfi et al. used): take
     the first ``n_samples`` documents (pool order is already shuffled with seed 42) that fit in
     ``seq_len`` tokens, join them and cut the result into ``seq_len``-token blocks. Short documents
     mean this gives fewer than ``n_samples`` blocks, as in AutoAWQ. The pool is built once by
-    scripts/make_pile_calib.py and committed."""
+    scripts/make_pile_calib.py and committed.
+
+    ``draw`` k uses the k-th set of ``n_samples`` fitting documents (0 = AutoAWQ's). With ``blocks`` set,
+    documents are added until there are that many full blocks, instead of stopping at ``n_samples``."""
     if not pool.exists():
         raise FileNotFoundError(f"{pool} missing: run scripts/make_pile_calib.py")
-    docs = []
+    docs, skip, n_tok = [], draw * n_samples, 0
     with pool.open() as f:
         for line in f:
             ids = tokenizer(json.loads(line)["text"], add_special_tokens=False).input_ids
-            if 0 < len(ids) <= seq_len:
-                docs.append(torch.tensor(ids))
-            if len(docs) == n_samples:
+            if not 0 < len(ids) <= seq_len:
+                continue
+            if skip:
+                skip -= 1
+                continue
+            docs.append(torch.tensor(ids))
+            n_tok += len(ids)
+            if n_tok >= blocks * seq_len if blocks else len(docs) == n_samples:
                 break
+    if (n_tok < blocks * seq_len) if blocks else (draw and len(docs) < n_samples):
+        raise ValueError(f"{pool} is too small for calibration draw {draw} ({n_samples} documents, {blocks} blocks)")
     cat = torch.cat(docs)
-    n = len(cat) // seq_len
+    n = blocks or len(cat) // seq_len
     return [cat[i * seq_len:(i + 1) * seq_len][None] for i in range(n)]
 
 
 def calibration_batches(tokenizer, model_key: str, results_dir: Path | None, n_samples: int, seq_len: int,  # noqa: ANN001
-                        source: str = "baseline_chains") -> list[torch.Tensor]:
+                        source: str = "baseline_chains", draw: int = 0, blocks: int | None = None) -> list[torch.Tensor]:
     """Calibration token blocks. ``source``: ``baseline_chains`` (the full-size model's own saved
     chains, falling back to wikitext if there are none), ``pile`` (AutoAWQ's recipe, see
-    ``pile_batches``) or ``wikitext``."""
+    ``pile_batches``) or ``wikitext``.
+
+    ``draw`` picks a different, non-overlapping part of the text and ``blocks`` fixes the number of blocks."""
     if source == "pile":
-        return pile_batches(tokenizer, n_samples, seq_len)
+        return pile_batches(tokenizer, n_samples, seq_len, draw=draw, blocks=blocks)
     texts: list[str] = []
     if source == "baseline_chains" and results_dir is not None:
         run = Path(results_dir) / model_key / "base" / "none"
         texts = [r["think_text"] + r["answer_text"] for r in iter_records(run)]
         if not texts:
+            if draw:
+                raise FileNotFoundError(f"calibration draw {draw} needs the base chains at {run}")
             log.warning("no baseline chains at %s; falling back to wikitext for calibration", run)
     if not texts:
         from datasets import load_dataset
@@ -74,10 +93,14 @@ def calibration_batches(tokenizer, model_key: str, results_dir: Path | None, n_s
         ds = load_dataset("wikitext", "wikitext-2-raw-v1", split="train")
         texts = ["\n\n".join(ds["text"])]
     ids = tokenizer("\n\n".join(texts), add_special_tokens=False, return_tensors="pt").input_ids[0]
-    n = min(n_samples, len(ids) // seq_len)
+    total = len(ids) // seq_len
+    n = min(blocks or n_samples, total)
     if n == 0:
         return [ids[None, :seq_len]]
-    return [ids[i * seq_len:(i + 1) * seq_len][None] for i in range(n)]
+    start = draw * (total // CHAIN_DRAWS)
+    if draw and (draw >= CHAIN_DRAWS or n > total // CHAIN_DRAWS):
+        raise ValueError(f"calibration draw {draw} of {n} blocks does not fit in {total} blocks of text")
+    return [ids[i * seq_len:(i + 1) * seq_len][None] for i in range(start, start + n)]
 
 
 @torch.no_grad()
@@ -151,8 +174,12 @@ def build_checkpoint(model_cfg: ModelConfig, setting: Setting, out_root: Path, r
         seq_len = spec.get("calib_seq_len", 512 if spec["method"] == "awq" else c.get("seq_len", 2048))
         # a setting may name its own calibration text (`calib: pile | baseline_chains | wikitext`)
         source = spec.pop("calib", None) or c.get("source", "baseline_chains")
-        calib = calibration_batches(tok, model_cfg.key, results_dir, n_samples, seq_len, source)
-        spec_log = {**spec, "calib": source}
+        draw, blocks = spec.get("calib_draw", 0), spec.get("calib_blocks")
+        calib = calibration_batches(tok, model_cfg.key, results_dir, n_samples, seq_len, source, draw, blocks)
+        digest = hashlib.sha256(b"".join(b.numpy().tobytes() for b in calib)).hexdigest()[:12]
+        log.info("calibration for %s: %s draw %d, %d blocks of %d tokens, sha %s", setting.name, source, draw,
+                 len(calib), seq_len, digest)
+        spec_log = {**spec, "calib": source, "calib_n_blocks": len(calib), "calib_sha": digest}
     else:
         spec_log = spec
     stats = compress_model(model, spec, calib)

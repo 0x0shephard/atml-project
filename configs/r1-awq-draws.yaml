@@ -1,0 +1,11 @@
+# T19 (Lead): AWQ W3 on R1-1.5B with other calibration texts. Our main AWQ result rests on one draw of each text,
+# and the two texts also differed in amount (61 blocks of general text against 128 of R1's own reasoning).
+#   HOURS=8.5 POST_HOURS=1.5 kaggle/push.sh <user> r1-awq-draws.yaml
+# Six runs of 360 problems. The earlier AWQ W3 runs took 2.9 GPU-hours (Pile) and 1.9 (own reasoning), so expect
+# ~8 h on two GPUs, then about 1 h of forced answers. Ordered so that an unfinished session still leaves two draws of each text.
+# Analysis, fixed before the runs: scripts/calib_draws.py.
+groups:
+  - name: r1-awq-draws
+    models: [r1-1.5b]
+    settings: [awq-w3-own61-d0, awq-w3-pile-d1, awq-w3-own61-d1, awq-w3-pile-d2, awq-w3-pile-128, awq-w3-own61-d2]
+    fix: none

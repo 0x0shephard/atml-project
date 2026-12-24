@@ -350,7 +350,7 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T16 | Bootstrap CIs and paired tests in every report table (`ledger_table.py` is a start) | Lead | P1 | 0 | partly done | `reports/` |
 | T17 | Paper outline, figure 1 (outcome mix by method), related-work list | Lead | P0 | 0 | related work done 2026-12-24 (`docs/RELATED_WORK.md`); outline and figure todo | `paper/` |
 | T18 | The main comparison on 300 fresh MATH-500 problems: base, awq-w3, rtn-w3, asvd-r95, wanda-50 + forced answers (`heldout.yaml`) | B | P0 | ~5.5 | todo (ready to launch) | `results-heldout/r1-1.5b/*` |
-| T19 | AWQ W3 again with several calibration draws: Pile and own chains (the AWQ result rests on one draw of each) | Lead | P0 | ~10 | proposed 2026-12-24 (needs a draw option in the calibration code) | new `awq-w3-*` folders |
+| T19 | AWQ W3 again with other calibration text (`r1-awq-draws.yaml`): two more draws of Pile and three of R1's own chains, 61 blocks each, plus 128 blocks of Pile. Read with `scripts/calib_draws.py` | Lead | P0 | ~9 (cap 10) | ready to launch after the 26 Dec reset; needs the lead's go-ahead | `results/r1-1.5b/awq-w3-pile-*`, `results/r1-1.5b/awq-w3-own61-*` |
 | T20 | GPTQ W3 on R1-1.5B, the method shared by Lotfi, Felicio and Shin | Lead | P1 | ~3 | proposed 2026-12-24 (needs GPTQ code) | `results/r1-1.5b/gptq-w3-g128` |
 
 ## Run log
@@ -414,6 +414,8 @@ After T13 (24 Dec) jonraza15 has about 9.9 h left by our own count.
 | 2026-12-24 | The kernel no longer forces answers on unfinished runs, and redoes forced files that cover only part of a run | Partial files left Qwen3 W4 at 338, asvd-r95 at 120 and base-hf at 189 problems |
 | 2026-12-24 | Runs in their own results folder calibrate on the main base run (`--calib-results`) | Otherwise Wanda and ASVD silently fell back to wikitext there and would be different models |
 | 2026-12-24 | Novelty narrowed after the related-work search: not "models can't stop" or "two failure types" (both published), but which methods cause which, and why Lotfi and Felicio disagree | Counted Felicio's way at 32k, RTN W3 recovers 15% and Wanda 19% (theirs 1–18% and 22–34%), but AWQ W3 61%. See docs/RELATED_WORK.md |
+| 2026-12-24 | T19's questions and pass/fail rules were written before any of its runs (`scripts/calib_draws.py`) | "AWQ W3 with general text mostly can't stop" holds only if the can't-stop share is above 50% in all three Pile draws. "The text changes stopping more than knowledge" holds only if own chains beat Pile when free (interval above 0) and the forced gap is under half the free gap |
+| 2026-12-24 | T19 also separates the kind of text from the amount | Our two AWQ W3 runs differ in both: AutoAWQ's recipe gives 61 blocks of Pile, the own-chains run used 128. Until T19 is in, don't credit the difference to the kind of text alone |
 
 ## Rules
 
