@@ -12,7 +12,7 @@ after 4,096 tokens, and see how much of the gap goes away. On R1-1.5B today:
 
 | Compressed model | Accuracy lost | Part that is "can't stop" (95% CI) |
 |---|---|---|
-| Low rank (asvd-r95), 120 problems | 18 points | **82%** (55 to 109) |
+| Low rank (asvd-r95) | 18 points | **63%** (44 to 84) |
 | 3-bit AWQ, Pile (as Lotfi) | 52 points | **65%** (56 to 72) |
 | 3-bit plain rounding (RTN) | 24 points | 12% (−4 to 26) |
 | 50% pruned (Wanda) | 15 points | 9% (−12 to 29) |
@@ -46,7 +46,7 @@ comfortable with code.
 4. **T10:** four samples per problem on three models. Ready.
 5. **T09, T14, T12:** Qwen3 low rank and AWQ, two more penalty controls, then the judge.
 
-**Lead:** the random-word test and low-rank forced answers (T14a, T09a, running), the choice of our fix (T15),
+**Lead:** more calibration draws for AWQ W3 (T19, ready), the choice of our fix (T15),
 statistics (T16), and the paper: outline, figures and writing (T17).
 
 A and B never write the same folders, and neither waits for the other.
@@ -57,7 +57,7 @@ Kaggle gives each account 30 GPU-hours a week, resetting Saturday 05:00 PKT. Unu
 
 | Week from | Member A | Member B | Lead |
 |---|---|---|---|
-| Now to Fri 25 Dec | T03 code | T11 labels; launch T07 + T08 (~8 h) | T14a, T09a |
+| Now to Fri 25 Dec | T03 code | T11 labels; launch T07 + T08 (~8 h) | T14a, T09a (done); T19 after the reset |
 | Sat 26 Dec | T03 test, T04 first three | T18 (~5.5 h), T10 (~18 h) | T15, T17 outline |
 | Sat 2 Jan | T04 rest | T09 (~5 h), T14 (~5 h), gaps | T16, figure 1 |
 | Sat 9 Jan | T05 | T12 judge, appendix tables | Draft |

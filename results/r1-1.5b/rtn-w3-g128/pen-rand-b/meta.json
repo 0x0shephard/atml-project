@@ -1,0 +1,35 @@
+{
+  "sessions": [
+    {
+      "model": "r1-1.5b",
+      "setting": "rtn-w3-g128",
+      "fix": "pen-rand-b",
+      "samples": 1,
+      "max_tokens": 8192,
+      "n_problems": 360,
+      "tokens": 1838482,
+      "seconds": 6232.18062543869,
+      "tokens_per_s": 294.99818931685525,
+      "records_with_nonfinite_logprobs": 0,
+      "hesitation_skipped_words": [
+        "Hmmm",
+        "Huh",
+        "Whoa",
+        "Recheck",
+        "Rechecking",
+        "Reconsider",
+        "Reconsidering",
+        "Verifying",
+        "Mistake",
+        "Confused",
+        "Confusing",
+        "Contradiction",
+        "Unclear",
+        "Doubt"
+      ],
+      "logit_bias_tokens": 54,
+      "stopped_looping": 38,
+      "time": "2026-12-24 15:29:42"
+    }
+  ]
+}

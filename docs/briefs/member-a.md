@@ -21,7 +21,7 @@ the gap goes away. On R1-1.5B (24 Dec):
 
 | Compressed model | Accuracy lost | Part that is "can't stop" (95% CI) |
 |---|---|---|
-| asvd-r95 (120 problems) | 18 points | **82%** (55 to 109) |
+| asvd-r95 | 18 points | **63%** (44 to 84) |
 | awq-w3-g128 (Pile) | 52 points | **65%** (56 to 72) |
 | rtn-w3-g128 | 24 points | 12% (−4 to 26) |
 | wanda-50 | 15 points | 9% (−12 to 29) |

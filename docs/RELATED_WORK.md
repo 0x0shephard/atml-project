@@ -44,7 +44,7 @@ limit can't explain the result: R1-1.5B, 200 MATH-500 problems, forced at 4,096 
 | AWQ W3, own reasoning | 82.5 | 50.5 | 62.0 | 36% (22 to 52) | not tested |
 | RTN W3 | 82.5 | 55.0 | 59.0 | 15% (2 to 28) | 15%, 18%, 1% |
 | Wanda 50% | 82.5 | 61.5 | 65.5 | 19% (4 to 34) | 22%, 34%, 22% |
-| asvd-r95 (8k limit, 120 mixed problems) | 51.7 | 33.3 | 49.2 | **86%** (60 to 123) | not tested |
+| asvd-r95 (8k limit, all 360 problems) | 68.1 | 50.6 | 63.9 | **76%** (58 to 98) | not tested |
 
 This agrees with an independent study where the two overlap, which supports our measurements. It isn't a matched
 comparison: models, limits and problem samples differ.
@@ -59,9 +59,9 @@ comparison: models, limits and problem samples differ.
 | Penalising every form of the words | **Taken** (NoWait). Showing that Lotfi's list loses 11 points without it is a useful correction, not a new method |
 | Calibration text changes how long the model thinks | **Taken for GPTQ** (Shin) |
 | **3-bit AWQ is mostly a stopping failure, unlike RTN and pruning** | **Appears new.** Explains why Lotfi and Felicio disagree |
-| **Low-rank compression is mostly a stopping failure** | **Appears new.** No study of low-rank weights and stopping found. Rests on 120 problems until T09a |
+| **Low-rank compression is mostly a stopping failure** | **Appears new.** No study of low-rank weights and stopping found. All 360 problems: 63% of the loss (44 to 84); less certain on MATH-500 alone, 46% (16 to 71) |
 | **For AWQ, calibration text changes stopping but hardly changes what the model knows** | **Appears new,** and goes against Liu et al. on AWQ. Rests on one draw of each text, and the two runs also differ in amount (61 against 128 blocks); T19 tests both |
-| **A random-word control matched for how often the words appear** | **Appears new.** Lotfi's random words are ones like "preseason" and "goalie" that a maths chain almost never uses, so penalising them could hardly change anything |
+| **A random-word control matched for how often the words appear** | **Appears new.** Lotfi's random words are ones like "preseason" and "goalie" that a maths chain almost never uses, so penalising them could hardly change anything. Ours lower accuracy (T14a), so the hesitation words are what helps |
 | **Penalty and forced answer compared on the same compressed models** | **Partly new.** Alimaskina compares the penalty with loop rescue at 2 bits |
 
 "Appears new" means these searches found nothing. It isn't proof.
@@ -80,7 +80,7 @@ comparison: models, limits and problem samples differ.
 2. **Add 3-bit GPTQ on R1-1.5B** (proposed T20). Lotfi, Felicio and Shin all have it, so it ties the studies together.
 3. **At 7B, AWQ and low rank matter most.** Felicio already has RTN and Wanda at 8B (T04).
 4. **Fresh problems (T18) and 4 samples (T10) stay essential:** Felicio, Nguyen and Choi use 3–4 samples; we use one.
-5. **Finish T09a:** the low-rank claim needs all 360 problems.
+5. **Low rank needs the fresh problems most (T18):** T09a is done, but its intervals are wide.
 6. **Move fast.** Four of the closest papers are from December. An arXiv version in January or February would
    protect the claim before NeurIPS in May.
 7. **Search again** before submission, and read the † papers in full.
