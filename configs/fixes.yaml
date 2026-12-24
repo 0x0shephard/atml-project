@@ -15,9 +15,15 @@ fixes:
   # Their words in every form. R1 mostly writes "Wait" at the start of a line, a separate token
   # that their list leaves out, so this is the strongest fair version of their fix.
   pen-lotfi-all: {type: logit_bias, wordlist: lotfi, alpha: 3.0}
+  # Placebo for pen-lotfi-all (T14): each penalised token swapped for a random one used about as
+  # often in full-size R1 chains, in the same form where one exists (after a space or not, capital
+  # or not). Two lists with no token in common. Built by scripts/random_penalty_lists.py for R1's tokenizer.
+  pen-rand-a:   {type: logit_bias, tokens: random_a_r1-1.5b, alpha: 3.0}
+  pen-rand-b:   {type: logit_bias, tokens: random_b_r1-1.5b, alpha: 3.0}
   # Our own first-draft list, written before we had theirs. It misses " but", " maybe", " perhaps".
   pen-hand:    {type: logit_bias, wordlist: handwritten, alpha: 3.0}
   pen-mined:   {type: logit_bias, wordlist: mined,       alpha: 3.0}
+  # (old placebo, matched to pen-hand by word only; use pen-rand-a/b against Lotfi's list)
   pen-random:  {type: logit_bias, wordlist: random,      alpha: 3.0}
   pen-entropy: {type: entropy_adaptive, wordlist: handwritten, alpha_max: 6.0, h0: 1.5, tau: 0.5}
   budget-4096: {type: budget, max_think: 4096}

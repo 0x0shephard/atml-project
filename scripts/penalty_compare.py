@@ -14,7 +14,7 @@ from pathlib import Path
 from ledger_table import load, paired_ci
 
 SETTINGS = ["base", "awq-w3-g128", "rtn-w3-g128", "wanda-50", "asvd-r95"]
-FIXES = ["none", "pen-lotfi-l1", "pen-lotfi", "pen-lotfi-all"]
+FIXES = ["none", "pen-lotfi-l1", "pen-lotfi", "pen-lotfi-all", "pen-rand-a", "pen-rand-b"]
 
 
 def by_problem(path: Path, keep) -> dict[str, dict]:  # noqa: ANN001
@@ -51,7 +51,8 @@ def main() -> None:
                   f"{100 * sum(r['outcome'] == 'truncated' for r in rs.values()) / n:.1f} | {had:.0f} ({len(wrong)}) |")
         ref = "none + forced@4k"
         pairs = [(f, "none") for f in FIXES[1:]] + [(f, ref) for f in FIXES[1:]] + \
-                [(f"{f} + forced@4k", ref) for f in FIXES[1:]] + [("pen-lotfi-all", "pen-lotfi"), ("pen-lotfi-l1", "pen-lotfi")]
+                [(f"{f} + forced@4k", ref) for f in FIXES[1:]] + [("pen-lotfi-all", "pen-lotfi"), ("pen-lotfi-l1", "pen-lotfi"),
+                 ("pen-lotfi-all", "pen-rand-a"), ("pen-lotfi-all", "pen-rand-b")]
         for x, y in pairs:
             if x in runs and y in runs:
                 ps = sorted(runs[x].keys() & runs[y].keys())

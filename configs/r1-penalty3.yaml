@@ -1,0 +1,25 @@
+# T14 (random-word control) and the R1 low-rank part of T09, taken over by the Lead on 2026-12-24.
+#
+# 1. Forced answers for R1 low rank without a penalty, on all 360 problems (only 120 have them), so
+#    the penalty can be compared with a forced answer there too.
+# 2. The placebo for Lotfi's penalty: same strength, same number of tokens, used about as often in
+#    full-size chains, but random words (pen-rand-a, pen-rand-b in fixes.yaml). If it helps as much
+#    as pen-lotfi-all, the gain doesn't come from the hesitation words.
+#
+# Session: HOURS=7.5 POST_HOURS=1.5. Jobs run top to bottom, so list a finishes on every model
+# before list b starts; anything unfinished resumes in the next session.
+groups:
+  - name: forced-r1-asvd
+    kind: budget
+    models: [r1-1.5b]
+    settings: [asvd-r95]
+
+  - name: r1-placebo-a
+    models: [r1-1.5b]
+    settings: [awq-w3-g128, rtn-w3-g128, asvd-r95, wanda-50, base]
+    fix: pen-rand-a
+
+  - name: r1-placebo-b
+    models: [r1-1.5b]
+    settings: [awq-w3-g128, rtn-w3-g128, asvd-r95, wanda-50, base]
+    fix: pen-rand-b

@@ -2,7 +2,7 @@
 #   HOURS=8 kaggle/push.sh <member-b-kaggle-user> member-b-week1.yaml
 # Jobs take the next free GPU, top to bottom. Anything unfinished resumes in the next session.
 # Owned folders: results/qwen3-1.7b/wanda-30, the budget_* files of qwen3 rtn-w4 / wanda-50 and
-# r1 asvd-r95, and results/r1-1.5b/base-hf. Nobody else writes these this week.
+# results/r1-1.5b/base-hf. Nobody else writes these this week.
 groups:
   # T08: Qwen3 30% pruned, 87 of 360 problems left. Its forced answers run automatically after it
   # finishes (the post step), since it has none yet.
@@ -18,12 +18,7 @@ groups:
     models: [qwen3-1.7b]
     settings: [rtn-w4-g128, wanda-50]
 
-  # T09 (part): forced answers for R1 low rank on all 360 problems (only the 120 calibration
-  # problems have them).
-  - name: forced-r1-asvd
-    kind: budget
-    models: [r1-1.5b]
-    settings: [asvd-r95]
+  # (R1 low rank's forced answers moved to the Lead on 2026-12-24, task T09a.)
 
   # T07: full-size R1 on the Hugging Face engine, the control for the KV-cache runs. 189 of 360
   # done. Last, because it soaks up whatever time is left and resumes later.

@@ -146,8 +146,8 @@ human-checked detector. Most of this is small runs and careful checking, with no
 
 ### Second week
 
-4. **T09:** Qwen3 `asvd-r95` and `awq-w4-g128`, with forced answers. (The R1 `asvd-r95` forced
-   answers are already in the week-1 file.)
+4. **T09:** Qwen3 `asvd-r95` and `awq-w4-g128`, with forced answers. (The lead took over the R1
+   `asvd-r95` forced answers on 24 Dec, T09a.)
 5. **T10: 4 samples per problem** for R1 base, rtn-w3, wanda-50 and (after the lead's T01)
    awq-w3: `samples: 4` in the job group writes `results/r1-1.5b/<setting>/none-vote4`. This
    gives:
@@ -155,14 +155,14 @@ human-checked detector. Most of this is small runs and careful checking, with no
    - the majority-vote results (P5 in the proposal).
 6. **T12: LLM judge** over all runs (`python -m crs.run judge --runs 'results/*/*/*'`). It
    needs a GPU, so run it on Kaggle. It confirms or rejects each "had the answer" hit.
-7. **T14: penalty controls** (pen-mined, pen-random, pen-entropy on R1 base + rtn-w3), after
-   the lead's T13. Run `python -m crs.run wordlists --model r1-1.5b` locally first.
+7. **T14: penalty controls** (pen-mined, pen-entropy on R1 base + rtn-w3). The lead took over
+   the random-word control on 24 Dec (T14a). Run `python -m crs.run wordlists --model r1-1.5b` locally first.
 
 **Owned folders:**
 - `results/r1-1.5b/base-hf`
 - `results/qwen3-1.7b/*` (except anything the lead names)
 - `results/r1-1.5b/*/none-vote4`
-- `results/r1-1.5b/*/pen-{mined,random,entropy}`
+- `results/r1-1.5b/*/pen-{mined,entropy}`
 - `reports/manual_check.csv`
 
 **Done when:**

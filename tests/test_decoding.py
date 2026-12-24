@@ -41,6 +41,17 @@ def test_lotfi_fix_reaches_the_sampler(tok):
     assert spec["pen-lotfi-all"][wait] == spec["pen-lotfi-all"][line_wait] == -3.0
 
 
+def test_placebo_lists_match_lotfi_but_share_nothing(tok):
+    from crs import run
+
+    bias = {f: run.decode_spec("r1-1.5b", f, tok, 16, 1).logit_bias for f in ("pen-lotfi-all", "pen-rand-a", "pen-rand-b")}
+    a, b, lotfi = (set(bias[f]) for f in ("pen-rand-a", "pen-rand-b", "pen-lotfi-all"))
+    assert len(a) == len(b) == 54 and set(bias["pen-rand-a"].values()) == {-3.0}
+    assert not a & b and not (a | b) & lotfi
+    banned = {w.lower() for w in read_wordlist("lotfi") + read_wordlist("handwritten")} | {"final", "answer", "boxed"}
+    assert not {tok.decode([t]).strip().lower() for t in a | b} & banned
+
+
 def test_entropy_penalty_gating():
     pen = EntropyPenalty(token_ids=[1, 2], alpha_max=6.0, h0=1.5, tau=0.5, think_end_ids=[9])
     flat = torch.zeros(10)  # uniform: entropy ln(10) = 2.3 > h0

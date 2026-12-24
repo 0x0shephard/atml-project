@@ -27,7 +27,7 @@ penalty ties with forcing an answer everywhere we can compare; as published it i
 | W1 Core results, 1.5B/1.7B | Lead / B | ~80% | Qwen3 leftovers, finishing base-hf |
 | W2 Scale-up to 7–8B | **A** | 0% | Add 2-GPU support, then R1-7B base |
 | W3 Like-for-like with Lotfi (AWQ) | Lead | ~90% | T01 and T02 done. Open: a second calibration draw, and why their AWQ W3 is less damaged than ours |
-| W4 Fixes: word penalty (theirs), stopping rule (ours) | Lead / B | ~45% | T13 done. Next: the T14 random-word control, and asvd-r95's 240 missing forced answers (T09) |
+| W4 Fixes: word penalty (theirs), stopping rule (ours) | Lead / B | ~45% | T13 done. Running: the random-word control (T14a) and asvd-r95's missing forced answers (T09a) |
 | W5 Variance and voting (4 samples) | **B** | 0% | R1 vote4 runs |
 | W6 Measurement validity (human labels, judge) | **B** | ~40% | 40-row human check, judge run |
 | W7 Writing and figures | Lead | ~10% | Outline and figure 1 once W3 lands |
@@ -158,13 +158,13 @@ Each finding cites the run folders it comes from.
    - **asvd-r95 has no full comparison yet.** Its no-penalty forced answers cover 120 problems, on which the
      free run gets 33.3% against 50.6% on all 360. So never set 49.2% beside the 360-problem figures. On all
      360, the published penalty plus forcing gets 65.0% and every form plus forcing 63.1%, near base's 68–70%.
-     Whether the penalty adds anything there needs the other 240 (T09).
+     Whether the penalty adds anything there needs the other 240 (T09a, running).
    - **Every good fix on AWQ W3 lands at 52–55%, far below base's ~70%.** Not stopping explains the drop
      from there to 16%; the remaining gap is real damage that neither fix repairs.
    - **The had-it share falls as chains finish:** AWQ W3 53% → 37% (published) → 16% (every form),
      as expected if it measures not stopping.
    - **Limits:** one strength for most runs, λ=1 also on AWQ W3 (39.2%); they report the best of 8.
-     One sample per problem. No random-word control yet (T14), so we can't say the words themselves
+     One sample per problem. No random-word control yet (T14a, running), so we can't say the words themselves
      matter. A tie here means within about 4–6 points per model, not proven equal. Some
      chains still loop without these words ("60 is 2/3 of 90? No, 60 is 2/3 of 90?").
 8. **The method checks hold up.**
@@ -320,12 +320,14 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T06 | 7B 32k extend for base and the worst setting | A | P1 | ~6 | blocked on T04 | `results-32k-ext/r1-7b/*` |
 | T07 | Finish R1 base-hf (171 problems) | B | P1 | 3 | todo | `results/r1-1.5b/base-hf` |
 | T08 | Qwen3 leftovers: wanda-30 (87 left); forced answers for wanda-50, wanda-30 and W4's last 22 | B | P1 | 4 | todo | `results/qwen3-1.7b/*` |
-| T09 | Qwen3 asvd-r95, awq-w4 + forced answers; R1 asvd-r95 forced answers for the other 240 problems | B | P1 | 5 | todo | `results/qwen3-1.7b/{asvd-r95,awq-w4-g128}` |
+| T09 | Qwen3 asvd-r95, awq-w4 + forced answers | B | P1 | 5 | todo | `results/qwen3-1.7b/{asvd-r95,awq-w4-g128}` |
+| T09a | R1 asvd-r95 forced answers for the other 240 problems (`r1-penalty3.yaml`; was part of T09) | Lead | P1 | 0.5 | running (launched 2026-12-24, jonraza15) | `results/r1-1.5b/asvd-r95/none/budget_*` |
 | T10 | Variance and voting: R1 base, rtn-w3, awq-w3, wanda-50 with 4 samples (`samples: 4`) | B | P1 | ~12 | todo (awq-w3 unblocked) | `results/r1-1.5b/*/none-vote4` |
 | T11 | Human check of the answer detector: 40 rows (`crs.run manual export`) | B | P0 | 0 | todo | `reports/manual_check.csv` |
 | T12 | LLM judge over all runs on Kaggle (`crs.run judge`) | B | P1 | 2 | todo | `outcome_judged` |
 | T13 | Lotfi's word penalty on R1 (`r1-penalty.yaml`): their exact list on awq-w3, base, rtn-w3, wanda-50, asvd-r95; every word form on all five; λ=1 on awq-w3 | Lead | P0 | 10.6 | done 2026-12-24 (11 runs, 360/360 each, all with forced answers at 4k and 8k; two sessions, `r1-penalty.yaml` and `r1-penalty2.yaml`) | `results/r1-1.5b/*/pen-lotfi*` |
-| T14 | Penalty controls: pen-mined, pen-random, pen-entropy on R1 rtn-w3 + base | B | P1 | 8 | todo (unblocked; use Lotfi's list, see the brief) | `results/r1-1.5b/*/pen-*` |
+| T14 | Penalty controls: pen-mined, pen-entropy on R1 rtn-w3 + base | B | P1 | 5 | todo (unblocked; use Lotfi's list, see the brief) | `results/r1-1.5b/*/pen-{mined,entropy}` |
+| T14a | Random-word placebo for `pen-lotfi-all`: two lists (`pen-rand-a/b`) on awq-w3, rtn-w3, asvd-r95, wanda-50, base (`r1-penalty3.yaml`; was part of T14) | Lead | P0 | ~7 | running (launched 2026-12-24, jonraza15) | `results/r1-1.5b/*/pen-rand-*` |
 | T15 | Our fix: early stop. Offline v1 (repeated answer) and v2 (loop stop) are done: neither beats a 4k budget with a forced answer, because loops start too late to matter under a cap. Next: decide whether the fix is simply "budget + forced answer", or try an earlier signal (entropy) | Lead | P0 | 0 → 6 | in progress | `scripts/stop_rule_offline.py`, `scripts/loop_stop_offline.py` |
 | T16 | Bootstrap CIs and paired tests in every report table (`ledger_table.py` is a start) | Lead | P1 | 0 | partly done | `reports/` |
 | T17 | Paper outline, figure 1 (outcome mix by method), related-work list | Lead | P0 | 0 | todo | `paper/` |
@@ -383,6 +385,8 @@ After T13 (24 Dec) jonraza15 has about 9.9 h left by our own count.
 | 2026-12-23 | T13 strength is λ=3, plus λ=1 on awq-w3 | They report the best of 8 values (0.5–4) per configuration, with no validation split mentioned. We fix ours in advance and check the sensitivity; say so in the paper |
 | 2026-12-23 | Claim narrowed: forcing an answer beats Lotfi's penalty as published, but ties with one that also covers line-start words | T13: −9.4 points (CI −14.7 to −4.2) as published, +1.9 (−2.5 to +6.1) with every form, on AWQ W3 (Pile) |
 | 2026-12-24 | The tie holds beyond AWQ, so the paper reports no measurable accuracy difference between the two fixes | T13 second session: AWQ W3, RTN W3 and wanda-50 averaged +0.1 points (CI −2.2 to +2.4); asvd-r95 +0.8 on 120 problems |
+| 2026-12-24 | Lead takes over the R1 low-rank forced answers (T09a) and the random-word placebo (T14a) from B | Both decide how T13 can be worded, and jonraza15 had 9.99 GPU-h expiring on 26 Dec |
+| 2026-12-24 | The placebo matches Lotfi's list token by token, in two lists; the old `pen-random` is retired | The old one was matched to our draft list, by word. `pen-rand-a/b` swap each of the 54 tokens seen in full-size R1 chains for a random one about as common: 21.5 and 22.7 per 1,000 against 22.8. Caveats: "Wait" and "But" have no line-start partner that common, so theirs are mid-line words; AWQ W3 and asvd-r95 use Lotfi's words more than full size does (39 and 32 per 1,000), so there the placebo is lighter (21–28) |
 
 ## Rules
 

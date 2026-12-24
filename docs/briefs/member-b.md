@@ -36,7 +36,6 @@ You have only this repository as context. Read before doing anything:
 - **Only write to your folders:**
   - `results/r1-1.5b/base-hf`;
   - `results/qwen3-1.7b/*`;
-  - the `budget_*` files of `results/r1-1.5b/asvd-r95/none`;
   - `results/r1-1.5b/*/none-vote4`;
   - `results/r1-1.5b/*/pen-{mined,random,entropy}`;
   - `data/validation/human_check_*.csv` and new scripts you add.
@@ -119,17 +118,16 @@ The job file is ready: `configs/member-b-week1.yaml`. Read its comments. It runs
 2. **Forced answers** (thinking cut at 512/1k/2k/4k/8k tokens, then an answer forced) for:
    - Qwen3 4-bit, which today covers only 338/360;
    - Qwen3 50% pruned, which has none.
-3. **Forced answers for R1 low rank (asvd-r95)** on all 360 problems: only 120 have them.
-4. **R1 full size on the Hugging Face engine (base-hf):** the last 171 of 360. The KV-cache
+3. **R1 full size on the Hugging Face engine (base-hf):** the last 171 of 360. The KV-cache
    runs can't use vLLM, so they are compared against this control. It currently shows a
    possible ~4-point engine gap that needs the full 360 to settle.
 
 ```bash
-.venv/bin/python -m crs.run jobs --priority configs/member-b-week1.yaml   # sanity: lists 5 jobs
+.venv/bin/python -m crs.run jobs --priority configs/member-b-week1.yaml   # sanity: lists 4 jobs
 HOURS=8 kaggle/push.sh <user> member-b-week1.yaml
 ```
 
-The first command is a sanity check; it should list 5 jobs.
+The first command is a sanity check; it should list 4 jobs.
 
 After pulling:
 1. Score the touched runs.
@@ -138,7 +136,7 @@ After pulling:
 4. Commit the results folders and the ledger together.
 
 **Check:**
-- the `forced@4k` column for `qwen3 rtn-w4` and `r1 asvd-r95` no longer shows an `(n=…)` note;
+- the `forced@4k` column for `qwen3 rtn-w4` no longer shows an `(n=…)` note;
 - `base-hf` reaches n=360;
 - the "vs base" interval for `base-hf` either includes 0 (no engine gap) or not. Write which
   in the findings.
@@ -211,18 +209,17 @@ from those specific words.
 
 1. Build the word lists locally: `.venv/bin/python -m crs.run wordlists --model r1-1.5b`.
    Since 2026-12-23 the main penalty uses Lotfi's list (`lotfi.txt`), but this command still builds
-   the random control from our old `handwritten.txt`, and `pen-entropy` still uses that list.
-   Switch both to `lotfi` first, or the controls won't match the runs they control for.
+   from our old `handwritten.txt`, and `pen-entropy` still uses that list. Switch `pen-entropy` to
+   `lotfi` first. The random-word control is no longer yours: the lead runs it (T14a, `pen-rand-a/b`).
 2. Run:
    ```yaml
    groups:
      - name: r1-pen-controls
        models: [r1-1.5b]
        settings: [base, rtn-w3-g128]
-       fixes: [pen-mined, pen-random, pen-entropy]
+       fixes: [pen-mined, pen-entropy]
    ```
    - **pen-mined:** words mined from the data.
-   - **pen-random:** random words, the placebo.
    - **pen-entropy:** the penalty applies only when the model is uncertain.
 
 ### T12: LLM judge (last, after all runs are final)

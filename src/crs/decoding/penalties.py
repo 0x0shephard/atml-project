@@ -37,6 +37,19 @@ def read_wordlist(name_or_path: str | Path, model_key: str | None = None) -> lis
     return words
 
 
+def read_tokens(name: str, tokenizer) -> list[int]:  # noqa: ANN001
+    """Token ids of a list of exact tokens: one JSON string per line (``" the"``), spaces kept.
+    Unlike a word list, nothing is expanded to other forms."""
+    ids = []
+    for line in (WORDLIST_DIR / f"{name}.txt").read_text().splitlines():
+        if line.strip() and not line.startswith("#"):
+            enc = tokenizer.encode(json.loads(line), add_special_tokens=False)
+            if len(enc) != 1:
+                raise ValueError(f"{name}: {line} is {len(enc)} tokens, not 1 (list made for another tokenizer?)")
+            ids.append(enc[0])
+    return ids
+
+
 @dataclass
 class ExpandedList:
     token_ids: list[int]
