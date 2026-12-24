@@ -12,6 +12,8 @@ the same commit as the results it describes. Rules are at the bottom.
   2026 oral. They report that the share of failures where the model "had the right answer, then
   lost it" rises from 26% to 52% under AWQ W3, and they fix it with a penalty on words like
   "wait" and "but" (5 models, 1.5B–32B, 3 quantization methods).
+- **Related work and novelty:** [docs/RELATED_WORK.md](docs/RELATED_WORK.md) (searched 24 Dec). The closest paper is
+  Felicio, arXiv 2612.11997 (7 Dec 2026): the same forced-answer test on GPTQ, RTN and Wanda, not on 3-bit AWQ or low rank.
 - **Target venue:** NeurIPS 2027 (the deadline is usually mid-May; check the call). ICML 2027
   (late January) is possible only if the scale-up in W2 finishes by early January.
 - **Team plan and briefs for each member:** [docs/TEAM_PLAN.md](docs/TEAM_PLAN.md).
@@ -346,8 +348,10 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T14a | Random-word placebo for `pen-lotfi-all`: two lists (`pen-rand-a/b`) on awq-w3, rtn-w3, asvd-r95, wanda-50, base (`r1-penalty3.yaml`; was part of T14) | Lead | P0 | ~7 | running (launched 2026-12-24, jonraza15) | `results/r1-1.5b/*/pen-rand-*` |
 | T15 | Our fix: early stop. Offline v1 (repeated answer) and v2 (loop stop) are done: neither beats a 4k budget with a forced answer, because loops start too late to matter under a cap. Next: decide whether the fix is simply "budget + forced answer", or try an earlier signal (entropy) | Lead | P0 | 0 → 6 | in progress | `scripts/stop_rule_offline.py`, `scripts/loop_stop_offline.py` |
 | T16 | Bootstrap CIs and paired tests in every report table (`ledger_table.py` is a start) | Lead | P1 | 0 | partly done | `reports/` |
-| T17 | Paper outline, figure 1 (outcome mix by method), related-work list | Lead | P0 | 0 | todo | `paper/` |
+| T17 | Paper outline, figure 1 (outcome mix by method), related-work list | Lead | P0 | 0 | related work done 2026-12-24 (`docs/RELATED_WORK.md`); outline and figure todo | `paper/` |
 | T18 | The main comparison on 300 fresh MATH-500 problems: base, awq-w3, rtn-w3, asvd-r95, wanda-50 + forced answers (`heldout.yaml`) | B | P0 | ~5.5 | todo (ready to launch) | `results-heldout/r1-1.5b/*` |
+| T19 | AWQ W3 again with several calibration draws: Pile and own chains (the AWQ result rests on one draw of each) | Lead | P0 | ~10 | proposed 2026-12-24 (needs a draw option in the calibration code) | new `awq-w3-*` folders |
+| T20 | GPTQ W3 on R1-1.5B, the method shared by Lotfi, Felicio and Shin | Lead | P1 | ~3 | proposed 2026-12-24 (needs GPTQ code) | `results/r1-1.5b/gptq-w3-g128` |
 
 ## Run log
 
@@ -409,6 +413,7 @@ After T13 (24 Dec) jonraza15 has about 9.9 h left by our own count.
 | 2026-12-24 | T04 runs base, awq-w3 and rtn-w3 first, with a checkpoint; T05 cut to three settings; vote4 drops wanda-50 | Those three decide whether the claim holds at 7B. Qwen3-1.7B's first full session ran at 83 tokens/s, so five settings on 8B would cost weeks |
 | 2026-12-24 | The kernel no longer forces answers on unfinished runs, and redoes forced files that cover only part of a run | Partial files left Qwen3 W4 at 338, asvd-r95 at 120 and base-hf at 189 problems |
 | 2026-12-24 | Runs in their own results folder calibrate on the main base run (`--calib-results`) | Otherwise Wanda and ASVD silently fell back to wikitext there and would be different models |
+| 2026-12-24 | Novelty narrowed after the related-work search: not "models can't stop" or "two failure types" (both published), but which methods cause which, and why Lotfi and Felicio disagree | Counted Felicio's way at 32k, RTN W3 recovers 15% and Wanda 19% (theirs 1–18% and 22–34%), but AWQ W3 61%. See docs/RELATED_WORK.md |
 
 ## Rules
 
