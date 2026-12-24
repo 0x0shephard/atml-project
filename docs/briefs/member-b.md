@@ -2,10 +2,10 @@
 
 You are working in the `atml-project` repository, a research harness that studies how compressed
 reasoning LLMs fail. Your job is to make every number in the paper **defensible**:
-- finish the missing controls;
-- measure how noisy the results are;
 - check the answer detector against human labels;
-- run the remaining fix controls.
+- repeat the main comparison on problems nobody has tuned on;
+- measure how noisy one sample per problem is;
+- finish the missing controls.
 
 Most of this is launching well-defined Kaggle runs and careful checking, with little new code.
 The paper we answer is Lotfi et al., arXiv 2606.00206 (NeurIPS 2026 oral). Reviewers will
@@ -14,22 +14,45 @@ compare our numbers with theirs line by line.
 You have only this repository as context. Read before doing anything:
 1. `CLAUDE.md`: the house rules.
 2. `LEDGER.md`: the findings, task board (your tasks are **T07, T08, T09, T10, T11, T12,
-   T14**), run log and decisions.
+   T14, T18**), run log and decisions.
 3. `README.md`: the pipeline, Kaggle workflow, outcome labels and design notes.
 4. `docs/TEAM_PLAN.md`: why the work is split this way.
 
-## What the project has found (so you know what you're checking)
+## What the project has found
 
-- **Compressed models mostly fail because they can't stop.** Wrong answers are mostly chains that
-  hit the token limit, often looping. Forcing an answer early recovers much of the loss.
-- **The "had the right answer, then lost it" share (had-it) rises only for some methods.**
-  Lotfi's 26% → 52% under 3-bit AWQ reproduces on R1-1.5B with their calibration text (53%,
-  22 Dec), but not with plain rounding (RTN, about 18–25%). It also rises for pruning and low rank.
-- **The had-it share depends on an automatic answer detector.** The detector's loose rule is
-  about 80% precise, judged so far by two Claude labellers, **not humans**. That is the weakest
-  link a reviewer will attack, and your T11 fixes it.
-- **Every number comes from one sample per problem.** Nobody knows yet whether a 2-point gap
-  is real. Your T10 fixes that.
+`scripts/recovery.py` splits a compressed model's lost accuracy into "can't stop" and real damage: it cuts
+both the full-size and the compressed model at 4,096 thinking tokens, makes both answer, and sees how much of
+the gap goes away. On R1-1.5B (24 Dec):
+
+| Compressed model | Accuracy lost | Part that is "can't stop" (95% CI) |
+|---|---|---|
+| asvd-r95 (120 problems) | 18 points | **82%** (55 to 109) |
+| awq-w3-g128 (Pile) | 52 points | **65%** (56 to 72) |
+| rtn-w3-g128 | 24 points | 12% (−4 to 26) |
+| wanda-50 | 15 points | 9% (−12 to 29) |
+
+- **The methods seem to break models differently.** AWQ and low rank mostly lose the ability to stop; RTN and
+  pruning mostly lose real ability. This is the claim to test, not a settled fact. On Qwen3-1.7B, 4-bit RTN
+  sits in between at 38% (11 to 58), so the model matters too.
+- **Lotfi's "had the right answer, then lost it" share** (26% → 52% under 3-bit AWQ) reproduces on R1-1.5B
+  with AWQ (53%), but not with RTN (18%). Nearly all of those AWQ chains are cut off.
+
+Three weak spots a reviewer will attack, and your task for each:
+- The 4,096-token limit was picked **after** seeing results on these same problems → **T18**.
+- Every number comes from **one sample per problem** → **T10**.
+- The "had the answer" detector is about 80% precise, judged by two Claude labellers, **not humans** → **T11**.
+
+## Your work, in order
+
+| Step | Task | GPU-h | When |
+|---|---|---|---|
+| 1 | **T11:** two people label 40 examples | 0 | Today; ~2 h of reading each |
+| 2 | **T07 + T08:** finish leftover runs, one launch | ~8 | Before Friday 25 Dec 20:00 PKT, to use this week's hours |
+| 3 | **T18:** the main comparison on 300 fresh problems | ~5.5 | Saturday 26 Dec |
+| 4 | **T10:** four samples per problem, two launches | ~18 | Same week |
+| 5 | **T09:** Qwen3 low rank and AWQ | ~5 | From 2 Jan |
+| 6 | **T14:** two more penalty controls | ~5 | From 2 Jan |
+| 7 | **T12:** LLM judge | ~2 | From 9 Jan, after all other runs |
 
 ## Hard rules
 
@@ -38,6 +61,7 @@ You have only this repository as context. Read before doing anything:
   - `results/qwen3-1.7b/*`;
   - `results/r1-1.5b/*/none-vote4`;
   - `results/r1-1.5b/*/pen-{mined,entropy}`;
+  - `results-heldout/r1-1.5b/*`;
   - `data/validation/human_check_*.csv` and new scripts you add.
 
   Teammates are writing other `results/` folders at the same time. Commit with explicit paths
@@ -50,7 +74,7 @@ You have only this repository as context. Read before doing anything:
   what the run tests, how long it takes, and what each outcome would mean. Then wait for their go.
 - **Keep the ledger.** After every pulled session, follow the ledger rules: snapshot, task
   status, a Run log line (also for failed sessions), and Decisions for any setting change.
-- **Run the tests.** Run `.venv/bin/python -m pytest -q` before every commit; 42 tests pass
+- **Run the tests.** Run `.venv/bin/python -m pytest -q` before every commit; 53 tests pass
   today.
 - **Stop and ask the lead** before changing scoring, sampling, prompts, the detector rule or any
   setting definition. Those would change every existing result.
@@ -74,9 +98,7 @@ pull merges chains by id and never overwrites. Score locally:
 .venv/bin/python -m crs.run score --runs 'results/<model>/<setting>/*'
 ```
 
-## Week 1
-
-### T11: human check of the answer detector (P0, no GPU, about 2 h of human time)
+## Step 1. T11: human check of the answer detector (P0, no GPU, about 2 h of human time)
 
 `data/validation/human_check.csv` has **40 spans**. Each shows a problem, the reference answer,
 and an excerpt of the model's reasoning with one span marked `<<< >>>`. The question for each
@@ -110,7 +132,7 @@ problem.
 **What would matter:** if humans disagree with the Claude labellers on more than about 15% of
 spans, tell the lead at once. The had-it numbers may then need re-estimating.
 
-### T07 + T08 (+ part of T09): one Kaggle session (about 8 h)
+## Step 2. T07 + T08: finish the leftovers in one Kaggle session (about 8 h)
 
 The job file is ready: `configs/member-b-week1.yaml`. Read its comments. It runs, in order:
 
@@ -127,12 +149,10 @@ The job file is ready: `configs/member-b-week1.yaml`. Read its comments. It runs
 HOURS=8 kaggle/push.sh <user> member-b-week1.yaml
 ```
 
-The first command is a sanity check; it should list 4 jobs.
-
 After pulling:
 1. Score the touched runs.
 2. Rerun `scripts/ledger_table.py --vs-base` and paste the snapshot.
-3. Update T07/T08/T09 and add the Run log line.
+3. Update T07/T08 and add the Run log line.
 4. Commit the results folders and the ledger together.
 
 **Check:**
@@ -141,7 +161,57 @@ After pulling:
 - the "vs base" interval for `base-hf` either includes 0 (no engine gap) or not. Write which
   in the findings.
 
-## Week 2
+## Step 3. T18: the main comparison on fresh problems (P0, about 5.5 h)
+
+**In plain words:** we chose the 4,096-token limit after looking at our 360 problems, so it might only look good
+there. `data/problems_math500_heldout.jsonl` has the other 300 MATH-500 problems, which nobody has used. We repeat the
+main comparison on them, changing nothing.
+
+```bash
+.venv/bin/python -m crs.run jobs --priority configs/heldout.yaml          # sanity: lists 5 jobs
+HOURS=6 POST_HOURS=2 kaggle/push.sh <user> heldout.yaml
+```
+
+After pulling, score **with the matching problem file** (without it, the detector can't drop answers copied from
+the problem), then compare:
+
+```bash
+.venv/bin/python -m crs.run score --runs 'results-heldout/r1-1.5b/*/*' --problems data/problems_math500_heldout.jsonl
+.venv/bin/python scripts/recovery.py --root results-heldout
+```
+
+- **Check first:** 300 problems per run, and `compress_stats` in the logs with no "falling back to wikitext" warning.
+- **Same pattern** (AWQ W3 and asvd-r95 high, RTN W3 and wanda-50 low): the main claim passes its fairest test.
+- **The shares move a lot, or their order changes:** the claim was partly luck. Tell the lead at once.
+- These problems are all MATH-500, with no easy GSM8K or hard AIME ones. So compare with the main set's 200 MATH-500
+  problems (`scripts/recovery.py --math500`), not with all 360.
+- **Don't tune anything on this set.** Its value is that nobody has.
+
+## Step 4. T10: four samples per problem (about 18 h, two sessions)
+
+**In plain words:** the model rolls dice when it writes. If we ran everything again, how much would the numbers
+move? Four answers per problem tell us, and also show whether a majority vote rescues a compressed model.
+
+```bash
+HOURS=9.5 POST_HOURS=1.5 kaggle/push.sh <user> member-b-vote4.yaml r1-vote4-a   # base and awq-w3
+HOURS=5   POST_HOURS=1   kaggle/push.sh <user> member-b-vote4.yaml r1-vote4-b   # rtn-w3
+```
+
+- Results go to `results/r1-1.5b/<setting>/none-vote4`, so existing runs are untouched. Forced answers at 4k and 8k
+  run automatically.
+- Runs with several samples don't stop looping chains early, so AWQ W3 costs more than before. The hours are
+  estimates from the single-sample speeds. If a session runs out of time, push the same group again: it resumes.
+
+**Analysis** (write `scripts/vote_stats.py`):
+- accuracy, had-it share and `recovery.py`'s share for each of the 4 samples, and their spread;
+- a bootstrap interval over problems **and** samples;
+- majority-vote accuracy;
+- how often a problem is right in some samples and wrong in others.
+
+Put a short table in the ledger. **What would matter:** if the shares move by more than about 15 points between
+samples, single-sample tables are too noisy for the paper, and the lead needs to know.
+
+## Steps 5–7
 
 ### T09: Qwen3 low rank and AWQ (about 5 h)
 
@@ -166,42 +236,10 @@ groups:
     fix: none
 ```
 
-### T10: four samples per problem (about 12–18 h over 2 sessions)
+### T14: controls for the word-penalty fix
 
-**Why:** every result so far is one sample per problem. Four samples give:
-- the noise level of each accuracy and had-it number;
-- majority-vote accuracy (does voting rescue compressed models?).
-
-A group with `samples: 4` writes to `results/r1-1.5b/<setting>/none-vote4`, a separate folder,
-so the existing runs are untouched.
-
-```yaml
-groups:
-  - name: r1-vote4
-    models: [r1-1.5b]
-    settings: [base, rtn-w3-g128, wanda-50]
-    samples: 4
-```
-
-- **Order:** base and rtn-w3 first (the Lotfi comparison). Add `awq-w3-g128` only after the
-  lead's T01 AWQ runs are pulled and look sane; check the ledger.
-- **Speed:** sampling with n > 1 uses the older chunked path, not streaming, so it is slower.
-  Check whether loop stopping applies there (`Backend.generate_stream` in
-  `src/crs/backends/base.py`), and note it in the ledger.
-- The forced-answer post step skips vote runs, which is fine.
-
-**Analysis** (write `scripts/vote_stats.py`, or extend `crs.analysis`; `crs.run report` already
-writes a `voting.csv`):
-- per-setting accuracy and had-it share for each of the 4 samples, and their spread;
-- a bootstrap CI over problems and samples;
-- majority-vote accuracy;
-- how often a problem is right in some samples but wrong in others.
-
-Put a short table in the ledger.
-
-## Week 3
-
-### T14: controls for the word-penalty fix (after the lead's T13)
+Run this after T18 and T10. The lead's T13 showed the full word list ties with forcing an answer, so these
+controls explain that tie; they no longer decide the main claim.
 
 The lead runs Lotfi's fix: a penalty on hesitation words like "wait" and "but"
 (`fix: pen-lotfi`, their exact 50 tokens, and `pen-lotfi-all`, defined in `configs/fixes.yaml`). Your controls show whether any effect comes
@@ -210,7 +248,7 @@ from those specific words.
 1. Build the word lists locally: `.venv/bin/python -m crs.run wordlists --model r1-1.5b`.
    Since 2026-12-23 the main penalty uses Lotfi's list (`lotfi.txt`), but this command still builds
    from our old `handwritten.txt`, and `pen-entropy` still uses that list. Switch `pen-entropy` to
-   `lotfi` first. The random-word control is no longer yours: the lead runs it (T14a, `pen-rand-a/b`).
+   `lotfi` first. The random-word control is the lead's (T14a, `pen-rand-a/b`).
 2. Run:
    ```yaml
    groups:

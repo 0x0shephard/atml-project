@@ -13,22 +13,44 @@ You have only this repository as context. Read before doing anything:
 3. `README.md`: the pipeline, Kaggle workflow and design notes.
 4. `docs/TEAM_PLAN.md`: why the work is split this way.
 
-## What the project has found (so you know what you're testing)
+## What the project has found
 
-- **Compressed models mostly fail because they can't stop.** Wrong answers are mostly chains that
-  hit the token limit, often looping. Forcing an answer early recovers much of the loss.
-- **The "had the right answer, then lost it" share rises only for some methods.** Lotfi's 26% →
-  52% under 3-bit AWQ reproduces on R1-1.5B with their calibration text (53%, 22 Dec), but not
-  with plain rounding (RTN, about 18–25%). Nearly all of those AWQ chains are cut off, and most
-  answer correctly when forced: the model has the answer but doesn't stop.
-- **Qwen3-1.7B is far more fragile than R1-1.5B.** It has 5–10× larger activation outliers.
+`scripts/recovery.py` splits a compressed model's lost accuracy into "can't stop" and real damage: it cuts
+both the full-size and the compressed model at 4,096 thinking tokens, makes both answer, and sees how much of
+the gap goes away. On R1-1.5B (24 Dec):
 
-**Your question at 7–8B:** do these three patterns hold?
+| Compressed model | Accuracy lost | Part that is "can't stop" (95% CI) |
+|---|---|---|
+| asvd-r95 (120 problems) | 18 points | **82%** (55 to 109) |
+| awq-w3-g128 (Pile) | 52 points | **65%** (56 to 72) |
+| rtn-w3-g128 | 24 points | 12% (−4 to 26) |
+| wanda-50 | 15 points | 9% (−12 to 29) |
+
+- **The methods seem to break models differently.** AWQ and low rank mostly lose the ability to stop; RTN and
+  pruning mostly lose real ability. This is the claim to test, not a settled fact. On Qwen3-1.7B, 4-bit RTN
+  sits in between at 38% (11 to 58), so the model matters too.
+- **Lotfi's "had the right answer, then lost it" share** (26% → 52% under 3-bit AWQ) reproduces on R1-1.5B
+  with AWQ (53%), but not with RTN (18%). Nearly all of those AWQ chains are cut off.
+
+**Your question:** does this table look the same at 7–8B?
+
+## Your work, in order
+
+| Step | Task | GPU-h | Done when |
+|---|---|---|---|
+| 1 | **T03:** one model across both GPUs | ~1 | A 10-problem test gives readable text |
+| 2 | **T04 core:** r1-7b `base`, `awq-w3-g128`, `rtn-w3-g128` | ~10–15 | 360 problems each, with forced answers |
+| 3 | **Checkpoint:** run `recovery.py`, tell the lead what it shows | 0 | The lead says how to go on |
+| 4 | **T04 rest:** `asvd-r95`, `wanda-50`, `awq-w4-g128` | ~10–15 | Same as step 2 |
+| 5 | **T05:** a second 8B model, three settings | set by its speed test | Same table for that model |
+| 6 | **T06:** 32k limit for two r1-7b settings | ~6 | 200 MATH-500 problems each |
+
+The hours for 7B are guesses: nothing this size has run yet. The speed test in T03 replaces them.
 
 ## Hard rules
 
 - **Only write to your folders:** `results/r1-7b/*`, `results/qwen3-8b/*`,
-  `results-32k-ext/r1-7b/*`, `results-smoke-7b/*`, plus the code you change. Teammates are
+  `results-32k-ext/{r1-7b,qwen3-8b}/*`, `results-smoke-7b/*`, plus the code you change. Teammates are
   writing other `results/` folders at the same time. Commit with explicit paths
   (`git add results/r1-7b LEDGER.md …`), never `git add -A`. Run `git pull --rebase` before
   every push.
@@ -39,7 +61,7 @@ You have only this repository as context. Read before doing anything:
   what the run tests, how long it takes, and what each outcome would mean. Then wait for their go.
 - **Keep the ledger.** After every pulled session, follow the ledger rules: snapshot, task
   status, a Run log line (also for failed sessions), and Decisions for any setting change.
-- **Run the tests.** Run `.venv/bin/python -m pytest -q` before every commit; 42 tests pass
+- **Run the tests.** Run `.venv/bin/python -m pytest -q` before every commit; 53 tests pass
   today. Add tests for new logic.
 - **Stop and ask the lead** if a change would alter results for the existing 1.5B/1.7B runs:
   sampling, scoring, prompts or the compression code paths those runs use.
@@ -102,8 +124,8 @@ GPU.
      (`CRS_CONFIG_DIR`), or `expand_jobs` can add it to the job dict.
    - Keep the time-budget and `killpg` cleanup logic working for TP jobs. vLLM starts worker
      processes, and they must all die with the job.
-   - The forced-answer post step at the end runs without `CUDA_VISIBLE_DEVICES`, so it sees
-     both GPUs. Make sure it uses TP=2 for these models.
+   - The forced-answer step at the end has its own scheduler, `run_on_gpus`, which also starts one job per
+     GPU. It needs the same both-GPUs rule for these models. `forced_todo` picks its jobs and needs no change.
    - Factor the "which job can start on which GPUs" decision into a small pure function, and
      unit-test it.
 5. **`src/crs/compress/apply.py` `build_checkpoint`.** It loads the full model with
@@ -159,60 +181,68 @@ same way, with 10 problems, before T05.
 **Done when:** both smoke runs produce finite, readable chains on two GPUs; the tests pass; and
 the code is committed with a ledger Decision explaining the TP design.
 
+### If two GPUs won't work
+
+If T03 is still blocked after two working days (NCCL hangs, out of memory), stop and tell the lead. The fallback is
+`Qwen/Qwen3-4B`: about 8 GB in fp16, so it should fit on one T4 with no new scheduler code, only a
+`configs/models.yaml` entry. It is a smaller step up than 7B and Qwen3 is slow, so don't start with it.
+
 ## T04: R1-Distill-Qwen-7B main runs
 
 Create `configs/scale-7b.yaml`:
 
 ```yaml
 groups:
-  # session 1: full size first; then the versions that need no calibration text from base
-  - name: r1-7b-base
+  # step 2: decides the paper's scope. None of these needs calibration text from base.
+  - name: r1-7b-core
     models: [r1-7b]
-    settings: [base, awq-w3-g128, rtn-w3-g128, awq-w4-g128, rtn-w4-g128]
+    settings: [base, awq-w3-g128, rtn-w3-g128]
     fix: none
-  # session 2, only after session 1 is pulled and committed (Wanda calibrates on base's chains)
-  - name: r1-7b-calibrated
+  # step 4: only after r1-7b-core is pulled and committed (ASVD and Wanda calibrate on base's chains)
+  - name: r1-7b-rest
     models: [r1-7b]
-    settings: [wanda-50]
+    settings: [asvd-r95, wanda-50, awq-w4-g128]
     fix: none
 ```
 
 - **Calibration text:**
-  - **AWQ** (`awq-w3/w4-g128`) calibrates on Pile general text from the committed
-    `data/calib/pile_val_pool.jsonl`. That is AutoAWQ's recipe, the same as Lotfi et al., so it
-    can run in session 1.
-  - **Wanda** reads calibration text from the base run's saved chains (`calibration` in
-    `configs/settings.yaml`, `build_checkpoint`). If base isn't in the uploaded results yet, it
-    silently falls back to wikitext, and the run isn't comparable with the 1.5B ones. So:
-    1. run session 1;
-    2. pull, score and commit;
-    3. then push session 2.
-  - **Optional:** `awq-w3-g128-ind` (AWQ calibrated on base's chains) is the 1.5B comparison of
-    calibration text. Add it to session 2 only if quota is left.
-- **Timing:** use the smoke run's tokens/s to plan `HOURS`. Expect about 2.5–4 h per setting
-  for 360 problems at an 8,192-token limit. A TP=2 job uses both GPUs, so jobs run one after
-  another. Kaggle kills a session at 12 h, so keep `HOURS + POST_HOURS ≤ 11`. Unfinished runs
-  resume next session; finished problems are skipped.
-- **Forced answers** at 512–8,192 tokens run automatically after generation (`POST_HOURS`,
-  default 1.2). If they don't fit, add a `kind: budget` group later (see
-  `configs/member-b-week1.yaml` for the format).
-- **After each session:**
-  1. pull and score;
-  2. run `.venv/bin/python scripts/ledger_table.py --vs-base` and paste the snapshot into
-     `LEDGER.md`;
-  3. update T04 and add the Run log line;
-  4. commit `results/r1-7b` and `LEDGER.md` together.
+  - **AWQ** uses Pile general text from the committed `data/calib/pile_val_pool.jsonl`, the same recipe as
+    Lotfi et al., so it can run in the first group.
+  - **ASVD and Wanda** read text from base's saved chains. If base isn't in the uploaded results, the code
+    **silently falls back to wikitext** and the run can't be compared with 1.5B. So pull, score and commit the
+    first group before you push the second.
+- **Time:** use the smoke run's tokens per second. At 1.5B, 360 problems took 1.4M tokens at full size and
+  2.4M for AWQ W3. A two-GPU job uses the whole machine, so jobs run one after another. Kaggle kills a session
+  at 12 h, so keep `HOURS + POST_HOURS ≤ 11`. Unfinished runs resume next session.
+- **Forced answers** at 512–8,192 tokens run at the end of the session (`POST_HOURS`, default 1.2; allow 2 for
+  7B). Runs that didn't finish get theirs in the session that completes them. `recovery.py` needs them for
+  base too.
+- **After each session:** pull and score, run `scripts/ledger_table.py --vs-base` and paste the snapshot into
+  `LEDGER.md`, update T04, add the Run log line, and commit `results/r1-7b` and `LEDGER.md` together.
 
-**Done when** r1-7b has all six settings on 360 problems with forced answers, scored and in the
-ledger. Then write a short comparison in the ledger's findings: 7B against 1.5B on the three
-patterns above (accuracy drop, cut-off share, had-it share, forced@4k).
+### Checkpoint after the first group
 
-## T05: Qwen3-8B (after T04)
+```bash
+.venv/bin/python scripts/recovery.py
+```
 
-Same two-session structure as T04, in `configs/scale-8b.yaml`, with settings `base`,
-`rtn-w4-g128`, `awq-w4-g128`, `awq-w3-g128` and `wanda-50`. Qwen3 at 1.7B was broken at
-RTN-W3, so skip `rtn-w3` unless W4 looks healthy. Qwen3's KV cache per token is about 2.5× R1's,
-so fewer chains fit at once and it will be slower: plan from its smoke numbers.
+Send the lead the two r1-7b rows and your reading of them:
+- **AWQ mostly can't stop, RTN mostly real damage:** same as 1.5B. The main claim holds at a larger size.
+- **Both, or neither, are "can't stop":** the split depends on size, not only on the method. The claim changes,
+  so wait for the lead before the second group.
+- **"loss too small":** 3-bit barely hurts 7B, so there is nothing to split. Tell the lead; the next step would
+  be a harsher version, not the rest of the list.
+
+Read the intervals, not only the middle value. With 360 problems the share is uncertain by 10–20 points.
+
+## T05: a second 8B model (after T04)
+
+Three settings: `base`, `awq-w3-g128`, `rtn-w4-g128`. The first choice is `qwen3-8b`, because Qwen3-1.7B is our second
+small model. **Speed decides:** Qwen3's cache per token is large, and our first full Qwen3-1.7B session managed only 83
+tokens per second per GPU, against about 300 for R1-1.5B. Run a 10-problem test first and work out the hours:
+- **Under 6 h per setting:** run all 360 problems.
+- **6 to 10 h:** ask the lead about running only the 200 MATH-500 problems.
+- **Over 10 h, or fp16 overflow:** propose `deepseek-ai/DeepSeek-R1-Distill-Llama-8B` instead.
 
 ## T06: 32k extension for 7B (after T04)
 

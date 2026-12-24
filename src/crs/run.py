@@ -163,7 +163,11 @@ def _stream(backend: Backend, prompts: list, spec, on_done, stop, chunk: int, ev
 def generate_run(model_key: str, setting: str, fix: str, samples: int = 1, limit: int | None = None,
                  max_tokens: int | None = None, shard: tuple[int, int] = (0, 1), results: Path = DEFAULT_RESULTS,
                  ckpt_dir: Path = DEFAULT_CKPT, backend: Backend | None = None, backend_kind: str | None = None,
-                 problems_file: Path | None = None, chunk_size: int | None = None) -> Path:
+                 problems_file: Path | None = None, chunk_size: int | None = None,
+                 calib_results: Path | None = None) -> Path:
+    """``calib_results``: where the full-size model's saved chains are, for settings calibrated on them
+    (Wanda, ASVD, awq-*-ind). Needed when ``results`` is a separate folder without a base run: otherwise
+    calibration silently falls back to wikitext and the compressed model differs from the main runs'."""
     mcfg = config.models()[model_key]
     gd = config.generation_defaults()
     max_tokens = max_tokens or gd["max_tokens"]
@@ -191,7 +195,7 @@ def generate_run(model_key: str, setting: str, fix: str, samples: int = 1, limit
     spec = decode_spec(model_key, fix, tok, max_tokens, samples)
     own_backend = backend is None
     if backend is None:
-        backend = open_backend(model_key, setting, max_tokens + 2048, results, ckpt_dir,
+        backend = open_backend(model_key, setting, max_tokens + 2048, calib_results or results, ckpt_dir,
                                entropy_penalty=bool(spec.entropy_penalty), backend=backend_kind)
 
     t_start, n_tok, n_nonfinite = time.time(), 0, 0
@@ -314,7 +318,8 @@ def extend_run(model_key: str, setting: str, max_tokens: int, from_results: Path
 
 def budget_run(model_key: str, setting: str, fix: str, samples: int = 1, budgets: list[int] | None = None,
                results: Path = DEFAULT_RESULTS, ckpt_dir: Path = DEFAULT_CKPT, backend: Backend | None = None,
-               backend_kind: str | None = None, problems_file: Path | None = None) -> Path:
+               backend_kind: str | None = None, problems_file: Path | None = None,
+               calib_results: Path | None = None) -> Path:
     mcfg = config.models()[model_key]
     budgets = budgets or config.budgets()
     rd = run_dir(results, model_key, setting, fix, samples)
@@ -331,7 +336,8 @@ def budget_run(model_key: str, setting: str, fix: str, samples: int = 1, budgets
     if jobs:
         own = backend is None
         if backend is None:
-            backend = open_backend(model_key, setting, max(budgets) + 2048, results, ckpt_dir, backend=backend_kind)
+            backend = open_backend(model_key, setting, max(budgets) + 2048, calib_results or results, ckpt_dir,
+                                   backend=backend_kind)
         outs = backend.generate([j[2] for j in jobs], DecodeSpec(max_tokens=FORCED_MAX_TOKENS, greedy=True, logprobs_k=0))
         for (b, i, _), o in zip(jobs, outs):
             conts[(b, i)] = tok.decode(o[0].token_ids, skip_special_tokens=True)
@@ -399,11 +405,15 @@ def expand_jobs(spec_file: str | Path) -> tuple[list[dict[str, Any]], dict[str, 
                         job["limit"] = g["limit"]
                     # per-group length limit, problem file (under data/) and results folder; a run with
                     # another max_tokens needs its own results folder (resume guard in generate_run)
-                    for k in ("max_tokens", "problems", "results", "chunk_size"):
+                    # `forced`: also force answers after generation for a run the kernel would skip
+                    # (its own results folder, or several samples): true = every budget, or a list
+                    for k in ("max_tokens", "problems", "results", "chunk_size", "forced"):
                         if g.get(k):
                             job[k] = g[k]
                     if "max_tokens" in job and "results" not in job:
                         raise ValueError(f"group {g['name']}: max_tokens needs its own `results` folder")
+                    if "problems" in job and "results" not in job:
+                        raise ValueError(f"group {g['name']}: `problems` needs its own `results` folder")
                     jobs.append(job)
     extra = {k: spec[k] for k in ("limit", "max_tokens") if k in spec}
     return jobs, extra
@@ -430,6 +440,8 @@ def main(argv: list[str] | None = None) -> None:
         p.add_argument("--ckpt-dir", type=Path, default=DEFAULT_CKPT)
         p.add_argument("--backend", choices=["vllm", "hf"], default=None, help="override the setting's backend")
         p.add_argument("--problems", type=Path, default=None)
+        p.add_argument("--calib-results", type=Path, default=None,
+                       help="results folder with the base chains used for calibration (default: --results)")
 
     g = sub.add_parser("gen", help="generate reasoning chains for one run")
     common(g)
@@ -451,6 +463,7 @@ def main(argv: list[str] | None = None) -> None:
 
     s = sub.add_parser("score", help="extract answers and label failures")
     s.add_argument("--runs", nargs="+", required=True, help="run directories or glob patterns")
+    s.add_argument("--problems", type=Path, default=None, help="problem file, for runs not on data/problems.jsonl")
 
     j = sub.add_parser("judge", help="judge-model confirmation of scan hits (GPU)")
     j.add_argument("--runs", nargs="+", required=True)
@@ -489,7 +502,7 @@ def main(argv: list[str] | None = None) -> None:
     if a.cmd == "gen":
         i, n = (int(x) for x in a.shard.split("/"))
         generate_run(a.model, a.setting, a.fix, a.samples, a.limit, a.max_tokens, (i, n), a.results, a.ckpt_dir,
-                     backend_kind=a.backend, problems_file=a.problems, chunk_size=a.chunk_size)
+                     backend_kind=a.backend, problems_file=a.problems, chunk_size=a.chunk_size, calib_results=a.calib_results)
     elif a.cmd == "extend":
         if a.fix != "none" or a.samples != 1:
             ap.error("extend only supports --fix none --samples 1")
@@ -499,9 +512,9 @@ def main(argv: list[str] | None = None) -> None:
         bench_run(a.model, a.attn, a.concurrency, a.gen_tokens, a.results, a.ckpt_dir)
     elif a.cmd == "budget":
         budget_run(a.model, a.setting, a.fix, a.samples, a.budgets, a.results, a.ckpt_dir, backend_kind=a.backend,
-                   problems_file=a.problems)
+                   problems_file=a.problems, calib_results=a.calib_results)
     elif a.cmd == "score":
-        score_runs(_runs(a.runs))
+        score_runs(_runs(a.runs), a.problems)
     elif a.cmd == "judge":
         from .extract.judge import JUDGE_MODEL, judge_runs
 

@@ -1,0 +1,16 @@
+# T10 (Member B): four samples per problem, with forced answers, to measure how noisy one sample is.
+#   HOURS=9.5 POST_HOURS=1.5 kaggle/push.sh <member-b-kaggle-user> member-b-vote4.yaml r1-vote4-a
+# Runs with several samples do not stop looping chains early, so the 3-bit models cost more than in the main
+# runs: ~6 GPU-hours for base, ~12+ for AWQ W3, ~8 for RTN W3. Expect one session per group. Finished problems
+# are kept, so push the same group again if it runs out of time.
+groups:
+  - name: r1-vote4-a
+    models: [r1-1.5b]
+    settings: [base, awq-w3-g128]
+    samples: 4
+    forced: [4096, 8192]
+  - name: r1-vote4-b
+    models: [r1-1.5b]
+    settings: [rtn-w3-g128]
+    samples: 4
+    forced: [4096, 8192]

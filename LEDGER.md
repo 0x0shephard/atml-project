@@ -3,10 +3,10 @@
 The single place for **what we know, what ran, who owns what, and what we decided**. Update it in
 the same commit as the results it describes. Rules are at the bottom.
 
-- **Goal:** a NeurIPS-level paper on why compressed reasoning models fail. The working claim is
-  that they mostly fail because they **can't stop**, not because they talk themselves out of a
-  right answer, and that this holds across quantization, pruning, low rank and KV-cache
-  compression.
+- **Goal:** a NeurIPS-level paper on why compressed reasoning models fail. The working claim (narrowed
+  24 Dec) is that methods break them in different ways: AWQ and low rank mostly take away the ability to
+  **stop**, while plain rounding and pruning mostly do **real damage**. Whether this holds beyond R1-1.5B is
+  open (T04, T18).
 - **Paper we answer:** Lotfi, Kirichenko, Li, Liu, *Quantized Reasoning Models Think They Need to
   Think Longer, but They Do Not*, arXiv [2606.00206](https://arxiv.org/abs/2606.00206), NeurIPS
   2026 oral. They report that the share of failures where the model "had the right answer, then
@@ -25,10 +25,10 @@ penalty ties with forcing an answer everywhere we can compare; as published it i
 |---|---|---|---|
 | W0 Code and pipeline | Lead | ~95% | Tensor-parallel for 7–8B models (part of W2) |
 | W1 Core results, 1.5B/1.7B | Lead / B | ~80% | Qwen3 leftovers, finishing base-hf |
-| W2 Scale-up to 7–8B | **A** | 0% | Add 2-GPU support, then R1-7B base |
+| W2 Scale-up to 7–8B | **A** | 0% | T03 two-GPU support, then base, awq-w3 and rtn-w3 at 7B (decides the scope) |
 | W3 Like-for-like with Lotfi (AWQ) | Lead | ~90% | T01 and T02 done. Open: a second calibration draw, and why their AWQ W3 is less damaged than ours |
 | W4 Fixes: word penalty (theirs), stopping rule (ours) | Lead / B | ~45% | T13 done. Running: the random-word control (T14a) and asvd-r95's missing forced answers (T09a) |
-| W5 Variance and voting (4 samples) | **B** | 0% | R1 vote4 runs |
+| W5 Variance and fresh problems | **B** | 0% | T18 (300 fresh problems), then T10 (4 samples). Job files ready |
 | W6 Measurement validity (human labels, judge) | **B** | ~40% | 40-row human check, judge run |
 | W7 Writing and figures | Lead | ~10% | Outline and figure 1 once W3 lands |
 | **Overall** | | **~49%** | |
@@ -41,12 +41,28 @@ Each finding cites the run folders it comes from.
    - R1 full size: 24% of all chains hit the 8k limit; 3-bit: 41%.
    - Classic "wrote the right answer, then a different final answer" cases are rare: 4–12 per
      run. (`results/r1-1.5b/*/none`)
-2. **Forcing an answer recovers much of the loss, so the model knows the answer but can't stop.**
+2. **Forcing an answer recovers most of the loss for AWQ W3 and low rank, but little for RTN W3 and pruning.**
    - Low-rank (asvd-r95): 33% → 49% at 4k on the 120 calibration problems, close to base.
      Forced answers for the other 240 problems are still missing.
    - 3-bit: 44.4% → 49.4%.
    - 50% pruned: 53.1% → 56.7%.
    - Qwen3 4-bit: 55.9% → 67.5% on the same 338 problems. (`scored_budget_*.jsonl`)
+   - **How much of the loss is "can't stop"** (24 Dec, `scripts/recovery.py`): force both full size and the
+     compressed model at 4k, and see how much of the gap between them goes away.
+
+     | Model | Setting | n | Lost, free | Lost, both forced | "Can't stop" share (95% CI) |
+     |---|---|---|---|---|---|
+     | R1-1.5B | asvd-r95 | 120 | 18.3 | 3.3 | **82%** (55 to 109) |
+     | R1-1.5B | awq-w3 (Pile) | 360 | 51.9 | 18.3 | **65%** (56 to 72) |
+     | R1-1.5B | awq-w3-ind (own chains) | 360 | 26.4 | 15.6 | 41% (27 to 55) |
+     | Qwen3-1.7B | rtn-w4 | 338 | 15.7 | 9.8 | 38% (11 to 58) |
+     | R1-1.5B | rtn-w3 | 360 | 23.6 | 20.8 | 12% (−4 to 26) |
+     | R1-1.5B | wanda-50 | 360 | 15.0 | 13.6 | 9% (−12 to 29) |
+
+     For RTN W3 and wanda-50 the share isn't clearly above zero: forcing helps them about as much as it helps
+     full size. **So "compressed models mostly fail because they can't stop" is not true in general.**
+   - Limits: one model for most rows, one sample per problem, a 4k limit chosen on these problems (T18 tests it
+     on fresh ones), and asvd-r95 on 120 problems until T09a is in.
 3. **Lotfi's rise reproduces under their method (AWQ W3 on Pile), but not under plain rounding
    (RTN), and it is a failure to stop.** (T01, 22 Dec, 8k limit; `results/r1-1.5b/awq-*/none`)
    - **AWQ W3 on Pile (as Lotfi):** had-it share **53%** (161 of 302 errors, 95% CI 48–59%), against
@@ -315,22 +331,23 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T01 | R1 AWQ main runs + forced answers (`r1-awq.yaml r1-awq-main`): W3 and W4 on Pile (as Lotfi), W3 on in-domain chains | Lead | P0 | 6 | done 2026-12-22 (360/360 each, forced answers at all 5 budgets) | `results/r1-1.5b/awq-*` |
 | T02 | R1 AWQ 32k extend on MATH-500 (`r1-awq-extend`), all three AWQ versions | Lead | P0 | 6 | done 2026-12-23 (200/200 each) | `results-32k-ext/r1-1.5b/awq-*` |
 | T03 | 2-GPU (tensor-parallel) support for 7–8B models | A | P0 | 1 (test) | todo | code |
-| T04 | R1-Distill-Qwen-7B: base, rtn-w4, rtn-w3, awq-w4, awq-w3, wanda-50 + forced answers | A | P0 | ~20 | blocked on T03 | `results/r1-7b/*` |
-| T05 | Qwen3-8B: same settings as T04 | A | P1 | ~20 | blocked on T03 | `results/qwen3-8b/*` |
+| T04 | R1-Distill-Qwen-7B + forced answers. First base, awq-w3, rtn-w3, then a checkpoint with the lead; then asvd-r95, wanda-50, awq-w4 | A | P0 | ~20–30 (guess; T03 measures) | blocked on T03 | `results/r1-7b/*` |
+| T05 | Second 8B model (Qwen3-8B if fast enough): base, awq-w3, rtn-w4 | A | P1 | set by its speed test | blocked on T03 | `results/qwen3-8b/*` |
 | T06 | 7B 32k extend for base and the worst setting | A | P1 | ~6 | blocked on T04 | `results-32k-ext/r1-7b/*` |
 | T07 | Finish R1 base-hf (171 problems) | B | P1 | 3 | todo | `results/r1-1.5b/base-hf` |
 | T08 | Qwen3 leftovers: wanda-30 (87 left); forced answers for wanda-50, wanda-30 and W4's last 22 | B | P1 | 4 | todo | `results/qwen3-1.7b/*` |
 | T09 | Qwen3 asvd-r95, awq-w4 + forced answers | B | P1 | 5 | todo | `results/qwen3-1.7b/{asvd-r95,awq-w4-g128}` |
 | T09a | R1 asvd-r95 forced answers for the other 240 problems (`r1-penalty3.yaml`; was part of T09) | Lead | P1 | 0.5 | running (launched 2026-12-24, jonraza15) | `results/r1-1.5b/asvd-r95/none/budget_*` |
-| T10 | Variance and voting: R1 base, rtn-w3, awq-w3, wanda-50 with 4 samples (`samples: 4`) | B | P1 | ~12 | todo (awq-w3 unblocked) | `results/r1-1.5b/*/none-vote4` |
-| T11 | Human check of the answer detector: 40 rows (`crs.run manual export`) | B | P0 | 0 | todo | `reports/manual_check.csv` |
+| T10 | Variance and voting: R1 base, awq-w3, rtn-w3 with 4 samples and forced answers (`member-b-vote4.yaml`) | B | P1 | ~18 | todo (ready to launch, after T18) | `results/r1-1.5b/*/none-vote4` |
+| T11 | Human check of the answer detector: 40 rows in `data/validation/human_check.csv` | B | P0 | 0 | todo (ready) | `data/validation/human_check_<initials>.csv` |
 | T12 | LLM judge over all runs on Kaggle (`crs.run judge`) | B | P1 | 2 | todo | `outcome_judged` |
 | T13 | Lotfi's word penalty on R1 (`r1-penalty.yaml`): their exact list on awq-w3, base, rtn-w3, wanda-50, asvd-r95; every word form on all five; λ=1 on awq-w3 | Lead | P0 | 10.6 | done 2026-12-24 (11 runs, 360/360 each, all with forced answers at 4k and 8k; two sessions, `r1-penalty.yaml` and `r1-penalty2.yaml`) | `results/r1-1.5b/*/pen-lotfi*` |
-| T14 | Penalty controls: pen-mined, pen-entropy on R1 rtn-w3 + base | B | P1 | 5 | todo (unblocked; use Lotfi's list, see the brief) | `results/r1-1.5b/*/pen-{mined,entropy}` |
+| T14 | Penalty controls: pen-mined, pen-entropy on R1 rtn-w3 + base | B | P2 | 5 | todo (unblocked; use Lotfi's list, see the brief) | `results/r1-1.5b/*/pen-{mined,entropy}` |
 | T14a | Random-word placebo for `pen-lotfi-all`: two lists (`pen-rand-a/b`) on awq-w3, rtn-w3, asvd-r95, wanda-50, base (`r1-penalty3.yaml`; was part of T14) | Lead | P0 | ~7 | running (launched 2026-12-24, jonraza15) | `results/r1-1.5b/*/pen-rand-*` |
 | T15 | Our fix: early stop. Offline v1 (repeated answer) and v2 (loop stop) are done: neither beats a 4k budget with a forced answer, because loops start too late to matter under a cap. Next: decide whether the fix is simply "budget + forced answer", or try an earlier signal (entropy) | Lead | P0 | 0 → 6 | in progress | `scripts/stop_rule_offline.py`, `scripts/loop_stop_offline.py` |
 | T16 | Bootstrap CIs and paired tests in every report table (`ledger_table.py` is a start) | Lead | P1 | 0 | partly done | `reports/` |
 | T17 | Paper outline, figure 1 (outcome mix by method), related-work list | Lead | P0 | 0 | todo | `paper/` |
+| T18 | The main comparison on 300 fresh MATH-500 problems: base, awq-w3, rtn-w3, asvd-r95, wanda-50 + forced answers (`heldout.yaml`) | B | P0 | ~5.5 | todo (ready to launch) | `results-heldout/r1-1.5b/*` |
 
 ## Run log
 
@@ -387,6 +404,11 @@ After T13 (24 Dec) jonraza15 has about 9.9 h left by our own count.
 | 2026-12-24 | The tie holds beyond AWQ, so the paper reports no measurable accuracy difference between the two fixes | T13 second session: AWQ W3, RTN W3 and wanda-50 averaged +0.1 points (CI −2.2 to +2.4); asvd-r95 +0.8 on 120 problems |
 | 2026-12-24 | Lead takes over the R1 low-rank forced answers (T09a) and the random-word placebo (T14a) from B | Both decide how T13 can be worded, and jonraza15 had 9.99 GPU-h expiring on 26 Dec |
 | 2026-12-24 | The placebo matches Lotfi's list token by token, in two lists; the old `pen-random` is retired | The old one was matched to our draft list, by word. `pen-rand-a/b` swap each of the 54 tokens seen in full-size R1 chains for a random one about as common: 21.5 and 22.7 per 1,000 against 22.8. Caveats: "Wait" and "But" have no line-start partner that common, so theirs are mid-line words; AWQ W3 and asvd-r95 use Lotfi's words more than full size does (39 and 32 per 1,000), so there the placebo is lighter (21–28) |
+| 2026-12-24 | Main claim narrowed: the kind of damage depends on the method, not "compressed models mostly can't stop" | `recovery.py`: 82% and 65% of the loss is "can't stop" for asvd-r95 and awq-w3, but 12% and 9% (not clearly above 0) for rtn-w3 and wanda-50 |
+| 2026-12-24 | New T18: repeat the main R1 comparison on the 300 MATH-500 problems outside our 360 | The 4k limit was picked after seeing the main set. Together with our 200 they are the full MATH-500 Lotfi et al. use |
+| 2026-12-24 | T04 runs base, awq-w3 and rtn-w3 first, with a checkpoint; T05 cut to three settings; vote4 drops wanda-50 | Those three decide whether the claim holds at 7B. Qwen3-1.7B's first full session ran at 83 tokens/s, so five settings on 8B would cost weeks |
+| 2026-12-24 | The kernel no longer forces answers on unfinished runs, and redoes forced files that cover only part of a run | Partial files left Qwen3 W4 at 338, asvd-r95 at 120 and base-hf at 189 problems |
+| 2026-12-24 | Runs in their own results folder calibrate on the main base run (`--calib-results`) | Otherwise Wanda and ASVD silently fell back to wikitext there and would be different models |
 
 ## Rules
 

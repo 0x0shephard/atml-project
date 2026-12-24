@@ -22,7 +22,7 @@ import math
 import random
 from pathlib import Path
 
-ROOTS = ["results", "results-32k-ext"]
+ROOTS = ["results", "results-heldout", "results-32k-ext"]
 
 
 def load(path: Path) -> dict[str, dict]:

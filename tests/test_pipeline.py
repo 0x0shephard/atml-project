@@ -166,3 +166,40 @@ def test_extend_continues_cut_off_chains(tmp_path, tok, problems_file):
         extend_run("tiny", "base", 40, short, long, backend=be, problems_file=problems_file)
     with pytest.raises(ValueError, match="different results folder"):
         extend_run("tiny", "base", 30, short, short, backend=be, problems_file=problems_file)
+
+
+def test_heldout_jobs_and_calibration_source(tmp_path, monkeypatch):
+    """The fresh-problem runs keep their own folder but calibrate on the main base run."""
+    from crs import config, data, run
+
+    jobs, _ = expand_jobs(config.CONFIG_DIR / "heldout.yaml")
+    assert all(j["results"] == "results-heldout" and j["forced"] for j in jobs)
+    main_ids = {p["id"] for p in data.load()}
+    fresh = data.load(data.HELDOUT_FILE)
+    assert len(fresh) == 300 and not main_ids & {p["id"] for p in fresh}
+    f = tmp_path / "bad.yaml"
+    f.write_text("groups:\n  - {name: x, models: [r1-1.5b], settings: [base], fix: none, problems: p.jsonl}\n")
+    with pytest.raises(ValueError, match="results"):
+        expand_jobs(f)
+
+    seen = []
+
+    def fake(model, setting, max_len, results, *a, **k):  # noqa: ANN001, ANN202
+        seen.append(results)
+        raise RuntimeError("stop here")
+
+    monkeypatch.setattr(run, "open_backend", fake)
+    with pytest.raises(RuntimeError, match="stop here"):
+        run.generate_run("r1-1.5b", "wanda-50", "none", limit=1, results=tmp_path / "heldout", calib_results=tmp_path / "main")
+    assert seen == [tmp_path / "main"]
+
+
+def test_vote_run_gets_forced_answers_for_every_sample(tmp_path, tok, problems_file):
+    be = HFBackend(model=make_tiny(tok), tokenizer=tok, dtype="float32", batch_size=4, device="cpu")
+    kw = dict(samples=2, results=tmp_path, backend=be, problems_file=problems_file)
+    rd = generate_run("tiny", "base", "none", max_tokens=24, **kw)
+    budget_run("tiny", "base", "none", budgets=[8], **kw)
+    score_runs([rd], problems_file)
+    rows, forced = list(iter_records(rd, "scored.jsonl")), list(iter_records(rd, "scored_budget_8.jsonl"))
+    assert rd.name == "none-vote2" and {r["sample_idx"] for r in rows} == {0, 1}
+    assert {r["rid"] for r in rows} == {r["rid"] for r in forced} and len({r["rid"] for r in rows}) == len(rows)

@@ -1,0 +1,17 @@
+# T18 (Member B): the main R1 comparison again on 300 fresh problems, the MATH-500 problems that are not
+# in our 360. Nothing was tuned on them, so they test the 4k thinking budget honestly (it was picked after
+# seeing the main set's results). With the main set's 200 they make up the full MATH-500 Lotfi et al. use.
+#   HOURS=6 POST_HOURS=2 kaggle/push.sh <member-b-kaggle-user> heldout.yaml
+# Estimate from the main runs' speeds: ~7.5 GPU-hours, so ~4 h on two GPUs, then ~1-1.5 h of forced answers.
+# Score with:  .venv/bin/python -m crs.run score --runs 'results-heldout/r1-1.5b/*/*' \
+#                --problems data/problems_math500_heldout.jsonl
+# Wanda and ASVD still calibrate on the main base run's chains (kernel: --calib-results), so these are the
+# same compressed models as in results/.
+groups:
+  - name: r1-heldout
+    models: [r1-1.5b]
+    settings: [base, awq-w3-g128, rtn-w3-g128, asvd-r95, wanda-50]
+    fix: none
+    problems: problems_math500_heldout.jsonl
+    results: results-heldout
+    forced: true

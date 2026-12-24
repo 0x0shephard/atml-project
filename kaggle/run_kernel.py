@@ -68,6 +68,43 @@ def job_name(job: dict) -> str:
     return f"{name}__{job['results']}" if job.get("results") else name
 
 
+def n_lines(path: str) -> int:
+    if not os.path.exists(path):
+        return 0
+    with open(path, "rb") as f:
+        return sum(1 for _ in f)
+
+
+def forced_todo(jobs: list[dict], work: str = WORK, unfinished: list[dict] = ()) -> list[tuple[dict, str]]:
+    """The generation jobs that still need forced answers, each with its results folder. Runs in their own
+    results folder (e.g. a longer length limit) or with several samples only if the group sets `forced`.
+    ``unfinished`` runs wait for the session that completes them: forcing a partial run writes files that
+    cover only some problems. Older files like that (R1 base-hf: 189 of 360) are redone here."""
+    seen, todo, skip = set(), [], {job_name(j) for j in unfinished}
+    for job in jobs:
+        if job.get("kind", "gen") != "gen" or job_name(job) in skip:
+            continue
+        n = job.get("samples", 1)
+        if (n != 1 or job.get("results")) and not job.get("forced"):
+            continue
+        root = f"{work}/{job.get('results') or 'results'}"
+        rd = f"{root}/{job['model']}/{job['setting']}/{job['fix']}" + (f"-vote{n}" if n != 1 else "")
+        if rd not in seen and n_lines(f"{rd}/budget_8192.jsonl") < n_lines(f"{rd}/records.jsonl"):
+            seen.add(rd)
+            todo.append((job, root))
+    return todo
+
+
+def forced_args(job: dict, root: str) -> list[str]:
+    """Arguments of `crs.run budget` for one job. A run with a fix gets only the two budgets we report."""
+    f = job.get("forced")
+    budgets = f if isinstance(f, list) else [] if job["fix"] == "none" else [4096, 8192]
+    return ["--model", job["model"], "--setting", job["setting"], "--fix", job["fix"],
+            "--samples", str(job.get("samples", 1)), "--results", root, "--calib-results", RESULTS,
+            *(["--budgets", *map(str, budgets)] if budgets else []),
+            *(["--problems", f"data/{job['problems']}"] if job.get("problems") else [])]
+
+
 def run_on_gpus(todo: list[dict], n_gpu: int, start, out_of_time, cleanup, poll_s: float = 10) -> list[dict]:  # noqa: ANN001
     """Run one process per GPU until `todo` is empty; once out of time, start no more but let the
     running ones finish. Returns the jobs that ran, with their return codes."""
@@ -196,7 +233,8 @@ def main() -> None:
             else:
                 cmd = [sys.executable, "-m", "crs.run", "gen", "--model", job["model"], "--setting", job["setting"],
                        "--fix", job["fix"], "--samples", str(job["samples"]),
-                       "--results", f"{WORK}/{job.get('results', 'results')}", "--ckpt-dir", ck, *extra,
+                       "--results", f"{WORK}/{job.get('results', 'results')}", "--calib-results", RESULTS,
+                       "--ckpt-dir", ck, *extra,
                        *(["--limit", str(job["limit"])] if job.get("limit") else []),
                        *(["--max-tokens", str(job["max_tokens"])] if job.get("max_tokens") else []),
                        *(["--problems", f"data/{job['problems']}"] if job.get("problems") else []),
@@ -219,22 +257,14 @@ def main() -> None:
     # forced answers at each thinking budget (incl. the 8,192 cut-off) for the single-sample runs
     # that have chains, first those that finished this session. Runs with a fix get only the two
     # budgets we report (4,096 and the 8,192 cut-off), to save time
-    seen, todo = set(), []
-    # (runs in a separate results folder, e.g. a longer length limit, are skipped, and so are runs
-    # whose forced answers already exist, e.g. from a `kind: budget` job this session)
-    for job in [j for j in status if j.get("kind", "gen") == "gen"] + [j for j in jobs if j.get("kind", "gen") == "gen"]:
-        key = (job["model"], job["setting"], job["fix"])
-        rd = f"{RESULTS}/{job['model']}/{job['setting']}/{job['fix']}"
-        if job["samples"] == 1 and key not in seen and not job.get("results") \
-                and os.path.exists(f"{rd}/records.jsonl") and not os.path.exists(f"{rd}/budget_8192.jsonl"):
-            seen.add(key)
-            todo.append(job)
+    # (runs whose forced answers already cover every chain, e.g. from a `kind: budget` job this session, are skipped)
+    unfinished = queue + [j for j in status if j["returncode"] != 0]
+    todo = [{**job, "root": root} for job, root in forced_todo(status + jobs, unfinished=unfinished)]
 
     def start_forced(job: dict, gpu: int) -> subprocess.Popen:
-        name = f"budget__{job['model']}__{job['setting']}__{job['fix']}"
-        cmd = [sys.executable, "-m", "crs.run", "budget", "--model", job["model"], "--setting", job["setting"],
-               "--fix", job["fix"], *([] if job["fix"] == "none" else ["--budgets", "4096", "8192"]),
-               "--results", RESULTS, "--ckpt-dir", f"/tmp/ckpt/budget{gpu}"]
+        name = f"budget__{job_name(job)}"
+        cmd = [sys.executable, "-m", "crs.run", "budget", *forced_args(job, job["root"]),
+               "--ckpt-dir", f"/tmp/ckpt/budget{gpu}"]
         print(f"[{(time.time() - T0) / 3600:.2f} h] GPU{gpu}: {name}", flush=True)
         with open(f"{LOGS}/{name}.log", "a") as log:
             return subprocess.Popen(cmd, cwd=code, env={**env, "CUDA_VISIBLE_DEVICES": str(gpu)},

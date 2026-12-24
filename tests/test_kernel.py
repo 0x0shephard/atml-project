@@ -38,3 +38,31 @@ def test_forced_step_out_of_time_lets_running_jobs_finish():
     calls = iter([False] + [True] * 1000)
     done, _, _ = _run(5, lambda: next(calls))
     assert sorted(j["i"] for j in done) == [0, 1]
+
+
+def _job(setting, **kw):
+    return {"model": "m", "setting": setting, "fix": "none", "samples": 1, "kind": "gen", **kw}
+
+
+def test_forced_todo_picks_finished_runs_and_opted_in_ones(tmp_path):
+    for d in ["results/m/a/none", "results/m/done/none", "results/m/partial/none", "results/m/stale/none", "results/m/v/none-vote4",
+              "results-heldout/m/a/none", "results-32k/m/a/none"]:
+        (tmp_path / d).mkdir(parents=True)
+        (tmp_path / d / "records.jsonl").write_text("{}\n{}\n")
+    (tmp_path / "results/m/done/none/budget_8192.jsonl").write_text("{}\n{}\n")
+    (tmp_path / "results/m/stale/none/budget_8192.jsonl").write_text("{}\n")  # covers 1 of 2 chains
+    partial = _job("partial")
+    jobs = [_job("a"), _job("a"), _job("done"), partial, _job("stale"), _job("missing"), _job("v", samples=4),
+            _job("v", samples=4, forced=[4096, 8192]), _job("a", results="results-32k"),
+            _job("a", results="results-heldout", problems="p.jsonl", forced=True), _job("a", kind="budget")]
+    todo = rk.forced_todo(jobs, str(tmp_path), unfinished=[partial])
+    assert [(j["setting"], j["samples"], Path(root).name) for j, root in todo] == [
+        ("a", 1, "results"), ("stale", 1, "results"), ("v", 4, "results"), ("a", 1, "results-heldout")]
+
+
+def test_forced_args_point_calibration_at_the_main_results():
+    a = rk.forced_args(_job("a", results="results-heldout", problems="p.jsonl", forced=True), "/w/results-heldout")
+    assert a[a.index("--results") + 1] == "/w/results-heldout" and a[a.index("--calib-results") + 1] == rk.RESULTS
+    assert a[a.index("--problems") + 1] == "data/p.jsonl" and "--budgets" not in a
+    v = rk.forced_args(_job("v", samples=4, forced=[4096]), "/w/results")
+    assert v[v.index("--samples") + 1] == "4" and v[-2:] == ["--budgets", "4096"]

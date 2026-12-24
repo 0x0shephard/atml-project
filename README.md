@@ -19,6 +19,7 @@ compress (simulated, fp16 weights) → generate (vLLM / HF) → record → score
 | `configs/fixes.yaml` | decoding fixes and the budgets 512–8,192 |
 | `configs/priority.yaml` | job order if compute runs short; `smoke.yaml` is the 10-problem smoke run |
 | `data/problems.jsonl` | the frozen 360 problems: 200 MATH-500, 100 GSM8K, 30 AIME 2024 and 30 AIME 2025 |
+| `data/problems_math500_heldout.jsonl` | the other 300 MATH-500 problems, never used for tuning (T18) |
 | `src/crs/compress/` | RTN fake-quant, Wanda and magnitude pruning, SVD truncation, fake-quant KV cache |
 | `src/crs/backends/` | vLLM (weight settings) and HF transformers (KV settings, CPU tests) |
 | `src/crs/decoding/` | `logit_bias` penalty, entropy-adaptive vLLM logits processor, budget truncation |

@@ -5,6 +5,7 @@
 committed, so every model version solves exactly the same problems.
 
     python -m crs.data build            # writes data/problems.jsonl
+    python -m crs.data heldout          # writes data/problems_math500_heldout.jsonl
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from typing import Any, Iterable
 from .config import DATA_DIR
 
 PROBLEMS_FILE = DATA_DIR / "problems.jsonl"
+HELDOUT_FILE = DATA_DIR / "problems_math500_heldout.jsonl"  # the other 300 MATH-500 problems
 
 N_MATH = 200
 N_GSM8K = 100
@@ -127,6 +129,24 @@ def build(path: Path = PROBLEMS_FILE) -> list[dict]:
     return problems
 
 
+def build_heldout(path: Path = HELDOUT_FILE) -> list[dict]:
+    """The MATH-500 problems that are not in the main 360, in the original order. Nothing in the study was
+    tuned on them, and with the main set's 200 they make up the full MATH-500 that Lotfi et al. use."""
+    from datasets import load_dataset
+
+    used = {p["id"]: p["problem"] for p in load() if p["source"] == "math500"}
+    ds = load_dataset("HuggingFaceH4/MATH-500", split="test")
+    if any(ds[int(i.split("-")[1])]["problem"] != text for i, text in used.items()):
+        raise ValueError("MATH-500 has changed order since data/problems.jsonl was built")
+    out = [{"id": f"math500-{i:03d}", "source": "math500", "problem": r["problem"], "answer": r["answer"],
+            "subject": r.get("subject"), "level": int(r["level"])}
+           for i, r in enumerate(ds) if f"math500-{i:03d}" not in used]
+    with open(path, "w") as f:
+        for p in out:
+            f.write(json.dumps(p) + "\n")
+    return out
+
+
 def load(path: Path = PROBLEMS_FILE, limit: int | None = None) -> list[dict]:
     with open(path) as f:
         problems = [json.loads(line) for line in f if line.strip()]
@@ -146,10 +166,11 @@ def load(path: Path = PROBLEMS_FILE, limit: int | None = None) -> list[dict]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["build", "stats"])
-    ap.add_argument("--out", type=Path, default=PROBLEMS_FILE)
+    ap.add_argument("cmd", choices=["build", "heldout", "stats"])
+    ap.add_argument("--out", type=Path, default=None)
     args = ap.parse_args()
-    probs = build(args.out) if args.cmd == "build" else load(args.out)
+    args.out = args.out or (HELDOUT_FILE if args.cmd == "heldout" else PROBLEMS_FILE)
+    probs = {"build": build, "heldout": build_heldout, "stats": load}[args.cmd](args.out)
     counts: dict[str, int] = defaultdict(int)
     for p in probs:
         counts[p["source"]] += 1
