@@ -37,7 +37,7 @@ You have only this repository as context. Read before doing anything:
   - `results/r1-1.5b/base-hf`;
   - `results/qwen3-1.7b/*`;
   - `results/r1-1.5b/*/none-vote4`;
-  - `results/r1-1.5b/*/pen-{mined,random,entropy}`;
+  - `results/r1-1.5b/*/pen-{mined,entropy}`;
   - `data/validation/human_check_*.csv` and new scripts you add.
 
   Teammates are writing other `results/` folders at the same time. Commit with explicit paths
