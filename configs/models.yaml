@@ -28,6 +28,7 @@ models:
     chat_template_kwargs: {}
     sampling: {temperature: 0.6, top_p: 0.95, top_k: -1}
     tensor_parallel: 2
+    vllm_max_num_seqs: 32  # sampler warm-up at 256 concurrent sequences exhausted T4 memory
 
   # Local CPU tests only: a tiny randomly initialised Qwen2 model is built on the fly
   # (see tests/conftest.py) and paired with the R1-distill tokenizer.

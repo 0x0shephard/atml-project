@@ -137,6 +137,24 @@ def test_budget_resume_skips_completed_output(tmp_path):
     assert budget_run("r1-7b", "base", "none", budgets=[4096], results=tmp_path, resume=True) == rd
 
 
+def test_r1_7b_caps_vllm_sampler_warmup(tmp_path, monkeypatch):
+    from crs import run
+
+    settings = {}
+
+    def capture_backend(kind, **kwargs):
+        assert kind == "vllm"
+        settings[kwargs["tokenizer_path"]] = kwargs
+
+    monkeypatch.setattr(run, "make_backend", capture_backend)
+    for key, parallel, cap in (("r1-7b", 2, 32), ("r1-1.5b", 1, 256), ("qwen3-1.7b", 1, 256)):
+        run.open_backend(key, "base", 4096, tmp_path, tmp_path)
+        kwargs = settings[config.models()[key].tokenizer_path]
+        assert kwargs["tensor_parallel"] == parallel
+        assert kwargs["max_num_seqs"] == cap
+        assert kwargs["max_model_len"] == 4096
+
+
 def test_cutoff_jobs_expand(tmp_path):
     from crs import config
 

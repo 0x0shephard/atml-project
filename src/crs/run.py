@@ -92,6 +92,7 @@ def open_backend(model_key: str, setting_name: str, max_model_len: int, results:
         batch_size=mcfg.hf_batch_size,
         attention_backend=attention_backend or config.generation_defaults().get("vllm_attention_backend"),
         tensor_parallel=mcfg.tensor_parallel,
+        max_num_seqs=mcfg.vllm_max_num_seqs,
     )
     log.info("stage: model ready")
     return engine
