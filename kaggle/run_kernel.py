@@ -194,8 +194,16 @@ def show_job_progress(job: dict, started: float, code: str, default_limit: int |
             print(f"  Latest inference report: {stream[-1]}", flush=True)
 
 
+def install_runtime(code: str, progress_every: float | None = None) -> None:
+    if sh(f"pip install -q '{VLLM_SPEC}' '{TRANSFORMERS_SPEC}' 'math-verify[antlr4_13_2]' accelerate statsmodels tabulate",
+          progress_every=progress_every):
+        sys.exit("could not install Kaggle runtime dependencies")
+    if sh(f"pip install -q --no-deps -e {code}", progress_every=progress_every):
+        sys.exit("could not install crs")
+
+
 def main(code_dir: str | None = None, resume_from: str | None = None,
-         progress_every: float | None = None) -> None:
+         progress_every: float | None = None, install: bool = True) -> None:
     os.makedirs(LOGS, exist_ok=True)
     if code_dir is None:
         code_src = find_input("pyproject.toml")
@@ -214,11 +222,8 @@ def main(code_dir: str | None = None, resume_from: str | None = None,
         if got != CODE_VERSION:
             sys.exit(f"crs-code dataset is version {got}, but this kernel was pushed with {CODE_VERSION}: "
                      "Kaggle had not finished processing the upload. Push again.")
-    if sh(f"pip install -q '{VLLM_SPEC}' '{TRANSFORMERS_SPEC}' 'math-verify[antlr4_13_2]' accelerate statsmodels tabulate",
-          progress_every=progress_every):
-        sys.exit("could not install Kaggle runtime dependencies")
-    if sh(f"pip install -q --no-deps -e {code}", progress_every=progress_every):
-        sys.exit("could not install crs")
+    if install:
+        install_runtime(code, progress_every)
 
     import torch
 

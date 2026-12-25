@@ -9,12 +9,15 @@ inference.
 
 ### From a Kaggle notebook
 
-Select **GPU T4 x2** and enable internet access. In a code cell, clone the branch
-and run one group:
+Select **GPU T4 x2** and enable internet access. Run these three cells in order
+in the same notebook session. Wait for each cell to finish before moving on.
+
+**Cell 1. Pull the repository**
 
 ```bash
 %%bash
 set -e
+echo "Fetching the saif branch"
 repo=/kaggle/temp/atml-project-saif
 mkdir -p /kaggle/temp
 if [ -d "$repo/.git" ]; then
@@ -24,7 +27,25 @@ else
     https://github.com/0x0shephard/atml-project.git "$repo"
 fi
 git -C "$repo" sparse-checkout set configs data kaggle src
-python "$repo/kaggle/notebook_7b.py" smoke-baseline
+git -C "$repo" log -1 --oneline
+```
+
+**Cell 2. Check GPUs and install dependencies**
+
+```bash
+%%bash
+set -e
+echo "Checking Kaggle GPUs"
+nvidia-smi -L
+python -u /kaggle/temp/atml-project-saif/kaggle/notebook_7b.py --setup-only --progress-minutes 1
+```
+
+**Cell 3. Run the baseline smoke test**
+
+```bash
+%%bash
+set -e
+python -u /kaggle/temp/atml-project-saif/kaggle/notebook_7b.py smoke-baseline --skip-install --progress-minutes 1
 ```
 
 The runner prints elapsed time, attempts saved to disk, and its latest checkpoint
