@@ -34,9 +34,17 @@ RESULTS = f"{WORK}/results"
 LOGS = f"{WORK}/logs"
 
 
-def sh(cmd: str, **kw) -> int:  # noqa: ANN003
+def sh(cmd: str, *, progress_every: float | None = None, **kw) -> int:  # noqa: ANN003
     print("+", cmd, flush=True)
-    return subprocess.call(cmd, shell=True, **kw)
+    if progress_every is None:
+        return subprocess.call(cmd, shell=True, **kw)
+    started = time.monotonic()
+    with subprocess.Popen(cmd, shell=True, **kw) as proc:
+        while True:
+            try:
+                return proc.wait(timeout=progress_every)
+            except subprocess.TimeoutExpired:
+                print(f"[{(time.monotonic() - started) / 60:.1f} min] Still installing dependencies.", flush=True)
 
 
 def find_input(marker: str) -> str | None:
@@ -145,7 +153,49 @@ def run_on_gpus(todo: list[dict], n_gpu: int, start, out_of_time, cleanup, poll_
     return done
 
 
-def main(code_dir: str | None = None, resume_from: str | None = None) -> None:
+def progress_line(job: dict, elapsed: float, work: str, total: int) -> str:
+    """Report saved output separately from model work still in flight."""
+    kind = job.get("kind", "gen")
+    if kind == "bench":
+        return f"[{elapsed / 60:.1f} min] {job_name(job)} is running"
+    root = "results" if kind == "budget" else job.get("results", "results")
+    samples = job.get("samples", 1)
+    fix = job.get("fix", "none") + (f"-vote{samples}" if samples != 1 else "")
+    rd = f"{work}/{root}/{job['model']}/{job['setting']}/{fix}"
+    if kind == "budget":
+        available = n_lines(f"{rd}/records.jsonl")
+        counts = [f"{n_lines(f'{rd}/budget_{b}.jsonl')}/{available} saved at {b:,} tokens"
+                  for b in job.get("budgets", [])]
+        saved = ", ".join(counts) or f"{available} source attempts"
+    elif kind == "gen":
+        saved = f"{n_lines(f'{rd}/records.jsonl')}/{total * samples} attempts saved"
+    else:
+        saved = f"{n_lines(f'{rd}/records.jsonl')} attempts saved"
+    return f"[{elapsed / 60:.1f} min] {job['model']}/{job.get('setting', kind)}: {saved}"
+
+
+def show_job_progress(job: dict, started: float, code: str, default_limit: int | None,
+                      log_offset: int, *, failed: bool = False) -> None:
+    problem_file = f"{code}/data/{job.get('problems', 'problems.jsonl')}"
+    total = job.get("limit") or default_limit or n_lines(problem_file)
+    print(progress_line(job, time.time() - started, WORK, total), flush=True)
+    path = f"{LOGS}/{job_name(job)}.log"
+    with open(path, "rb") as log:
+        log.seek(max(log_offset, os.path.getsize(path) - 16_384))
+        lines = log.read().decode(errors="replace").splitlines()
+    if failed:
+        print("\n".join(lines[-12:]), flush=True)
+    else:
+        stages = [line.split("stage: ", 1)[1] for line in lines if "stage: " in line]
+        if stages:
+            print(f"  Last checkpoint: {stages[-1]}", flush=True)
+        stream = [line.split("stream: ", 1)[1] for line in lines if "stream: " in line]
+        if stream:
+            print(f"  Latest inference report: {stream[-1]}", flush=True)
+
+
+def main(code_dir: str | None = None, resume_from: str | None = None,
+         progress_every: float | None = None) -> None:
     os.makedirs(LOGS, exist_ok=True)
     if code_dir is None:
         code_src = find_input("pyproject.toml")
@@ -164,9 +214,10 @@ def main(code_dir: str | None = None, resume_from: str | None = None) -> None:
         if got != CODE_VERSION:
             sys.exit(f"crs-code dataset is version {got}, but this kernel was pushed with {CODE_VERSION}: "
                      "Kaggle had not finished processing the upload. Push again.")
-    if sh(f"pip install -q '{VLLM_SPEC}' '{TRANSFORMERS_SPEC}' 'math-verify[antlr4_13_2]' accelerate statsmodels tabulate"):
+    if sh(f"pip install -q '{VLLM_SPEC}' '{TRANSFORMERS_SPEC}' 'math-verify[antlr4_13_2]' accelerate statsmodels tabulate",
+          progress_every=progress_every):
         sys.exit("could not install Kaggle runtime dependencies")
-    if sh(f"pip install -q --no-deps -e {code}"):
+    if sh(f"pip install -q --no-deps -e {code}", progress_every=progress_every):
         sys.exit("could not install crs")
 
     import torch
@@ -209,6 +260,7 @@ def main(code_dir: str | None = None, resume_from: str | None = None) -> None:
 
     env = dict(os.environ, CRS_CONFIG_DIR=f"{code}/configs", CRS_DATA_DIR=f"{code}/data")
     running: dict[tuple[int, ...], tuple[subprocess.Popen, dict, str, float]] = {}
+    progress: dict[tuple[int, ...], tuple[float, int]] = {}
     queue = list(jobs)
     status = []
     while queue or running:
@@ -236,8 +288,18 @@ def main(code_dir: str | None = None, resume_from: str | None = None) -> None:
                 except (ProcessLookupError, PermissionError):
                     pass
                 status.append({**job, "returncode": proc.returncode})
+                if gpus in progress:
+                    _, log_offset = progress.pop(gpus)
+                    print(f"Job exited with code {proc.returncode}.", flush=True)
+                    show_job_progress(job, started, code, spec.get("limit"), log_offset,
+                                      failed=proc.returncode != 0)
                 shutil.rmtree(ck, ignore_errors=True)
                 del running[gpus]
+            elif progress_every is not None:
+                next_report, log_offset = progress[gpus]
+                if time.monotonic() >= next_report:
+                    show_job_progress(job, started, code, spec.get("limit"), log_offset)
+                    progress[gpus] = (time.monotonic() + progress_every, log_offset)
         hours = (time.time() - T0) / 3600
         while queue and hours <= TIME_BUDGET_H and (gpus := next_gpus(queue[0], n_gpu, running)):
             job = queue.pop(0)
@@ -268,6 +330,8 @@ def main(code_dir: str | None = None, resume_from: str | None = None) -> None:
                        *(["--chunk-size", str(job["chunk_size"])] if job.get("chunk_size") else [])]
             print(f"[{hours:.2f} h] GPUs {gpus}: {name}", flush=True)
             with open(f"{LOGS}/{name}.log", "a") as log:
+                if progress_every is not None:
+                    progress[gpus] = (time.monotonic() + progress_every, log.tell())
                 proc = subprocess.Popen(cmd, cwd=code, env=gpu_env(env, gpus),
                                         stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
             running[gpus] = (proc, job, ck, time.time())

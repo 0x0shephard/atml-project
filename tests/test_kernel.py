@@ -80,3 +80,21 @@ def test_tensor_parallel_reserves_both_devices():
     assert rk.next_gpus({}, 2, [gpus]) == ()
     with pytest.raises(ValueError, match="needs 2 GPUs"):
         rk.next_gpus(job, 1, [])
+
+
+def test_progress_counts_saved_results(tmp_path):
+    job = {"model": "r1-7b", "setting": "base", "fix": "none", "samples": 1,
+           "results": "results-smoke-7b"}
+    smoke = tmp_path / "results-smoke-7b" / "r1-7b" / "base" / "none"
+    smoke.mkdir(parents=True)
+    (smoke / "records.jsonl").write_text("{}\n{}\n")
+    assert "[3.0 min]" in rk.progress_line(job, 180, str(tmp_path), 10)
+    assert "2/10 attempts saved" in rk.progress_line(job, 180, str(tmp_path), 10)
+
+    full = tmp_path / "results" / "r1-7b" / "base" / "none"
+    full.mkdir(parents=True)
+    (full / "records.jsonl").write_text("{}\n{}\n")
+    forced = {**job, "kind": "budget", "budgets": [4096]}
+    assert "0/2 saved at 4,096 tokens" in rk.progress_line(forced, 180, str(tmp_path), 360)
+    (full / "budget_4096.jsonl").write_text("{}\n{}\n")
+    assert "2/2 saved at 4,096 tokens" in rk.progress_line(forced, 180, str(tmp_path), 360)

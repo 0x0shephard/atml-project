@@ -76,8 +76,11 @@ def open_backend(model_key: str, setting_name: str, max_model_len: int, results:
     st = config.settings()[setting_name]
     if mcfg.tensor_parallel > 1 and (backend or st.backend) != "vllm":
         raise ValueError(f"{model_key} requires the vLLM backend for multi-GPU inference")
+    if st.changes_weights:
+        log.info("stage: preparing %s checkpoint (loading weights, compressing, and saving)", setting_name)
     path = build_checkpoint(mcfg, st, ckpt_dir, results)
-    return make_backend(
+    log.info("stage: loading %s on %d GPU(s)", model_key, mcfg.tensor_parallel)
+    engine = make_backend(
         backend or st.backend,
         model_path=path,
         tokenizer_path=mcfg.tokenizer_path,
@@ -90,6 +93,8 @@ def open_backend(model_key: str, setting_name: str, max_model_len: int, results:
         attention_backend=attention_backend or config.generation_defaults().get("vllm_attention_backend"),
         tensor_parallel=mcfg.tensor_parallel,
     )
+    log.info("stage: model ready")
+    return engine
 
 
 def bench_run(model_key: str, attention_backend: str, concurrency: int, gen_tokens: int, results: Path,
@@ -192,6 +197,7 @@ def generate_run(model_key: str, setting: str, fix: str, samples: int = 1, limit
     if not todo:
         return rd
 
+    log.info("stage: loading tokenizer for %d remaining problems", len(todo))
     tok = load_tokenizer(mcfg.tokenizer_path)
     hand = expand_wordlist(read_wordlist("handwritten"), tok)
     tinfo = token_info(mcfg, tok, set(hand.token_ids))
@@ -219,8 +225,10 @@ def generate_run(model_key: str, setting: str, fix: str, samples: int = 1, limit
             saver.add(r, a)
             n_tok += len(g.token_ids)
 
+    log.info("stage: generating reasoning for %d remaining problems", len(todo))
     _stream(backend, [prompt_ids(p, mcfg, tok) for p in todo], spec, done_one, stop, chunk, every)
     saver.flush()
+    log.info("stage: saved generated reasoning")
     dt = time.time() - t_start
     writer.write_meta({
         "model": model_key, "setting": setting, "fix": fix, "samples": samples, "max_tokens": max_tokens,
@@ -349,6 +357,7 @@ def budget_run(model_key: str, setting: str, fix: str, samples: int = 1, budgets
         if backend is None:
             backend = open_backend(model_key, setting, max(budgets) + 2048, calib_results or results, ckpt_dir,
                                    backend=backend_kind)
+        log.info("stage: generating %d forced answers", len(jobs))
         outs = backend.generate([j[2] for j in jobs], DecodeSpec(max_tokens=FORCED_MAX_TOKENS, greedy=True, logprobs_k=0))
         for (b, i, _), o in zip(jobs, outs):
             conts[(b, i)] = tok.decode(o[0].token_ids, skip_special_tokens=True)
@@ -357,6 +366,7 @@ def budget_run(model_key: str, setting: str, fix: str, samples: int = 1, budgets
     for b in budgets:
         out = [budget_record(r, b, arrs[r["rid"]]["ids"].tolist(), tok, conts.get((b, i))) for i, r in enumerate(recs)]
         write_records(rd, out, f"budget_{b}.jsonl")
+        log.info("stage: saved %d answers at the %d-token budget", len(out), b)
     return rd
 
 

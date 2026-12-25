@@ -17,13 +17,20 @@ and run one group:
 set -e
 repo=/kaggle/temp/atml-project-saif
 mkdir -p /kaggle/temp
-if [ ! -d "$repo/.git" ]; then
+if [ -d "$repo/.git" ]; then
+  git -C "$repo" pull --ff-only
+else
   git clone --branch saif --depth 1 --filter=blob:none --sparse \
     https://github.com/0x0shephard/atml-project.git "$repo"
-  git -C "$repo" sparse-checkout set configs data kaggle src
 fi
+git -C "$repo" sparse-checkout set configs data kaggle src
 python "$repo/kaggle/notebook_7b.py" smoke-baseline
 ```
+
+The runner prints elapsed time, attempts saved to disk, and its latest checkpoint
+about every three minutes. Set `--progress-minutes 1` to check every minute.
+While generation is in progress, some completed attempts can still be waiting
+for their next write. Kaggle must start the session before the cell can print.
 
 Use a fresh notebook session per group. Outputs are written under
 `/kaggle/working`. Save the output, then attach it as an input in the next
