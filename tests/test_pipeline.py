@@ -130,6 +130,20 @@ def test_scale_jobs_request_two_gpus_and_keep_smoke_separate():
     assert set(awq_smokes.values()) <= gen
 
 
+def test_generation_lock_rejects_duplicate_and_releases(tmp_path):
+    from crs.run import generation_lock
+
+    run = tmp_path / "awq"
+    with generation_lock(run):
+        with pytest.raises(SystemExit, match="Generation is already active"):
+            with generation_lock(tmp_path / "." / "awq"):
+                pytest.fail("Two writers acquired the same run")
+        with generation_lock(tmp_path / "rtn"):
+            pass
+    with generation_lock(run):
+        pass
+
+
 def test_budget_resume_skips_completed_output(tmp_path):
     from crs.record import write_records
 

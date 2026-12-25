@@ -17,6 +17,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 
 JOB_FILE = "priority.yaml"  # set by push.sh
@@ -263,6 +264,9 @@ def main(code_dir: str | None = None, resume_from: str | None = None,
         extra += ["--max-tokens", str(spec["max_tokens"])]
     print(f"{len(jobs)} jobs on {n_gpu} GPU(s)", flush=True)
 
+    # Another notebook invocation can overlap this one briefly before its job
+    # is rejected. Its cleanup must only remove its own temporary checkpoints.
+    checkpoint_root = tempfile.mkdtemp(prefix="crs-ckpt-")
     env = dict(os.environ, CRS_CONFIG_DIR=f"{code}/configs", CRS_DATA_DIR=f"{code}/data")
     running: dict[tuple[int, ...], tuple[subprocess.Popen, dict, str, float]] = {}
     progress: dict[tuple[int, ...], tuple[float, int]] = {}
@@ -308,7 +312,7 @@ def main(code_dir: str | None = None, resume_from: str | None = None,
         hours = (time.time() - T0) / 3600
         while queue and hours <= TIME_BUDGET_H and (gpus := next_gpus(queue[0], n_gpu, running)):
             job = queue.pop(0)
-            ck = f"/tmp/ckpt/gpu{gpus[0]}"
+            ck = f"{checkpoint_root}/gpu{gpus[0]}"
             name = job_name(job)
             if job.get("kind") == "bench":
                 cmd = [sys.executable, "-m", "crs.run", "bench", "--model", job["model"], "--attn", job["attn"],
@@ -360,7 +364,7 @@ def main(code_dir: str | None = None, resume_from: str | None = None,
     def start_forced(job: dict, gpus: tuple[int, ...]) -> subprocess.Popen:
         name = f"budget__{job_name(job)}"
         cmd = [sys.executable, "-m", "crs.run", "budget", *forced_args(job, job["root"]),
-               "--ckpt-dir", f"/tmp/ckpt/budget{gpus[0]}"]
+               "--ckpt-dir", f"{checkpoint_root}/budget{gpus[0]}"]
         print(f"[{(time.time() - T0) / 3600:.2f} h] GPUs {gpus}: {name}", flush=True)
         with open(f"{LOGS}/{name}.log", "a") as log:
             return subprocess.Popen(cmd, cwd=code, env=gpu_env(env, gpus),
@@ -369,9 +373,10 @@ def main(code_dir: str | None = None, resume_from: str | None = None,
     if POST_BUDGET_H > 0:
         forced = run_on_gpus(todo, n_gpu, start_forced,
                              lambda: (time.time() - T0) / 3600 > TIME_BUDGET_H + POST_BUDGET_H,
-                             lambda gpus: shutil.rmtree(f"/tmp/ckpt/budget{gpus[0]}", ignore_errors=True))
+                             lambda gpus: shutil.rmtree(f"{checkpoint_root}/budget{gpus[0]}", ignore_errors=True))
     open(f"{RESULTS}/KEEP", "w").close()
     write_status()
+    shutil.rmtree(checkpoint_root, ignore_errors=True)
     print(json.dumps({"hours": (time.time() - T0) / 3600, "left": len(queue)}), flush=True)
 
 

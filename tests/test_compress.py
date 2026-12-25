@@ -124,6 +124,33 @@ def test_awq_groups_no_worse_than_rtn(tiny):
         assert e_awq <= e_rtn * 1.001, g
 
 
+def test_awq_keeps_calibration_rows_in_sample_order():
+    from crs.compress.awq import collect_inputs
+
+    class CalibrationModel(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.first = torch.nn.Linear(2, 2)
+            self.second = torch.nn.Linear(2, 2)
+
+        def forward(self, input_ids, use_cache):
+            x = torch.stack((input_ids, -input_ids), dim=-1).float()
+            self.first(x)
+            self.second(x * 2)
+
+    model = CalibrationModel()
+    linears = {"first": model.first, "second": model.second}
+    batches = [torch.tensor([[1, 2, 3, 4]]), torch.tensor([[5, 6, 7]])]
+    actual = collect_inputs(model, linears, [["first"], ["second"]], batches, n_tokens=4, seed=0)
+    gen = torch.Generator().manual_seed(0)
+    picked = torch.cat([b.flatten()[torch.randperm(b.numel(), generator=gen)[:2]] for b in batches])
+    expected = torch.stack((picked, -picked), dim=-1).half()
+    for name, scale in (("first", 1), ("second", 2)):
+        mean, samples = actual[name]
+        assert torch.equal(samples, expected * scale)
+        assert torch.equal(mean, torch.full((2,), 4.0 * scale))
+
+
 def test_awq_protects_large_channels():
     """With a few huge input channels, the scale search picks alpha > 0 and beats RTN, while
     still rounding to 2**bits levels per group."""

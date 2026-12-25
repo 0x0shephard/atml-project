@@ -17,7 +17,9 @@ import glob
 import hashlib
 import json
 import logging
+import tempfile
 import time
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +36,25 @@ log = logging.getLogger("crs")
 
 DEFAULT_RESULTS = Path("results")
 DEFAULT_CKPT = Path("checkpoints")
+
+
+@contextmanager
+def generation_lock(directory: Path):
+    """Keep a second local generation process from writing to the same run."""
+    import fcntl
+
+    directory = directory.resolve()
+    key = hashlib.sha256(str(directory).encode()).hexdigest()
+    lock_root = Path(tempfile.gettempdir()) / "crs-generation-locks"
+    lock_root.mkdir(exist_ok=True)
+    # Keep the lock file in place so all processes use the same inode. The OS
+    # releases the lock on close or process exit, including after an interrupt.
+    with (lock_root / key).open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise SystemExit(f"Generation is already active for {directory}. Check the existing run before retrying.") from None
+        yield
 
 
 def stable_seed(seed: int, pid: str) -> int:
@@ -532,8 +553,9 @@ def main(argv: list[str] | None = None) -> None:
     a = ap.parse_args(argv)
     if a.cmd == "gen":
         i, n = (int(x) for x in a.shard.split("/"))
-        generate_run(a.model, a.setting, a.fix, a.samples, a.limit, a.max_tokens, (i, n), a.results, a.ckpt_dir,
-                     backend_kind=a.backend, problems_file=a.problems, chunk_size=a.chunk_size, calib_results=a.calib_results)
+        with generation_lock(run_dir(a.results, a.model, a.setting, a.fix, a.samples)):
+            generate_run(a.model, a.setting, a.fix, a.samples, a.limit, a.max_tokens, (i, n), a.results, a.ckpt_dir,
+                         backend_kind=a.backend, problems_file=a.problems, chunk_size=a.chunk_size, calib_results=a.calib_results)
     elif a.cmd == "extend":
         if a.fix != "none" or a.samples != 1:
             ap.error("extend only supports --fix none --samples 1")
