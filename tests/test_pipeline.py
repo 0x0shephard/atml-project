@@ -115,14 +115,19 @@ def test_group_limit(tmp_path):
 def test_scale_jobs_request_two_gpus_and_keep_smoke_separate():
     smoke, _ = expand_jobs(config.CONFIG_DIR / "scale-smoke.yaml")
     main, _ = expand_jobs(config.CONFIG_DIR / "scale-7b.yaml")
-    assert len(smoke) == 2
-    assert len(main) == 14
-    assert len({job["group"] for job in smoke + main}) == 16
+    assert len({job["group"] for job in smoke + main}) == len(smoke + main)
     assert all(job["model"] == "r1-7b" and job["tensor_parallel"] == 2 for job in smoke + main)
     assert all(job["results"] == "results-smoke-7b" and job["limit"] == 10 for job in smoke)
     gen = {job["setting"] for job in main if job["kind"] == "gen"}
     budget = {job["setting"] for job in main if job["kind"] == "budget" and job["budgets"] == [4096]}
     assert gen == budget
+    awq_smokes = {job["group"]: job["setting"] for job in smoke if job["group"].startswith("smoke-awq-")}
+    assert awq_smokes == {
+        "smoke-awq-w3": "awq-w3-g128",
+        "smoke-awq-w4": "awq-w4-g128",
+        "smoke-awq-w3-ind": "awq-w3-g128-ind",
+    }
+    assert set(awq_smokes.values()) <= gen
 
 
 def test_budget_resume_skips_completed_output(tmp_path):

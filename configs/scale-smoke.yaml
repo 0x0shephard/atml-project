@@ -11,3 +11,21 @@ groups:
     limit: 10
     max_tokens: 2048
     results: results-smoke-7b
+  - name: smoke-awq-w3
+    models: [r1-7b]
+    settings: [awq-w3-g128]
+    limit: 10
+    max_tokens: 2048
+    results: results-smoke-7b
+  - name: smoke-awq-w4
+    models: [r1-7b]
+    settings: [awq-w4-g128]
+    limit: 10
+    max_tokens: 2048
+    results: results-smoke-7b
+  - name: smoke-awq-w3-ind
+    models: [r1-7b]
+    settings: [awq-w3-g128-ind]
+    limit: 10
+    max_tokens: 2048
+    results: results-smoke-7b

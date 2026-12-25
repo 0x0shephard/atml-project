@@ -8,12 +8,12 @@ if [[ $# -ne 2 ]]; then
 fi
 
 case "$2" in
-  smoke-baseline|smoke-rtn-w4)
+  smoke-baseline|smoke-rtn-w4|smoke-awq-w3|smoke-awq-w4|smoke-awq-w3-ind)
     jobfile=scale-smoke.yaml
     hours=2
     ;;
-  baseline|rtn-w4|rtn-w3|awq-w4|awq-w3|wanda-50|asvd-r95|\
-  forced-baseline|forced-rtn-w4|forced-rtn-w3|forced-awq-w4|forced-awq-w3|forced-wanda-50|forced-asvd-r95)
+  baseline|rtn-w4|rtn-w3|awq-w4|awq-w3|awq-w3-ind|wanda-50|asvd-r95|\
+  forced-baseline|forced-rtn-w4|forced-rtn-w3|forced-awq-w4|forced-awq-w3|forced-awq-w3-ind|forced-wanda-50|forced-asvd-r95)
     jobfile=scale-7b.yaml
     hours=8
     ;;

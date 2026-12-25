@@ -57,7 +57,7 @@ Use a fresh notebook session per group. Outputs are written under
 `/kaggle/working`. Save the output, then attach it as an input in the next
 notebook when that run needs it. Supply the mount directory containing
 `results/` with `--resume-from /kaggle/input/...`. Forced-answer runs need their
-matching free-run outputs, and Wanda and ASVD need the complete baseline.
+matching free-run outputs. In-domain AWQ, Wanda, and ASVD need the complete baseline.
 
 ### From a terminal with the Kaggle CLI
 
@@ -78,13 +78,20 @@ tokens. Check that both runs write 10 readable chains with finite logprobs in
 `results-smoke-7b/r1-7b/`. Check the logs for both GPUs and use the measured
 throughput to plan the longer sessions.
 
+For Experiment 3, start with `smoke-awq-w3` and run `awq-w3` after it passes.
+Then use `smoke-awq-w4` before `awq-w4` and `smoke-awq-w3-ind` before
+`awq-w3-ind`. Each smoke test runs 10 problems in its own session. The Pile
+settings use calibration data from the repository. For both in-domain stages,
+restore the completed 360-problem R1-7B baseline as an input, using the directory
+that contains its extracted `results/` tree.
+
 ## Main experiment
 
 Launch one group per session using `run-7b.sh`. The launcher requires exactly one
 group, sets an eight-hour cutoff, and disables the automatic forced-answer step.
 Wait for the session to finish, pull the output, and check the saved records and
 job return codes before submitting the next group.
-The baseline must finish all 360 problems before Wanda or ASVD calibrates on its
+The baseline must finish all 360 problems before in-domain AWQ, Wanda, or ASVD calibrates on its
 reasoning. The corresponding free runs must also finish before forcing answers.
 Check the counts with `wc -l results/r1-7b/*/none/records.jsonl`.
 
@@ -95,6 +102,7 @@ Check the counts with `wc -l results/r1-7b/*/none/records.jsonl`.
 | RTN 3-bit | `rtn-w3` | `forced-rtn-w3` |
 | AWQ 4-bit on Pile | `awq-w4` | `forced-awq-w4` |
 | AWQ 3-bit on Pile | `awq-w3` | `forced-awq-w3` |
+| AWQ 3-bit calibrated on R1-7B reasoning | `awq-w3-ind` | `forced-awq-w3-ind` |
 | Wanda 50% sparsity | `wanda-50` | `forced-wanda-50` |
 | ASVD 95% rank retention | `asvd-r95` | `forced-asvd-r95` |
 
