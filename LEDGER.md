@@ -18,9 +18,9 @@ the same commit as the results it describes. Rules are at the bottom.
   (late January) is possible only if the scale-up in W2 finishes by early January.
 - **Team plan and briefs for each member:** [docs/TEAM_PLAN.md](docs/TEAM_PLAN.md).
 
-_Last updated: 2026-12-25, morning (Lead): T19 and the rest of T14a are running on sarfrazahmads. Newest results (24 Dec):
-random words don't help, so the gain from Lotfi's penalty comes from the hesitation words (T14a). Low rank now covers all
-360 problems: 63% of its loss is "can't stop", not 82% (T09a)._
+_Last updated: 2026-12-25, night (Lead): the AWQ W3 result holds in three calibration draws (T19): 59–65% of the loss is
+"can't stop" each time. Twice as much general text breaks the model less. The second random-word list is milder than the
+first: random words don't help, but how much they hurt depends on the list (T14a). T18 is running on sarfrazahmads._
 
 ## Status at a glance
 
@@ -29,7 +29,7 @@ random words don't help, so the gain from Lotfi's penalty comes from the hesitat
 | W0 Code and pipeline | Lead | ~95% | Tensor-parallel for 7–8B models (part of W2) |
 | W1 Core results, 1.5B/1.7B | Lead / B | ~80% | Qwen3 leftovers, finishing base-hf |
 | W2 Scale-up to 7–8B | **A** | 0% | T03 two-GPU support, then base, awq-w3 and rtn-w3 at 7B (decides the scope) |
-| W3 Like-for-like with Lotfi (AWQ) | Lead | ~90% | T01 and T02 done. Open: more calibration draws (T19, running), and why their AWQ W3 is less damaged than ours |
+| W3 Like-for-like with Lotfi (AWQ) | Lead | ~90% | T01, T02 and T19 done. Open: 32k and more draws with 128 blocks of Pile, Lotfi's amount (T21) |
 | W4 Fixes: word penalty (theirs), stopping rule (ours) | Lead / B | ~55% | T13, T14a and T09a done. Next: choose our fix (T15) |
 | W5 Variance and fresh problems | **B** | 0% | T18 (300 fresh problems) is running, launched by the Lead. B: T10 (4 samples) next, job file ready |
 | W6 Measurement validity (human labels, judge) | **B** | ~40% | 40-row human check, judge run |
@@ -76,7 +76,7 @@ Each finding cites the run folders it comes from.
    - **The answer is still there.** Forcing an answer at 4k gives 51.9% (+35.8 points, CI +30.8 to
      +40.8). Of the 159 cut-off had-it chains, 129 (81%) answer correctly when forced at 8k.
    - **Calibration text decides whether the model stops, not what it knows.** AWQ W3 on R1's own
-     chains gets 41.7% free, 25.6 points more than on Pile (CI 20.3 to 30.8). Forced at 4k the two
+     chains gets 41.7% free, 25.6 points more than on Pile (CI 20.3 to 30.8; T19: 22.5 at equal amounts of text). Forced at 4k the two
      are level: 54.7% against 51.9% (gap −2.8, CI −7.5 to +1.9). Its had-it share is 36% (29–42%).
    - **AWQ W4 behaves like full size:** 65.8% right, had-it 26%.
    - **It holds at 32k** (T02, 23 Dec, 200 MATH-500 problems; `results-32k-ext/r1-1.5b/awq-*/none`):
@@ -91,8 +91,30 @@ Each finding cites the run folders it comes from.
        at 4k costs 6.5 points (CI 2.5 to 11.0). A short budget suits models that loop, not healthy ones.
    - **Our Pile model is more broken than theirs:** 16.5% right against their 47.0%. The rise
      reproduces, their accuracy doesn't. Our own-chains version is nearer to theirs on both (50.5%
-     right, 44%; theirs 47.0%, 52%). The calibration draw or AWQ details may explain it; untested.
-   - **Caveats:** one Pile calibration draw and one sample per problem; loop-stopped chains are
+     right, 44%; theirs 47.0%, 52%). **The amount of text explains part of it** (T19 below): with 128 blocks of Pile, the
+     amount they report, ours gets 32.5% at 8k instead of 13.5%.
+   - **It holds in other calibration draws** (T19, 25 Dec; `results/r1-1.5b/awq-w3-pile-*`, `awq-w3-own61-*`,
+     `scripts/calib_draws.py`, rules fixed before the runs). 360 problems, 8k limit:
+
+     | Calibration text | Blocks | Right, free | Forced@4k | "Can't stop" share | Had-it, MATH-500 |
+     |---|---|---|---|---|---|
+     | Pile, main run | 61 | 16.1 | 51.9 | 65% (56 to 72) | 64% |
+     | Pile, draw 1 | 61 | 20.0 | 53.1 | 64% (56 to 73) | 59% |
+     | Pile, draw 2 | 61 | 21.1 | 50.8 | 59% (50 to 67) | 59% |
+     | Pile, more text | 128 | 28.6 | 56.7 | 65% (56 to 75) | 63% |
+     | Own chains, draw 0 | 61 | 42.2 | 56.4 | 46% (31 to 61) | 49% |
+     | Own chains, draw 1 | 61 | 39.4 | 54.7 | 46% (31 to 60) | 55% |
+     | Own chains, draw 2 | 61 | 43.1 | 54.7 | 38% (22 to 52) | 53% |
+     | Own chains, earlier run | 128 | 41.7 | 54.7 | 41% (27 to 55) | 47% |
+
+     - **"With general text, AWQ W3 mostly can't stop": HOLDS.** The share is above 50% in all three draws.
+     - **"The text changes stopping more than knowledge": HOLDS.** At 61 blocks, own chains beat Pile by 22.5 points free
+       (17.5 to 27.7) but 3.3 forced (−0.2 to 6.8). At 128 blocks: 13.1 free (8.1 to 18.1), −1.9 forced (−6.4 to 2.5).
+     - **The amount matters too, for Pile only.** 128 against 61 blocks: +12.5 free (7.5 to 17.5) and +4.7 forced (0.3 to
+       9.2; on MATH-500 +12.0, 5.5 to 18.0), so more general text also saves some knowledge. For own chains: −0.6 free
+       (−5.6 to 4.2). So our first gap of 25.6 points mixed kind and amount.
+     - Limits: three draws per text at 61 blocks, but one at 128; no 32k run at 128 blocks yet (T21).
+   - **Caveats:** one sample per problem; loop-stopped chains are
      assumed never to recover (1 false stop in 3,988 when tested on earlier models); the had-it rule is ~80% precise, not checked on AWQ chains. The AWQ
      runs used the live loop stop and base and RTN W3 did not; both count such chains as cut off.
 
@@ -175,26 +197,25 @@ Each finding cites the run folders it comes from.
      +0.6 to +9.4) and RTN W3 (+4.4, +0.6 to +8.6); on wanda-50 +1.9 is within noise (−1.9 to +5.8).
    - **Doing both adds no accuracy over forcing alone** (all four averaged: 0.0, −2.1 to +2.1) but is
      the cheapest: 1.9–2.4K tokens.
-   - **Random words don't help; they hurt** (T14a, 24 Dec; `results/r1-1.5b/*/pen-rand-a` and `-b`). Same strength, same
-     number of tokens, words about as common in full-size chains. Against no fix:
+   - **Random words don't help** (T14a, 24–25 Dec; `results/r1-1.5b/*/pen-rand-a` and `-b`). Same strength, same
+     number of tokens, words about as common in full-size chains. All runs 360/360:
 
      | R1 version | no fix | hesitation words, every form | random list a | random list b |
      |---|---|---|---|---|
      | AWQ W3 (Pile) | 16.1 | 53.9 | 8.9 | 10.0 |
      | RTN W3 | 44.4 | 49.2 | 41.1 | 42.2 |
-     | wanda-50 | 53.1 | 55.3 | 47.8 | unfinished |
-     | asvd-r95 | 50.6 | 61.4 | 41.9 | unfinished |
-     | base | 68.1 | 69.2 | 64.2 | not started |
+     | wanda-50 | 53.1 | 55.3 | 47.8 | 53.3 |
+     | asvd-r95 | 50.6 | 61.4 | 41.9 | 50.8 |
+     | base | 68.1 | 69.2 | 64.2 | 66.7 |
 
-     - List a averages −6.1 points on the four damaged models (−8.4 to −3.9) and saves almost no tokens. List b
-       agrees on the two it finished: −4.2 (−7.2 to −1.2). **So the gain comes from the hesitation words, not from
-       penalising any 54 common tokens.** This agrees with Lotfi's own control, whose random words were rare ones.
-     - Why it hurts: the model stops less often (AWQ W3 cut off 80% → 89%). Made to answer at 4k, it scores as without
-       a penalty (−0.2 on average, −2.2 to +1.8). A likely reason, not tested: the lists contain wrap-up words
-       ("Therefore", "The", " so", " then"); "Therefore" falls from 11.2 to 2.5 per chain on AWQ W3.
-     - So the placebo isn't neutral. Quote the penalty's gain against no fix, not the larger gap to the placebo.
-     - List b on asvd-r95 (156 of 360) and wanda-50 (175) is **not scored**: short chains finish first, so those
-       problems lean easy.
+     - **The gain comes from the hesitation words, not from penalising any 54 common tokens.** Averaged over the four
+       damaged models, hesitation words beat list a by 20.0 points (17.4 to 22.7) and list b by 15.8 (13.3 to 18.5). On
+       wanda-50 alone the gap to list b is within noise (+1.9, −2.2 to 6.1). Lotfi's control agrees, with rare words.
+     - **How much random words hurt depends on the list.** Against no fix, list a loses 6.1 points (3.9 to 8.4) and list b
+       1.9 (−0.3 to 4.2). Both hurt AWQ W3 clearly (−7.2 and −6.1); list b does nothing to wanda-50 or asvd-r95 (+0.3 each).
+     - The harm is in stopping: made to answer at 4k, both lists score as without a penalty (−0.2 and −0.8 on average, both
+       intervals include 0). A likely reason, not tested: the lists contain wrap-up words ("Therefore", "The", " so", " then").
+     - So the placebo isn't fully neutral. Quote the penalty's gain against no fix, not the larger gap to the placebo.
    - **Every good fix on AWQ W3 lands at 52–55%, far below base's ~70%.** Not stopping explains the drop
      from there to 16%; the remaining gap is real damage that neither fix repairs.
    - **The had-it share falls as chains finish:** AWQ W3 53% → 37% (published) → 16% (every form),
@@ -292,7 +313,7 @@ inflated for short answers like "2"; it is an upper bound on a lenient judge.
 
 ## Results snapshot
 
-Generated by `python scripts/ledger_table.py --vs-base` on 2026-12-24.
+Generated by `python scripts/ledger_table.py --vs-base` on 2026-12-25.
 - **n:** problems scored.
 - **CI:** Wilson 95% interval.
 - **cut:** no answer because the chain hit the limit, including loop stops.
@@ -318,6 +339,12 @@ MATH-500 (`results-32k-ext`).
 | results | r1-1.5b | asvd-r95 | 360 | 50.6 (45.4–55.7) | 44.7 | 37.6 | 63.9 | -17.5 (-22.5 to -12.8), n=360 |
 | results | r1-1.5b | awq-w3-g128 | 360 | 16.1 (12.7–20.3) | 80.3 | 53.3 | 51.9 | -51.9 (-57.2 to -46.7), n=360 |
 | results | r1-1.5b | awq-w3-g128-ind | 360 | 41.7 (36.7–46.8) | 48.6 | 35.7 | 54.7 | -26.4 (-31.4 to -21.7), n=360 |
+| results | r1-1.5b | awq-w3-own61-d0 | 360 | 42.2 (37.2–47.4) | 50.8 | 38.0 | 56.4 | -25.8 (-31.1 to -20.8), n=360 |
+| results | r1-1.5b | awq-w3-own61-d1 | 360 | 39.4 (34.5–44.6) | 54.7 | 41.3 | 54.7 | -28.6 (-33.6 to -23.3), n=360 |
+| results | r1-1.5b | awq-w3-own61-d2 | 360 | 43.1 (38.0–48.2) | 48.9 | 35.6 | 54.7 | -25.0 (-30.0 to -20.0), n=360 |
+| results | r1-1.5b | awq-w3-pile-128 | 360 | 28.6 (24.2–33.5) | 66.7 | 46.7 | 56.7 | -39.4 (-44.4 to -34.2), n=360 |
+| results | r1-1.5b | awq-w3-pile-d1 | 360 | 20.0 (16.2–24.4) | 78.3 | 47.9 | 53.1 | -48.1 (-53.6 to -42.8), n=360 |
+| results | r1-1.5b | awq-w3-pile-d2 | 360 | 21.1 (17.2–25.6) | 76.1 | 46.1 | 50.8 | -46.9 (-52.2 to -41.7), n=360 |
 | results | r1-1.5b | awq-w4-g128 | 360 | 65.8 (60.8–70.5) | 28.1 | 26.0 | 69.2 | -2.2 (-6.1 to +1.7), n=360 |
 | results | r1-1.5b | base | 360 | 68.1 (63.1–72.7) | 24.2 | 26.1 | 70.3 | |
 | results | r1-1.5b | base-hf | 189 | 74.1 (67.4–79.8) | 22.8 | 36.7 | 79.4 | -3.7 (-9.0 to +1.6), n=189 |
@@ -362,12 +389,13 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T12 | LLM judge over all runs on Kaggle (`crs.run judge`) | B | P1 | 2 | todo | `outcome_judged` |
 | T13 | Lotfi's word penalty on R1 (`r1-penalty.yaml`): their exact list on awq-w3, base, rtn-w3, wanda-50, asvd-r95; every word form on all five; λ=1 on awq-w3 | Lead | P0 | 10.6 | done 2026-12-24 (11 runs, 360/360 each, all with forced answers at 4k and 8k; two sessions, `r1-penalty.yaml` and `r1-penalty2.yaml`) | `results/r1-1.5b/*/pen-lotfi*` |
 | T14 | Penalty controls: pen-mined, pen-entropy on R1 rtn-w3 + base | B | P2 | 5 | todo (unblocked; use Lotfi's list, see the brief) | `results/r1-1.5b/*/pen-{mined,entropy}` |
-| T14a | Random-word placebo for `pen-lotfi-all`: two lists (`pen-rand-a/b`) on awq-w3, rtn-w3, asvd-r95, wanda-50, base (`r1-penalty3.yaml`; was part of T14) | Lead | P0 | ~9 | done 2026-12-24 for the claim: list a on all five, list b on awq-w3 and rtn-w3. The rest of list b (asvd-r95, wanda-50, base, forced answers) is running since 2026-12-25, sarfrazahmads/crs-run-b | `results/r1-1.5b/*/pen-rand-*` |
+| T14a | Random-word placebo for `pen-lotfi-all`: two lists (`pen-rand-a/b`) on awq-w3, rtn-w3, asvd-r95, wanda-50, base (`r1-penalty3.yaml`; was part of T14) | Lead | P0 | ~9 | done 2026-12-25 (both lists on all five, 360/360, with forced answers at 4k and 8k) | `results/r1-1.5b/*/pen-rand-*` |
 | T15 | Our fix: early stop. Offline v1 (repeated answer) and v2 (loop stop) are done: neither beats a 4k budget with a forced answer, because loops start too late to matter under a cap. Next: decide whether the fix is simply "budget + forced answer", or try an earlier signal (entropy) | Lead | P0 | 0 → 6 | in progress | `scripts/stop_rule_offline.py`, `scripts/loop_stop_offline.py` |
 | T16 | Bootstrap CIs and paired tests in every report table (`ledger_table.py` is a start) | Lead | P1 | 0 | partly done | `reports/` |
 | T17 | Paper outline, figure 1 (outcome mix by method), related-work list | Lead | P0 | 0 | related work done 2026-12-24 (`docs/RELATED_WORK.md`); outline and figure todo | `paper/` |
 | T18 | The main comparison on 300 fresh MATH-500 problems: base, awq-w3, rtn-w3, asvd-r95, wanda-50 + forced answers (`heldout.yaml`) | Lead (from B, 25 Dec) | P0 | ~5.5 | running since 2026-12-25 20:56 PKT, sarfrazahmads/crs-run-c. **B: don't launch it** | `results-heldout/r1-1.5b/*` |
-| T19 | AWQ W3 again with other calibration text (`r1-awq-draws.yaml`): two more draws of Pile and three of R1's own chains, 61 blocks each, plus 128 blocks of Pile. Read with `scripts/calib_draws.py` | Lead | P0 | ~9 (cap 10) | running since 2026-12-25 10:26 PKT, sarfrazahmads/crs-run | `results/r1-1.5b/awq-w3-pile-*`, `results/r1-1.5b/awq-w3-own61-*` |
+| T19 | AWQ W3 again with other calibration text (`r1-awq-draws.yaml`): two more draws of Pile and three of R1's own chains, 61 blocks each, plus 128 blocks of Pile. Read with `scripts/calib_draws.py` | Lead | P0 | ~9 (cap 10) | done 2026-12-25 (six runs, 360/360, forced answers at all 5 budgets). Both claims hold | `results/r1-1.5b/awq-w3-pile-*`, `results/r1-1.5b/awq-w3-own61-*` |
+| T21 | AWQ W3 with 128 blocks of Pile, the amount Lotfi report: 32k extension on MATH-500 for `awq-w3-pile-128`, and two more draws | Lead | P1 | ~5 (guess) | proposed 2026-12-25 (needs a job file) | `results-32k-ext/r1-1.5b/awq-w3-pile-128`, `results/r1-1.5b/awq-w3-pile-128-d*` |
 | T20 | GPTQ W3 on R1-1.5B, the method shared by Lotfi, Felicio and Shin | Lead | P1 | ~3 | proposed 2026-12-24 (needs GPTQ code) | `results/r1-1.5b/gptq-w3-g128` |
 
 ## Run log
@@ -397,14 +425,14 @@ One line per Kaggle session or local check. Newest at the bottom.
 | 2026-12-23 | Lead / jonraza15 | r1-penalty.yaml (all groups) | 8.1 | all 8 done. AWQ W3: penalty as published 42.5%, every word form 53.9%, forced@4k 51.9%, no fix 16.1%. No forced answers yet for asvd-r95 pen-lotfi, base pen-lotfi-all, AWQ W3 pen-lotfi-l1 (out of time) | 1368286 |
 | 2026-12-23/24 | Lead / jonraza15 | r1-penalty2.yaml (all groups) | 2.5 | all 3 runs and 6 forced-answer sets done. Every word form: RTN W3 49.2%, wanda-50 55.3%, asvd-r95 61.4%. Forced answers now use both GPUs | d44e47b (launch) |
 | 2026-12-24 | Lead / jonraza15 | r1-penalty3.yaml (all groups) | 9.3 | forced answers for asvd-r95 now on 360/360; 7 of 10 random-word runs done, all 360/360. List b on asvd-r95 and wanda-50 stopped at the time budget (156, 175), base not started. No fix 16.1% → random words 8.9% and 10.0% on AWQ W3 | caca9a9 (launch) |
-| 2026-12-25 | Lead / sarfrazahmads (crs-run) | r1-awq-draws.yaml | – | running, started 10:26. Cap 10 h | 3e1eb9b (launch) |
-| 2026-12-25 | Lead / sarfrazahmads (crs-run-b) | r1-penalty3.yaml r1-placebo-b | – | running, started about 10:32. Cap 5 h; resumes the partial list-b runs | 3e1eb9b (launch) |
+| 2026-12-25 | Lead / sarfrazahmads (crs-run) | r1-awq-draws.yaml | 10.3 | all 6 done. AWQ W3 on Pile: 20.0% and 21.1% in two new draws, 28.6% with 128 blocks; on own chains 39.4–43.1%. Forced@4k 50.8–56.7% | 3e1eb9b (launch) |
+| 2026-12-25 | Lead / sarfrazahmads (crs-run-b) | r1-penalty3.yaml r1-placebo-b | 4.0 | all 5 list-b runs done, with forced answers. asvd-r95 50.8%, wanda-50 53.3%, base 66.7%: no clear harm | 3e1eb9b (launch) |
 | 2026-12-25 | Lead / sarfrazahmads (crs-run-c) | heldout.yaml | – | running, started 20:56. Cap 8 h | d85cbd2 (launch) |
 
 **Kaggle quota** (30 GPU-h per account per week; resets Saturday 05:00 PKT). On 2026-12-22, before
 the T01 launch, jonraza15 and sarfrazahmads each had the full 30 h, expiring Sat 26 Dec. T01 used about 6.4 h of jonraza15's.
 After T13 (24 Dec) jonraza15 had about 9.9 h left, and T09a + T14a used 9.3: under 1 h until the reset.
-On 25 Dec sarfrazahmads still had all 30 h, expiring 26 Dec 05:00, so T19 and the rest of T14a run there (15 h at most).
+On 25 Dec sarfrazahmads still had all 30 h, expiring 26 Dec 05:00, so T19 (10.3 h) and the rest of T14a (4.0 h) ran there, and T18 (8 h at most) is running.
 
 ## Decisions
 
@@ -441,6 +469,9 @@ On 25 Dec sarfrazahmads still had all 30 h, expiring 26 Dec 05:00, so T19 and th
 | 2026-12-24 | The low-rank share is quoted from all 360 problems (63%), not the first 120 (82%) | T09a. The claim stands, with a smaller number and wide intervals; T18 checks it on fresh problems |
 | 2026-12-24 | The paper may say the hesitation words themselves matter | T14a: two random lists lower accuracy instead of raising it. They aren't neutral, so quote gains against no fix |
 | 2026-12-25 | Lead takes over T18 (300 fresh problems) from B | sarfrazahmads had 15.7 GPU-h expiring on 26 Dec 05:00, and T18 is the fairest test of the main claim. B goes straight to T10 |
+| 2026-12-25 | The AWQ W3 claim no longer rests on one calibration draw | T19, by the rule fixed on 24 Dec: can't-stop share 65%, 64% and 59% |
+| 2026-12-25 | Quote the kind-of-text effect at equal amounts: 22.5 points at 61 blocks, 13.1 at 128, not the first 25.6 | The first comparison mixed 61 blocks of Pile with 128 of own chains (T19) |
+| 2026-12-25 | Wording changed from "random words hurt" to "random words don't help" | List b, now complete, shows no clear harm on four of five models |
 
 ## Rules
 

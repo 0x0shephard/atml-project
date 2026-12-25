@@ -46,7 +46,7 @@ comfortable with code.
 4. **T10:** four samples per problem on three models. Ready.
 5. **T09, T14, T12:** Qwen3 low rank and AWQ, two more penalty controls, then the judge.
 
-**Lead:** more calibration draws for AWQ W3 (T19, running), the choice of our fix (T15),
+**Lead:** AWQ W3 with Lotfi's amount of calibration text (T21; T19 is done), the choice of our fix (T15),
 statistics (T16), and the paper: outline, figures and writing (T17).
 
 A and B never write the same folders, and neither waits for the other.
@@ -57,7 +57,7 @@ Kaggle gives each account 30 GPU-hours a week, resetting Saturday 05:00 PKT. Unu
 
 | Week from | Member A | Member B | Lead |
 |---|---|---|---|
-| Now to Fri 25 Dec | T03 code | T11 labels; launch T07 + T08 (~8 h) | T14a, T09a (done); T19 and the rest of T14a (running) |
+| Now to Fri 25 Dec | T03 code | T11 labels; launch T07 + T08 (~8 h) | T14a, T09a (done); T19 and the rest of T14a (done); T18 (running) |
 | Sat 26 Dec | T03 test, T04 first three | T10 (~18 h); T18 moved to the lead | T15, T17 outline |
 | Sat 2 Jan | T04 rest | T09 (~5 h), T14 (~5 h), gaps | T16, figure 1 |
 | Sat 9 Jan | T05 | T12 judge, appendix tables | Draft |

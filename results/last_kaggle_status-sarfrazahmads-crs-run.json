@@ -1,78 +1,122 @@
 {
  "jobs": [
   {
-   "group": "r1-kv-finish",
+   "group": "r1-awq-draws",
    "kind": "gen",
    "model": "r1-1.5b",
-   "setting": "kv-int4",
+   "setting": "awq-w3-own61-d0",
    "fix": "none",
    "samples": 1,
    "returncode": 0
   },
   {
-   "group": "r1-lowrank-main",
+   "group": "r1-awq-draws",
    "kind": "gen",
    "model": "r1-1.5b",
-   "setting": "asvd-r95",
+   "setting": "awq-w3-pile-d1",
    "fix": "none",
    "samples": 1,
    "returncode": 0
   },
   {
-   "group": "extend-left",
-   "kind": "extend",
-   "model": "r1-1.5b",
-   "setting": "rtn-w4-g128",
-   "fix": "none",
-   "samples": 1,
-   "max_tokens": 32768,
-   "results": "results-32k-ext",
-   "chunk_size": 20,
-   "problems": "problems_math500.jsonl",
-   "returncode": 0
-  },
-  {
-   "group": "extend-left",
-   "kind": "extend",
-   "model": "r1-1.5b",
-   "setting": "wanda-50",
-   "fix": "none",
-   "samples": 1,
-   "max_tokens": 32768,
-   "results": "results-32k-ext",
-   "chunk_size": 20,
-   "problems": "problems_math500.jsonl",
-   "returncode": 0
-  },
-  {
-   "group": "forced-w4",
-   "kind": "budget",
-   "model": "r1-1.5b",
-   "setting": "rtn-w4-g128",
-   "fix": "none",
-   "samples": 1,
-   "returncode": 0
-  },
-  {
-   "group": "r1-basehf",
+   "group": "r1-awq-draws",
    "kind": "gen",
    "model": "r1-1.5b",
-   "setting": "base-hf",
+   "setting": "awq-w3-own61-d1",
    "fix": "none",
    "samples": 1,
-   "stopped_at_budget": true,
-   "returncode": -9
+   "returncode": 0
+  },
+  {
+   "group": "r1-awq-draws",
+   "kind": "gen",
+   "model": "r1-1.5b",
+   "setting": "awq-w3-pile-d2",
+   "fix": "none",
+   "samples": 1,
+   "returncode": 0
+  },
+  {
+   "group": "r1-awq-draws",
+   "kind": "gen",
+   "model": "r1-1.5b",
+   "setting": "awq-w3-pile-128",
+   "fix": "none",
+   "samples": 1,
+   "returncode": 0
+  },
+  {
+   "group": "r1-awq-draws",
+   "kind": "gen",
+   "model": "r1-1.5b",
+   "setting": "awq-w3-own61-d2",
+   "fix": "none",
+   "samples": 1,
+   "returncode": 0
   }
  ],
- "hours": 3.86936358736621,
- "left": [
+ "forced": [
   {
-   "group": "r1-basehf",
+   "group": "r1-awq-draws",
    "kind": "gen",
    "model": "r1-1.5b",
-   "setting": "base-hf",
+   "setting": "awq-w3-own61-d0",
    "fix": "none",
-   "samples": 1
+   "samples": 1,
+   "returncode": 0,
+   "root": "/kaggle/working/results"
+  },
+  {
+   "group": "r1-awq-draws",
+   "kind": "gen",
+   "model": "r1-1.5b",
+   "setting": "awq-w3-pile-d1",
+   "fix": "none",
+   "samples": 1,
+   "returncode": 0,
+   "root": "/kaggle/working/results"
+  },
+  {
+   "group": "r1-awq-draws",
+   "kind": "gen",
+   "model": "r1-1.5b",
+   "setting": "awq-w3-own61-d1",
+   "fix": "none",
+   "samples": 1,
+   "returncode": 0,
+   "root": "/kaggle/working/results"
+  },
+  {
+   "group": "r1-awq-draws",
+   "kind": "gen",
+   "model": "r1-1.5b",
+   "setting": "awq-w3-pile-d2",
+   "fix": "none",
+   "samples": 1,
+   "returncode": 0,
+   "root": "/kaggle/working/results"
+  },
+  {
+   "group": "r1-awq-draws",
+   "kind": "gen",
+   "model": "r1-1.5b",
+   "setting": "awq-w3-pile-128",
+   "fix": "none",
+   "samples": 1,
+   "returncode": 0,
+   "root": "/kaggle/working/results"
+  },
+  {
+   "group": "r1-awq-draws",
+   "kind": "gen",
+   "model": "r1-1.5b",
+   "setting": "awq-w3-own61-d2",
+   "fix": "none",
+   "samples": 1,
+   "returncode": 0,
+   "root": "/kaggle/working/results"
   }
- ]
+ ],
+ "hours": 10.347973382075628,
+ "left": []
 }
