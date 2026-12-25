@@ -34,6 +34,15 @@ the gap goes away. On R1-1.5B (24 Dec):
 
 **Your question:** does this table look the same at 7–8B?
 
+**Update, 25 December.** Your first free runs answer part of it: AWQ W3 costs R1-7B only 4.4 points (79.7% → 75.3%),
+close to what Lotfi et al. report for the same model. Next, in this order:
+1. Push `results/r1-7b/{base,rtn-w4-g128,awq-w3-g128}` with the session logs' `compress_stats` lines, so they can be scored
+   and compared problem by problem.
+2. Forced answers at 4,096 tokens for `base` and `awq-w3-g128` (`forced-baseline`, `forced-awq-w3`).
+3. `rtn-w3-g128` free, then forced. It hurt 1.5B by 24 points and is the real test of damage at 7B.
+4. Stop there and tell the lead. The gap may be too small to split; the lead then picks a bigger model that AWQ W3 really
+   damages (proposed: R1-Distill-Llama-8B, which loses 14.5 points on average in Lotfi's Table 1).
+
 ## Your work, in order
 
 | Step | Task | GPU-h | Done when |
@@ -61,7 +70,7 @@ The hours for 7B are guesses: nothing this size has run yet. The speed test in T
   what the run tests, how long it takes, and what each outcome would mean. Then wait for their go.
 - **Keep the ledger.** After every pulled session, follow the ledger rules: snapshot, task
   status, a Run log line (also for failed sessions), and Decisions for any setting change.
-- **Run the tests.** Run `.venv/bin/python -m pytest -q` before every commit; 53 tests pass
+- **Run the tests.** Run `.venv/bin/python -m pytest -q` before every commit; 57 tests pass
   today. Add tests for new logic.
 - **Stop and ask the lead** if a change would alter results for the existing 1.5B/1.7B runs:
   sampling, scoring, prompts or the compression code paths those runs use.

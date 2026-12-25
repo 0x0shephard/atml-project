@@ -17,7 +17,7 @@ from pathlib import Path
 
 from datasets import load_dataset
 
-STREAM, MAX_CHARS, POOL, SEED = 20000, 3000, 600, 42
+STREAM, MAX_CHARS, POOL, SEED = 20000, 3000, 1500, 42  # POOL was 600 until T21; the first 600 are the same
 OUT = Path(__file__).resolve().parents[1] / "data" / "calib" / "pile_val_pool.jsonl"
 
 ds = load_dataset("monology/pile-uncopyrighted", data_files="val.jsonl.zst", split="train", streaming=True)

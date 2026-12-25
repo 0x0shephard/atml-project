@@ -26,6 +26,10 @@ settings:
   - {name: awq-w3-pile-d1,   family: wquant-awq-draws, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: pile, calib_blocks: 61, calib_draw: 1}}
   - {name: awq-w3-pile-d2,   family: wquant-awq-draws, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: pile, calib_blocks: 61, calib_draw: 2}}
   - {name: awq-w3-pile-128,  family: wquant-awq-draws, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: pile, calib_blocks: 128}}
+  # T21: more draws at 128 blocks of Pile, the amount Lotfi et al. report. One such draw takes ~270 documents and
+  # a draw starts calib_draw x 128 documents in, so 3 and 6 are the next starts that don't overlap draw 0.
+  - {name: awq-w3-pile-128-d1, family: wquant-awq-draws, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: pile, calib_blocks: 128, calib_draw: 3}}
+  - {name: awq-w3-pile-128-d2, family: wquant-awq-draws, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: pile, calib_blocks: 128, calib_draw: 6}}
   - {name: awq-w3-own61-d0,  family: wquant-awq-draws, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: baseline_chains, calib_blocks: 61}}
   - {name: awq-w3-own61-d1,  family: wquant-awq-draws, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: baseline_chains, calib_blocks: 61, calib_draw: 1}}
   - {name: awq-w3-own61-d2,  family: wquant-awq-draws, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: baseline_chains, calib_blocks: 61, calib_draw: 2}}

@@ -28,7 +28,7 @@ first: random words don't help, but how much they hurt depends on the list (T14a
 |---|---|---|---|
 | W0 Code and pipeline | Lead | ~95% | Tensor-parallel for 7–8B models (part of W2) |
 | W1 Core results, 1.5B/1.7B | Lead / B | ~80% | Qwen3 leftovers, finishing base-hf |
-| W2 Scale-up to 7–8B | **A** | 0% | T03 two-GPU support, then base, awq-w3 and rtn-w3 at 7B (decides the scope) |
+| W2 Scale-up to 7–8B | **A** | ~25% | 7B free runs reported (base, rtn-w4, awq-w3), not yet in the repo. Next: push them, forced answers for base and awq-w3, then rtn-w3 |
 | W3 Like-for-like with Lotfi (AWQ) | Lead | ~90% | T01, T02 and T19 done. Open: 32k and more draws with 128 blocks of Pile, Lotfi's amount (T21) |
 | W4 Fixes: word penalty (theirs), stopping rule (ours) | Lead / B | ~55% | T13, T14a and T09a done. Next: choose our fix (T15) |
 | W5 Variance and fresh problems | **B** | 0% | T18 (300 fresh problems) is running, launched by the Lead. B: T10 (4 samples) next, job file ready |
@@ -126,6 +126,12 @@ Each finding cites the run folders it comes from.
      (39 of about 142 errors), the same as full size. Their 52% is AWQ 3-bit alone: their most
      damaged model, at 47.0% right with 23.4K-token answers. See "How Lotfi et al. count the
      52%" below.
+   - **At 7B the collapse is nearly gone (reported by Member A on 25 Dec, not yet checked against the files).** R1-7B, 360
+     problems, free runs: full size 287 right (79.7%), RTN W4 284 (78.9%), AWQ W3 on Pile 271 (75.3%).
+     - AWQ W3 costs 4.4 points at 7B (about −1.6 to 10.5, unpaired) against 51.9 at 1.5B.
+     - **Lotfi et al. see the same.** Their Table 1 has AWQ W3 taking R1-7B from 93.2 to 91.2 on MATH-500, 91.1 to 90.4 on
+       GSM8K and 45.6 to 30.0 on AIME: about 3.9 points in our mix of problems. At 1.5B MATH-500 falls 85.6 to 47.0.
+     - A gap of 16 problems is too small to split into "can't stop" and real damage with any precision.
 4. **Longer limits help but don't cure it.**
    - At 32k, R1 3-bit reaches 55%, yet 22.5% are still cut off and many loop verbatim.
    - At 32k, 4-bit reaches 80%, close to base's 82.5%. (`results-32k-ext/`)
@@ -376,9 +382,9 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 |---|---|---|---|---|---|---|
 | T01 | R1 AWQ main runs + forced answers (`r1-awq.yaml r1-awq-main`): W3 and W4 on Pile (as Lotfi), W3 on in-domain chains | Lead | P0 | 6 | done 2026-12-22 (360/360 each, forced answers at all 5 budgets) | `results/r1-1.5b/awq-*` |
 | T02 | R1 AWQ 32k extend on MATH-500 (`r1-awq-extend`), all three AWQ versions | Lead | P0 | 6 | done 2026-12-23 (200/200 each) | `results-32k-ext/r1-1.5b/awq-*` |
-| T03 | 2-GPU (tensor-parallel) support for 7–8B models | A | P0 | 1 (test) | todo | code |
-| T04 | R1-Distill-Qwen-7B + forced answers. First base, awq-w3, rtn-w3, then a checkpoint with the lead; then asvd-r95, wanda-50, awq-w4 | A | P0 | ~20–30 (guess; T03 measures) | blocked on T03 | `results/r1-7b/*` |
-| T05 | Second 8B model (Qwen3-8B if fast enough): base, awq-w3, rtn-w4 | A | P1 | set by its speed test | blocked on T03 | `results/qwen3-8b/*` |
+| T03 | 2-GPU (tensor-parallel) support for 7–8B models | A | P0 | 1 (test) | works on branch `saif` (reported runs used it); to be merged after review | code |
+| T04 | R1-Distill-Qwen-7B + forced answers. First base, awq-w3, rtn-w3, then a checkpoint with the lead; then asvd-r95, wanda-50, awq-w4 | A | P0 | ~20–30 (guess; T03 measures) | running: base, rtn-w4 and awq-w3 free runs reported 2026-12-25; results not pushed, no forced answers yet | `results/r1-7b/*` |
+| T05 | Second 8B model (Qwen3-8B if fast enough): base, awq-w3, rtn-w4 | A | P1 | set by its speed test | todo. Proposed 2026-12-25: use R1-Distill-**Llama-8B** instead, see Decisions | `results/qwen3-8b/*` |
 | T06 | 7B 32k extend for base and the worst setting | A | P1 | ~6 | blocked on T04 | `results-32k-ext/r1-7b/*` |
 | T07 | Finish R1 base-hf (171 problems) | B | P1 | 3 | todo | `results/r1-1.5b/base-hf` |
 | T08 | Qwen3 leftovers: wanda-30 (87 left); forced answers for wanda-50, wanda-30 and W4's last 22 | B | P1 | 4 | todo | `results/qwen3-1.7b/*` |
@@ -395,7 +401,7 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T17 | Paper outline, figure 1 (outcome mix by method), related-work list | Lead | P0 | 0 | related work done 2026-12-24 (`docs/RELATED_WORK.md`); outline and figure todo | `paper/` |
 | T18 | The main comparison on 300 fresh MATH-500 problems: base, awq-w3, rtn-w3, asvd-r95, wanda-50 + forced answers (`heldout.yaml`) | Lead (from B, 25 Dec) | P0 | ~5.5 | running since 2026-12-25 20:56 PKT, sarfrazahmads/crs-run-c. **B: don't launch it** | `results-heldout/r1-1.5b/*` |
 | T19 | AWQ W3 again with other calibration text (`r1-awq-draws.yaml`): two more draws of Pile and three of R1's own chains, 61 blocks each, plus 128 blocks of Pile. Read with `scripts/calib_draws.py` | Lead | P0 | ~9 (cap 10) | done 2026-12-25 (six runs, 360/360, forced answers at all 5 budgets). Both claims hold | `results/r1-1.5b/awq-w3-pile-*`, `results/r1-1.5b/awq-w3-own61-*` |
-| T21 | AWQ W3 with 128 blocks of Pile, the amount Lotfi report: 32k extension on MATH-500 for `awq-w3-pile-128`, and two more draws | Lead | P1 | ~5 (guess) | proposed 2026-12-25 (needs a job file) | `results-32k-ext/r1-1.5b/awq-w3-pile-128`, `results/r1-1.5b/awq-w3-pile-128-d*` |
+| T21 | AWQ W3 with 128 blocks of Pile, the amount Lotfi report: two more draws, then all three to 32k on MATH-500 (`r1-awq-128.yaml`). Read with `scripts/calib_draws.py`, questions 5–7 | Lead | P1 | ~8 (cap 10) | ready to launch after the 26 Dec reset; needs the lead's go-ahead | `results-32k-ext/r1-1.5b/awq-w3-pile-128*`, `results/r1-1.5b/awq-w3-pile-128-d*` |
 | T20 | GPTQ W3 on R1-1.5B, the method shared by Lotfi, Felicio and Shin | Lead | P1 | ~3 | proposed 2026-12-24 (needs GPTQ code) | `results/r1-1.5b/gptq-w3-g128` |
 
 ## Run log
@@ -428,6 +434,7 @@ One line per Kaggle session or local check. Newest at the bottom.
 | 2026-12-25 | Lead / sarfrazahmads (crs-run) | r1-awq-draws.yaml | 10.3 | all 6 done. AWQ W3 on Pile: 20.0% and 21.1% in two new draws, 28.6% with 128 blocks; on own chains 39.4–43.1%. Forced@4k 50.8–56.7% | 3e1eb9b (launch) |
 | 2026-12-25 | Lead / sarfrazahmads (crs-run-b) | r1-penalty3.yaml r1-placebo-b | 4.0 | all 5 list-b runs done, with forced answers. asvd-r95 50.8%, wanda-50 53.3%, base 66.7%: no clear harm | 3e1eb9b (launch) |
 | 2026-12-25 | Lead / sarfrazahmads (crs-run-c) | heldout.yaml | – | running, started 20:56. Cap 8 h | d85cbd2 (launch) |
+| 2026-12-25 | Member A (reported in a message) | scale-7b.yaml baseline, rtn-w4, awq-w3 | not known | 287, 284 and 271 of 360 right, free runs. Files, logs and hours still to be pushed | branch saif |
 
 **Kaggle quota** (30 GPU-h per account per week; resets Saturday 05:00 PKT). On 2026-12-22, before
 the T01 launch, jonraza15 and sarfrazahmads each had the full 30 h, expiring Sat 26 Dec. T01 used about 6.4 h of jonraza15's.
@@ -472,6 +479,9 @@ On 25 Dec sarfrazahmads still had all 30 h, expiring 26 Dec 05:00, so T19 (10.3 
 | 2026-12-25 | The AWQ W3 claim no longer rests on one calibration draw | T19, by the rule fixed on 24 Dec: can't-stop share 65%, 64% and 59% |
 | 2026-12-25 | Quote the kind-of-text effect at equal amounts: 22.5 points at 61 blocks, 13.1 at 128, not the first 25.6 | The first comparison mixed 61 blocks of Pile with 128 of own chains (T19) |
 | 2026-12-25 | Wording changed from "random words hurt" to "random words don't help" | List b, now complete, shows no clear harm on four of five models |
+| 2026-12-25 | Proposed, for the lead to confirm: T05 uses R1-Distill-Llama-8B instead of Qwen3-8B | We need a bigger model that AWQ W3 really damages. In Lotfi's Table 1 it costs Llama-8B 14.5 points on average (MATH-500 89.0 to 80.4) but R1-7B only 6.2 |
+| 2026-12-25 | T21 takes about 8 GPU-h, not the 5 first guessed | The earlier 32k extensions took 1.5 and 2.6 h each on one GPU |
+| 2026-12-25 | The Pile pool grows from 600 to 1,500 documents; T21's rules are fixed before its runs (`calib_draws.py`, 5–7) | One 128-block draw takes about 265 documents, so three separate draws didn't fit. The first 600 documents are unchanged, and a test checks that earlier settings still read the same text |
 
 ## Rules
 

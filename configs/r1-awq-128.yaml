@@ -1,0 +1,22 @@
+# T21 (Lead): AWQ W3 on R1-1.5B with 128 blocks of general text, the amount Lotfi et al. report. Our main run used
+# 61 (AutoAWQ's recipe) and gets 16.5% on MATH-500 at 32k against their 47.0%; T19 showed the amount matters.
+#   HOURS=8.5 POST_HOURS=1.5 kaggle/push.sh <user> r1-awq-128.yaml
+# Needs two GPUs and this order: each extension continues the cut-off chains of a finished 8k run. The two new
+# draws start first, one per GPU, and by the time an extension of theirs starts, both have finished.
+# If a session ends early, push the same file again after pulling: finished problems are skipped.
+# Expect ~2.5 h for the draws (T19 took 2.5 h for the first one), ~4-5 h for the three extensions (T02 took 2.6 h
+# for a worse model) and ~1 h of forced answers. Analysis, fixed before the runs: scripts/calib_draws.py, 5 to 7.
+groups:
+  - name: r1-awq-128-draws
+    models: [r1-1.5b]
+    settings: [awq-w3-pile-128-d1, awq-w3-pile-128-d2]
+    fix: none
+
+  - name: r1-awq-128-extend
+    kind: extend
+    models: [r1-1.5b]
+    settings: [awq-w3-pile-128, awq-w3-pile-128-d1, awq-w3-pile-128-d2]
+    max_tokens: 32768
+    problems: problems_math500.jsonl
+    results: results-32k-ext
+    chunk_size: 20

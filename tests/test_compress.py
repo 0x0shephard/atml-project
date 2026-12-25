@@ -229,3 +229,45 @@ def test_calib_draws_verdicts():
     free, forced = text_gap(runs, ids, ["p"], ["o"], iters=300)
     assert round(free[0], 2) == 0.25 and round(forced[0], 2) == 0.03 and verdict_text(free, forced) == "HOLDS"
     assert verdict_text(free, (0.2, 0.1, 0.3)) == "DOES NOT HOLD"
+
+
+def test_t21_draws_share_no_text(tok):
+    """T21: the three draws at 128 blocks come from different documents of the committed pool, and the settings
+    calibrated on the pool before it grew still read the same text (hashes logged by the T19 session)."""
+    import hashlib
+
+    from crs import config
+    from crs.compress.apply import pile_batches
+
+    st = config.settings()
+    blocks = {}
+    for name in ("awq-w3-pile-128", "awq-w3-pile-128-d1", "awq-w3-pile-128-d2", "awq-w3-pile-d1", "awq-w3-pile-d2"):
+        w = st[name].weight
+        blocks[name] = pile_batches(tok, 128, 512, draw=w.get("calib_draw", 0), blocks=w["calib_blocks"])
+        assert len(blocks[name]) == w["calib_blocks"]
+
+    def grams(name):  # noqa: ANN001, ANN202
+        ids = torch.cat([b[0] for b in blocks[name]]).tolist()
+        return {tuple(ids[i:i + 50]) for i in range(len(ids) - 50)}
+
+    big = [grams(n) for n in ("awq-w3-pile-128", "awq-w3-pile-128-d1", "awq-w3-pile-128-d2")]
+    # a licence header appears in two different documents (0.1% of a draw); real overlap would be far more
+    assert all(len(a & b) < 0.01 * len(a) for a, b in ((big[0], big[1]), (big[0], big[2]), (big[1], big[2])))
+    sha = {n: hashlib.sha256(b"".join(b.numpy().tobytes() for b in bs)).hexdigest()[:12] for n, bs in blocks.items()}
+    assert (sha["awq-w3-pile-128"], sha["awq-w3-pile-d1"], sha["awq-w3-pile-d2"]) == ("57c84ffa6614", "51555ec5b8ba", "f5967e25b19d")
+
+
+def test_against_lotfi():
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from calib_draws import against_lotfi
+
+    # 47% right and 52% of the errors had-it, as theirs
+    same = {s: {str(i): (int(i < 94), int(94 <= i < 149)) for i in range(200)} for s in "ab"}
+    out = against_lotfi(same, iters=300)
+    assert abs(out["right"][0]) < 0.01 and out["right"][1] < 0 < out["right"][2] and out["had-it"][1] < 0 < out["had-it"][2]
+    worse = {"a": {str(i): (int(i < 33), int(33 <= i < 141)) for i in range(200)}}  # our 61-block model at 32k
+    out = against_lotfi(worse, iters=300)
+    assert out["right"][2] < 0 < out["had-it"][1]
