@@ -21,6 +21,8 @@ higher ones. That disagreement, and our explanation of it, is the paper's best r
 | **Shin**, *Does Three-Bit Quantization Make Reasoning Models Think Longer? It Depends on the Calibration Data*, [2612.01177](https://arxiv.org/abs/2612.01177), Dec 2026 | For 3-bit **GPTQ**, general text instead of the model's own reasoning roughly doubles answer length. 5 calibration draws, tests fixed in advance | AWQ; a forced-answer test |
 | **Nguyen et al.**, *To Reason but Not to Stop*, [2610.19934](https://arxiv.org/abs/2610.19934), Oct 2026 † | Pruned models (mostly SparseGPT) increasingly reach the answer and then loop; a steering fix. Forcing an answer helps by only about 2 points at 60% sparsity | Quantization; low rank |
 | **Choi et al.**, *RTAQ*, [2611.37751](https://arxiv.org/abs/2611.37751), Nov 2026 † | Near 2-bit mixture-of-experts models: many errors never close the thinking; forcing recovers 41% (GPTQ) and 55% (MC-MoE) of those | Ordinary small models; AWQ; pruning |
+| **RECAP**, [2610.15259](https://arxiv.org/abs/2610.15259), Oct 2026 | Calibrates FlatQuant (4-bit) on long stretches of the model's own reasoning, every position weighted equally: R1-1.5B 66 to 79% on MATH-500 | Text chosen near the end of thinking; AWQ; how often models fail to stop |
+| **FisherQuant**, [2612.33476](https://arxiv.org/abs/2612.33476), Dec 2026 † | Protects weights that matter for whole answers. On clean text cut just before `</think>`, a 3-bit model still predicts it (probability 1.0), yet closes its thinking only 43% of the time when running freely | Calibration text near the end of thinking |
 | **Fan et al.**, *Quantized Models That Think Too Long*, [2612.12635](https://arxiv.org/abs/2612.12635), Dec 2026 | A thinking budget brings a 4-bit Qwen3.6-27B back to full-size accuracy | Comparing compression methods |
 | **Liu et al.**, *Quantization Hurts Reasoning?*, [2504.04823](https://arxiv.org/abs/2504.04823), COLM 2025 | Calibration text matters for GPTQ but **not for AWQ**, on R1-1.5B (bit width of that test not confirmed †) | Stopping |
 
@@ -63,8 +65,26 @@ comparison: models, limits and problem samples differ.
 | **For AWQ, calibration text changes stopping but hardly changes what the model knows** | **Appears new,** and goes against Liu et al. on AWQ. Holds in three draws of each text (T19): own chains beat general text by 22.5 points running freely, 3.3 when forced. The amount of general text matters too: twice as much gives +12.5 free and +4.7 forced |
 | **A random-word control matched for how often the words appear** | **Appears new.** Lotfi's random words are ones like "preseason" and "goalie" that a maths chain almost never uses, so penalising them could hardly change anything. Ours give no gain on any model and lower accuracy on some (T14a), so the hesitation words are what helps |
 | **Penalty and forced answer compared on the same compressed models** | **Partly new.** Alimaskina compares the penalty with loop rescue at 2 bits |
+| **Calibrating on the moments where the model stops thinking** (T22, not run yet) | **Appears new** (searched 26 Dec, below). No result yet, so nothing to claim |
 
 "Appears new" means these searches found nothing. It isn't proof.
+
+## Our method idea: calibrate on the stopping moments (searched 26 Dec)
+
+**The idea (T22).** AWQ decides what to protect by looking at sample text. Our own-reasoning text never contained the
+end-of-thinking marker, yet it still made the model stop far more often than general text did. So calibrate on the last
+stretch of thinking, the marker and the start of the answer.
+
+Seven more searches and seven papers (RTAQ, Nguyen, FisherQuant, RECAP, Shin, Lucas, RATIO; QuantLRM and RSQ also checked).
+Several were read partly through summaries. **None picks or up-weights calibration text near the end of thinking.** The nearest:
+- **RTAQ** (Choi et al.) uses the closing positions to choose which experts of a mixture-of-experts model to keep at
+  higher precision. It doesn't choose text, and has no ordinary (dense) model and no AWQ. Cite it as the closest relative.
+- **Lucas et al., RECAP and Shin** calibrate on whole reasoning chains, all positions alike.
+- **RSQ** (2503.01820) and Shin's W3-cl weight tokens by importance (attention, or KL), not by where the thinking ends.
+
+**A warning from the same papers.** Nguyen, Shin and FisherQuant all find that damaged models still recognise the stopping
+point on clean text; they fail to get there on their own. So text around the marker may not be what matters. T22 therefore
+uses the whole last stretch, and compares it with the middle of the same chains. A null result is quite possible.
 
 ## Suggested pitch
 

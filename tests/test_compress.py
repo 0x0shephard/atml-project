@@ -271,3 +271,57 @@ def test_against_lotfi():
     worse = {"a": {str(i): (int(i < 33), int(33 <= i < 141)) for i in range(200)}}  # our 61-block model at 32k
     out = against_lotfi(worse, iters=300)
     assert out["right"][2] < 0 < out["had-it"][1]
+
+
+def test_stop_calibration_windows(tmp_path):
+    """T22: `chain_ends` windows hold the end-of-thinking marker, `chain_middles` ones come from the same chains
+    without touching them, and other draws use other chains."""
+    import json
+
+    import pytest
+
+    from crs.compress.apply import STOP_AFTER, stop_batches
+
+    end_id, n = 7, 200
+    chains = []
+    for c in range(6):
+        think = [1000 * (c + 1) + i for i in range(500 + 10 * c)]
+        answer = [500_000 + 1000 * c + i for i in range(40 if c == 0 else 300)]  # chain 0: a short answer
+        chains.append({"problem_id": f"p{c}", "end": len(think), "ids": [*think, end_id, *answer]})
+    pool = tmp_path / "pool.jsonl"
+    pool.write_text("".join(json.dumps(c) + "\n" for c in chains))
+    ends, mids, ends1 = (stop_batches("m", n, w, d, 3, pool) for w, d in
+                         (("chain_ends", 0), ("chain_middles", 0), ("chain_ends", 1)))
+    assert all(b.shape == (1, n) for b in [*ends, *mids, *ends1])
+    for c, (e, m) in enumerate(zip(ends, mids)):
+        e, m = e[0].tolist(), m[0].tolist()
+        assert e.count(end_id) == 1 and end_id not in m and not set(e) & set(m)
+        assert n - 1 - e.index(end_id) == (40 if c == 0 else STOP_AFTER)
+        assert set(m) <= set(chains[c]["ids"][:chains[c]["end"]])
+    assert [b.tolist() for b in mids] == [b.tolist() for b in stop_batches("m", n, "chain_middles", 0, 3, pool)]
+    assert not {x for b in ends for x in b[0].tolist()} & {x for b in ends1 for x in b[0].tolist()} - {end_id}
+    with pytest.raises(ValueError, match="too small"):
+        stop_batches("m", n, "chain_ends", 2, 3, pool)
+    with pytest.raises(ValueError, match="too short"):
+        stop_batches("m", 400, "chain_ends", 0, 3, pool)
+    with pytest.raises(FileNotFoundError):
+        stop_batches("m", n, "chain_ends", 0, 3, tmp_path / "absent.jsonl")
+
+
+def test_stop_calib_settings_and_verdicts():
+    import sys
+    from pathlib import Path
+
+    from crs import config
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from stop_calib import MID, STOP, verdict
+
+    st = config.settings()
+    for m, s in zip(MID, STOP):  # the pair differs in the place in the chain and nothing else
+        a, b = dict(st[m].weight), dict(st[s].weight)
+        assert (a.pop("calib"), b.pop("calib")) == ("chain_middles", "chain_ends") and a == b
+    assert verdict((.10, .02, .18), (.01, -.03, .05)) == ("HELPS", True)
+    assert verdict((.10, .02, .18), (.08, .02, .12)) == ("HELPS", False)
+    assert verdict((.04, -.02, .10), (.0, -.03, .03)) == ("NO CLEAR DIFFERENCE", False)
+    assert verdict((-.10, -.2, -.01), (.0, -.03, .03)) == ("HURTS", False)

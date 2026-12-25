@@ -46,7 +46,7 @@ comfortable with code.
 4. **T10:** four samples per problem on three models. Ready.
 5. **T09, T14, T12:** Qwen3 low rank and AWQ, two more penalty controls, then the judge.
 
-**Lead:** AWQ W3 with Lotfi's amount of calibration text (T21, ready; T19 is done), the choice of our fix (T15),
+**Lead:** AWQ W3 with Lotfi's amount of calibration text (T21, ready; T19 is done), our own method (T22: calibrate on the stopping moments), the choice of our fix (T15),
 statistics (T16), and the paper: outline, figures and writing (T17).
 
 A and B never write the same folders, and neither waits for the other.

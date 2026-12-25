@@ -113,6 +113,8 @@ Each finding cites the run folders it comes from.
      - **The amount matters too, for Pile only.** 128 against 61 blocks: +12.5 free (7.5 to 17.5) and +4.7 forced (0.3 to
        9.2; on MATH-500 +12.0, 5.5 to 18.0), so more general text also saves some knowledge. For own chains: −0.6 free
        (−5.6 to 4.2). So our first gap of 25.6 points mixed kind and amount.
+     - **Two weak spots of the own-chains text** (found 26 Dec): it never contains the end-of-thinking marker, because the saved
+       thinking and answer are joined without it, and its chains come from the evaluation problems. T22 fixes both.
      - Limits: three draws per text at 61 blocks, but one at 128; no 32k run at 128 blocks yet (T21).
    - **Caveats:** one sample per problem; loop-stopped chains are
      assumed never to recover (1 false stop in 3,988 when tested on earlier models); the had-it rule is ~80% precise, not checked on AWQ chains. The AWQ
@@ -402,6 +404,7 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T18 | The main comparison on 300 fresh MATH-500 problems: base, awq-w3, rtn-w3, asvd-r95, wanda-50 + forced answers (`heldout.yaml`) | Lead (from B, 25 Dec) | P0 | ~5.5 | running since 2026-12-25 20:56 PKT, sarfrazahmads/crs-run-c. **B: don't launch it** | `results-heldout/r1-1.5b/*` |
 | T19 | AWQ W3 again with other calibration text (`r1-awq-draws.yaml`): two more draws of Pile and three of R1's own chains, 61 blocks each, plus 128 blocks of Pile. Read with `scripts/calib_draws.py` | Lead | P0 | ~9 (cap 10) | done 2026-12-25 (six runs, 360/360, forced answers at all 5 budgets). Both claims hold | `results/r1-1.5b/awq-w3-pile-*`, `results/r1-1.5b/awq-w3-own61-*` |
 | T21 | AWQ W3 with 128 blocks of Pile, the amount Lotfi report: two more draws, then all three to 32k on MATH-500 (`r1-awq-128.yaml`). Read with `scripts/calib_draws.py`, questions 5–7 | Lead | P1 | ~8 (cap 10) | ready to launch after the 26 Dec reset; needs the lead's go-ahead | `results-32k-ext/r1-1.5b/awq-w3-pile-128*`, `results/r1-1.5b/awq-w3-pile-128-d*` |
+| T22 | Our method: AWQ W3 calibrated on the moments where the full-size model stops thinking, against the middle of the same chains, two draws each (`r1-awq-stop.yaml`). Read with `scripts/stop_calib.py` | Lead | P0 | ~6.5 (cap 8.5) | code ready; needs T18's base chains (`scripts/make_stop_calib.py`), then the lead's go-ahead | `results/r1-1.5b/awq-w3-stop-*`, `results/r1-1.5b/awq-w3-mid-*` |
 | T20 | GPTQ W3 on R1-1.5B, the method shared by Lotfi, Felicio and Shin | Lead | P1 | ~3 | proposed 2026-12-24 (needs GPTQ code) | `results/r1-1.5b/gptq-w3-g128` |
 
 ## Run log
@@ -482,6 +485,9 @@ On 25 Dec sarfrazahmads still had all 30 h, expiring 26 Dec 05:00, so T19 (10.3 
 | 2026-12-25 | Proposed, for the lead to confirm: T05 uses R1-Distill-Llama-8B instead of Qwen3-8B | We need a bigger model that AWQ W3 really damages. In Lotfi's Table 1 it costs Llama-8B 14.5 points on average (MATH-500 89.0 to 80.4) but R1-7B only 6.2 |
 | 2026-12-25 | T21 takes about 8 GPU-h, not the 5 first guessed | The earlier 32k extensions took 1.5 and 2.6 h each on one GPU |
 | 2026-12-25 | The Pile pool grows from 600 to 1,500 documents; T21's rules are fixed before its runs (`calib_draws.py`, 5–7) | One 128-block draw takes about 265 documents, so three separate draws didn't fit. The first 600 documents are unchanged, and a test checks that earlier settings still read the same text |
+| 2026-12-26 | New T22, our own method: calibrate AWQ on the moments where the model stops thinking | Own chains already beat general text by 22.5 points running freely without ever showing the marker. No earlier work found that chooses calibration text there (docs/RELATED_WORK.md) |
+| 2026-12-26 | T22's comparison and rules are fixed before its runs (`scripts/stop_calib.py`) | Same chains, same amount, other place in the chain. HELPS only if the interval of stop minus mid is above 0; one third draw allowed if it is unclear but above +3 points |
+| 2026-12-26 | T22 calibrates on chains from T18's 300 problems | They are outside the main 360, so no model is scored on problems it was calibrated on. These chains only choose the scaling; nothing is tuned on T18's results |
 
 ## Rules
 

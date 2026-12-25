@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import random
 from pathlib import Path
 
 import torch
@@ -70,15 +71,52 @@ def pile_batches(tokenizer, n_samples: int, seq_len: int, pool: Path = PILE_POOL
     return [cat[i * seq_len:(i + 1) * seq_len][None] for i in range(n)]
 
 
+STOP_AFTER = 128  # tokens kept after the end-of-thinking marker in a `chain_ends` window
+
+
+def stop_window(n_ids: int, end: int, seq_len: int) -> tuple[int, int]:
+    """[start, stop) of the window around the end-of-thinking marker at position ``end``."""
+    stop = min(n_ids, end + 1 + STOP_AFTER)
+    return stop - seq_len, stop
+
+
+def stop_batches(model_key: str, seq_len: int, where: str, draw: int, blocks: int,
+                 pool: Path | None = None) -> list[torch.Tensor]:
+    """T22: one ``seq_len``-token window from each of ``blocks`` finished chains of the full-size model.
+
+    ``chain_ends``: the last stretch of thinking, the end-of-thinking marker and the start of the answer.
+    ``chain_middles``: a random earlier stretch of thinking from the same chains, never touching the first window.
+    Draw k uses the k-th set of ``blocks`` chains. The pool (scripts/make_stop_calib.py) holds chains from problems
+    outside the main evaluation set, already shuffled, and long enough for both windows."""
+    pool = pool or DATA_DIR / "calib" / f"stop_chains_{model_key}.jsonl"
+    if not pool.exists():
+        raise FileNotFoundError(f"{pool} missing: run scripts/make_stop_calib.py")
+    with pool.open() as f:
+        chains = [json.loads(line) for line in f][draw * blocks:(draw + 1) * blocks]
+    if len(chains) < blocks:
+        raise ValueError(f"{pool} is too small for draw {draw} of {blocks} chains")
+    out = []
+    for c in chains:
+        start, stop = stop_window(len(c["ids"]), c["end"], seq_len)
+        if start < seq_len:
+            raise ValueError(f"chain {c['problem_id']} is too short for two windows of {seq_len} tokens")
+        if where == "chain_middles":
+            start = random.Random(c["problem_id"]).randint(0, start - seq_len)
+        out.append(torch.tensor(c["ids"][start:start + seq_len])[None])
+    return out
+
+
 def calibration_batches(tokenizer, model_key: str, results_dir: Path | None, n_samples: int, seq_len: int,  # noqa: ANN001
                         source: str = "baseline_chains", draw: int = 0, blocks: int | None = None) -> list[torch.Tensor]:
     """Calibration token blocks. ``source``: ``baseline_chains`` (the full-size model's own saved
     chains, falling back to wikitext if there are none), ``pile`` (AutoAWQ's recipe, see
-    ``pile_batches``) or ``wikitext``.
+    ``pile_batches``), ``chain_ends`` or ``chain_middles`` (see ``stop_batches``) or ``wikitext``.
 
     ``draw`` picks a different, non-overlapping part of the text and ``blocks`` fixes the number of blocks."""
     if source == "pile":
         return pile_batches(tokenizer, n_samples, seq_len, draw=draw, blocks=blocks)
+    if source in ("chain_ends", "chain_middles"):
+        return stop_batches(model_key, seq_len, source, draw, blocks or n_samples)
     texts: list[str] = []
     if source == "baseline_chains" and results_dir is not None:
         run = Path(results_dir) / model_key / "base" / "none"
@@ -172,7 +210,7 @@ def build_checkpoint(model_cfg: ModelConfig, setting: Setting, out_root: Path, r
         # AWQ uses AutoAWQ's calibration size (128 x 512 tokens) unless the setting says otherwise
         n_samples = spec.get("calib_samples", 128 if spec["method"] == "awq" else c.get("n_samples", 128))
         seq_len = spec.get("calib_seq_len", 512 if spec["method"] == "awq" else c.get("seq_len", 2048))
-        # a setting may name its own calibration text (`calib: pile | baseline_chains | wikitext`)
+        # a setting may name its own calibration text (`calib: pile | baseline_chains | chain_ends | chain_middles | wikitext`)
         source = spec.pop("calib", None) or c.get("source", "baseline_chains")
         draw, blocks = spec.get("calib_draw", 0), spec.get("calib_blocks")
         calib = calibration_batches(tok, model_cfg.key, results_dir, n_samples, seq_len, source, draw, blocks)

@@ -34,6 +34,17 @@ settings:
   - {name: awq-w3-own61-d1,  family: wquant-awq-draws, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: baseline_chains, calib_blocks: 61, calib_draw: 1}}
   - {name: awq-w3-own61-d2,  family: wquant-awq-draws, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: baseline_chains, calib_blocks: 61, calib_draw: 2}}
 
+  # T22: does AWQ keep the ability to stop if it is calibrated on the moments where the model stops? Same finished
+  # chains, same amount; only the place in the chain differs. -stop: last stretch of thinking, </think> and the start
+  # of the answer. -mid: an earlier stretch of thinking. (The -ind and -own61 text above never contains </think>:
+  # the saved thinking and answer are joined without it.) Chains come from problems outside the main 360.
+  - {name: awq-w3-stop-d0, family: wquant-awq-stop, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: chain_ends, calib_blocks: 61, calib_draw: 0}}
+  - {name: awq-w3-mid-d0, family: wquant-awq-stop, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: chain_middles, calib_blocks: 61, calib_draw: 0}}
+  - {name: awq-w3-stop-d1, family: wquant-awq-stop, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: chain_ends, calib_blocks: 61, calib_draw: 1}}
+  - {name: awq-w3-mid-d1, family: wquant-awq-stop, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: chain_middles, calib_blocks: 61, calib_draw: 1}}
+  - {name: awq-w3-stop-d2, family: wquant-awq-stop, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: chain_ends, calib_blocks: 61, calib_draw: 2}}
+  - {name: awq-w3-mid-d2, family: wquant-awq-stop, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: chain_middles, calib_blocks: 61, calib_draw: 2}}
+
   # Unstructured pruning (Wanda: |W| * ||X||, per output row)
   - {name: wanda-10,      family: wanda, severity: 0.1, backend: vllm, weight: {method: wanda, sparsity: 0.1}}
   - {name: wanda-20,      family: wanda, severity: 0.2, backend: vllm, weight: {method: wanda, sparsity: 0.2}}

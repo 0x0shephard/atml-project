@@ -1,0 +1,12 @@
+# T22 (Lead): our own method. AWQ W3 on R1-1.5B calibrated on the moments where the full-size model stops thinking,
+# against the same amount of text from the middle of the same chains.
+#   HOURS=6 POST_HOURS=2.5 KERNEL=crs-run-d kaggle/push.sh <user> r1-awq-stop.yaml
+# Needs data/calib/stop_chains_r1-1.5b.jsonl (scripts/make_stop_calib.py, after T18 is pulled).
+# Four runs of 360 problems. T19's own-reasoning runs took ~2.1 GPU-hours each, so expect ~4.5 h on two GPUs, then
+# ~2 h of forced answers. Ordered in pairs, so that an unfinished session still compares one draw of each.
+# Analysis, fixed before the runs: scripts/stop_calib.py. A third draw (-d2) is defined, for a borderline result only.
+groups:
+  - name: r1-awq-stop
+    models: [r1-1.5b]
+    settings: [awq-w3-stop-d0, awq-w3-mid-d0, awq-w3-stop-d1, awq-w3-mid-d1]
+    fix: none
