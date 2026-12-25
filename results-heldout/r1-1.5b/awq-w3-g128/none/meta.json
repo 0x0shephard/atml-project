@@ -1,0 +1,35 @@
+{
+  "sessions": [
+    {
+      "model": "r1-1.5b",
+      "setting": "awq-w3-g128",
+      "fix": "none",
+      "samples": 1,
+      "max_tokens": 8192,
+      "n_problems": 300,
+      "tokens": 2116267,
+      "seconds": 7769.83674120903,
+      "tokens_per_s": 272.3695581370346,
+      "records_with_nonfinite_logprobs": 0,
+      "hesitation_skipped_words": [
+        "Hmmm",
+        "Huh",
+        "Whoa",
+        "Recheck",
+        "Rechecking",
+        "Reconsider",
+        "Reconsidering",
+        "Verifying",
+        "Mistake",
+        "Confused",
+        "Confusing",
+        "Contradiction",
+        "Unclear",
+        "Doubt"
+      ],
+      "logit_bias_tokens": 0,
+      "stopped_looping": 61,
+      "time": "2026-12-25 18:23:31"
+    }
+  ]
+}

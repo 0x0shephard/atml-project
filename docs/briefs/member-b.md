@@ -31,6 +31,9 @@ the gap goes away. On R1-1.5B (24 Dec):
 | rtn-w3-g128 | 24 points | 12% (−4 to 26) |
 | wanda-50 | 15 points | 9% (−12 to 29) |
 
+On 300 fresh problems (T18, 26 Dec) the shares are: AWQ W3 79% (71 to 87), low rank 83% (65 to 102), RTN W3 4% (−18 to 23),
+pruning 45% (20 to 71). So the main claim holds, and pruning is in between rather than mostly real damage.
+
 - **The methods seem to break models differently.** AWQ and low rank mostly lose the ability to stop; RTN and
   pruning mostly lose real ability. This is the claim to test, not a settled fact. On Qwen3-1.7B, 4-bit RTN
   sits in between at 38% (11 to 58), so the model matters too.
@@ -48,7 +51,7 @@ Three weak spots a reviewer will attack, and your task for each:
 |---|---|---|---|
 | 1 | **T11:** two people label 40 examples | 0 | Today; ~2 h of reading each |
 | 2 | **T07 + T08:** finish leftover runs, one launch | ~8 | Before Friday 25 Dec 20:00 PKT, to use this week's hours |
-| 3 | **T18:** the main comparison on 300 fresh problems | – | **Launched by the lead on 25 Dec. Skip it** |
+| 3 | **T18:** the main comparison on 300 fresh problems | – | **Done by the lead, 26 Dec. Skip it** |
 | 4 | **T10:** four samples per problem, two launches | ~18 | Same week |
 | 5 | **T09:** Qwen3 low rank and AWQ | ~5 | From 2 Jan |
 | 6 | **T14:** two more penalty controls | ~5 | From 2 Jan |
@@ -162,7 +165,7 @@ After pulling:
 
 ## Step 3. T18: the main comparison on fresh problems (P0, about 5.5 h)
 
-**The lead launched this on 25 December. Don't launch it, and don't write to `results-heldout/`.** Go straight to step 4.
+**The lead ran this on 25–26 December; it is done. Don't launch it, and don't write to `results-heldout/`.** Go straight to step 4.
 The rest of this section is kept as the description of the test.
 
 **In plain words:** we chose the 4,096-token limit after looking at our 360 problems, so it might only look good

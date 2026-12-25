@@ -17,6 +17,9 @@ after 4,096 tokens, and see how much of the gap goes away. On R1-1.5B today:
 | 3-bit plain rounding (RTN) | 24 points | 12% (−4 to 26) |
 | 50% pruned (Wanda) | 15 points | 9% (−12 to 29) |
 
+On 300 fresh problems (T18, 26 Dec) the shares are: AWQ W3 79% (71 to 87), low rank 83% (65 to 102), RTN W3 4% (−18 to 23),
+pruning 45% (20 to 71). So the main claim holds, and pruning is in between rather than mostly real damage.
+
 So the methods seem to break models in different ways. That is the paper's most interesting claim, and it
 rests on **one small model, one set of problems and one sample per problem**. Each member removes part of that
 weakness.
@@ -24,7 +27,7 @@ weakness.
 | A reviewer will ask | Answer | Owner |
 |---|---|---|
 | "Is this just a small model?" Lotfi go up to 32B | The same table at 7–8B | **Member A** |
-| "Did you tune the 4k limit on these problems?" | The same table on 300 fresh problems (T18) | **Lead** (from B, 25 Dec) |
+| "Did you tune the 4k limit on these problems?" | The same table on 300 fresh problems (T18, **done**: the claim holds) | **Lead** (from B, 25 Dec) |
 | "One sample per problem: is it noise?" | 4 samples on the key models (T10) | **Member B** |
 | "Is your answer detector right?" | Human check (T11), then an LLM judge (T12) | **Member B** |
 | "Your quantizer differs from Lotfi's" / "Do their words matter?" | AWQ and penalty runs (done or running) | Lead |
@@ -42,7 +45,7 @@ comfortable with code.
 **Member B: can the numbers be trusted?** Careful checking and ready-made launches, almost no code.
 1. **T11:** label 40 examples by hand, about 2 hours. No GPU, so it can start today.
 2. **T07 + T08:** one launch that finishes the leftovers. Ready today.
-3. **T18:** the main comparison on 300 fresh problems. **Launched by the lead on 25 Dec; don't launch it.**
+3. **T18:** the main comparison on 300 fresh problems. **Done by the lead, 26 Dec: the main claim holds.**
 4. **T10:** four samples per problem on three models. Ready.
 5. **T09, T14, T12:** Qwen3 low rank and AWQ, two more penalty controls, then the judge.
 
@@ -57,7 +60,7 @@ Kaggle gives each account 30 GPU-hours a week, resetting Saturday 05:00 PKT. Unu
 
 | Week from | Member A | Member B | Lead |
 |---|---|---|---|
-| Now to Fri 25 Dec | T03 code | T11 labels; launch T07 + T08 (~8 h) | T14a, T09a (done); T19 and the rest of T14a (done); T18 (running) |
+| Now to Fri 25 Dec | T03 code | T11 labels; launch T07 + T08 (~8 h) | T14a, T09a (done); T19 and the rest of T14a (done); T18 (done) |
 | Sat 26 Dec | T03 test, T04 first three | T10 (~18 h); T18 moved to the lead | T15, T17 outline |
 | Sat 2 Jan | T04 rest | T09 (~5 h), T14 (~5 h), gaps | T16, figure 1 |
 | Sat 9 Jan | T05 | T12 judge, appendix tables | Draft |

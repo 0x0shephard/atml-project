@@ -5,8 +5,8 @@ the same commit as the results it describes. Rules are at the bottom.
 
 - **Goal:** a NeurIPS-level paper on why compressed reasoning models fail. The working claim (narrowed
   24 Dec) is that methods break them in different ways: AWQ and low rank mostly take away the ability to
-  **stop**, while plain rounding and pruning mostly do **real damage**. Whether this holds beyond R1-1.5B is
-  open (T04, T18).
+  **stop**, while plain rounding does **real damage** and pruning sits in between. It holds on 300 fresh problems
+  (T18, 26 Dec). Whether it holds beyond R1-1.5B is open (T04).
 - **Paper we answer:** Lotfi, Kirichenko, Li, Liu, *Quantized Reasoning Models Think They Need to
   Think Longer, but They Do Not*, arXiv [2606.00206](https://arxiv.org/abs/2606.00206), NeurIPS
   2026 oral. They report that the share of failures where the model "had the right answer, then
@@ -18,9 +18,9 @@ the same commit as the results it describes. Rules are at the bottom.
   (late January) is possible only if the scale-up in W2 finishes by early January.
 - **Team plan and briefs for each member:** [docs/TEAM_PLAN.md](docs/TEAM_PLAN.md).
 
-_Last updated: 2026-12-25, night (Lead): the AWQ W3 result holds in three calibration draws (T19): 59–65% of the loss is
-"can't stop" each time. Twice as much general text breaks the model less. The second random-word list is milder than the
-first: random words don't help, but how much they hurt depends on the list (T14a). T18 is running on sarfrazahmads._
+_Last updated: 2026-12-26, 02:20 (Lead): the main claim holds on 300 fresh problems (T18): 79% of AWQ W3's loss and 83% of low
+rank's is "can't stop", against 4% for plain rounding. Pruning is less clear than we thought (45%, was 9%). T22, our own
+calibration method, is launched on sarfrazahmads; T21 starts at 05:03 on jonraza15._
 
 ## Status at a glance
 
@@ -31,7 +31,7 @@ first: random words don't help, but how much they hurt depends on the list (T14a
 | W2 Scale-up to 7–8B | **A** | ~25% | 7B free runs reported (base, rtn-w4, awq-w3), not yet in the repo. Next: push them, forced answers for base and awq-w3, then rtn-w3 |
 | W3 Like-for-like with Lotfi (AWQ) | Lead | ~90% | T01, T02 and T19 done. Open: 32k and more draws with 128 blocks of Pile, Lotfi's amount (T21) |
 | W4 Fixes: word penalty (theirs), stopping rule (ours) | Lead / B | ~55% | T13, T14a and T09a done. Next: choose our fix (T15) |
-| W5 Variance and fresh problems | **B** | 0% | T18 (300 fresh problems) is running, launched by the Lead. B: T10 (4 samples) next, job file ready |
+| W5 Variance and fresh problems | **B** | ~45% | T18 (300 fresh problems) done by the Lead: the claim holds. B: T10 (4 samples) next, job file ready |
 | W6 Measurement validity (human labels, judge) | **B** | ~40% | 40-row human check, judge run |
 | W7 Writing and figures | Lead | ~10% | Outline and figure 1 once W3 lands |
 | **Overall** | | **~49%** | |
@@ -63,8 +63,26 @@ Each finding cites the run folders it comes from.
 
      For RTN W3 and wanda-50 the share isn't clearly above zero: forcing helps them about as much as it helps
      full size. **So "compressed models mostly fail because they can't stop" is not true in general.**
-   - Limits: one model for most rows, one sample per problem, a 4k limit chosen on these problems (T18 tests it
-     on fresh ones). asvd-r95 read 82% (55 to 109) on its first 120 problems; all 360 give 63%, and MATH-500 alone
+   - **It holds on 300 fresh problems** (T18, 26 Dec; `results-heldout/r1-1.5b/*/none`): the MATH-500 problems outside our
+     360, never used for tuning, same models and same 4k limit.
+
+     | Setting | Right, free | Forced@4k | Share, fresh 300 | Share, our 200 MATH-500 | Share, all 500 |
+     |---|---|---|---|---|---|
+     | base | 77.7 | 79.0 | | | |
+     | asvd-r95 | 54.7 | 75.0 | **83%** (65 to 102) | 46% (16 to 71) | 70% (55 to 84) |
+     | awq-w3 (Pile) | 16.7 | 66.3 | **79%** (71 to 87) | 62% (53 to 72) | 72% (66 to 78) |
+     | wanda-50 | 60.7 | 69.7 | 45% (20 to 71) | 11% (−19 to 37) | 31% (12 to 49) |
+     | rtn-w3 | 54.7 | 57.0 | 4% (−18 to 23) | 14% (−9 to 33) | 8% (−7 to 22) |
+
+     - **"AWQ W3 and low rank mostly can't stop": HOLDS**, for low rank more clearly than before.
+     - **"Plain rounding is real damage": HOLDS.**
+     - **Pruning changes.** On fresh problems part of its loss is also "can't stop", so don't say pruning is nearly all real
+       damage. It depends on the limit: forced at 8k the share is 8% (−19 to 30).
+     - AWQ W3 and low rank stay above both others on the fresh problems: by 75 and 78 points over RTN W3, 34 (11 to 59) and
+       38 (15 to 62) over wanda-50. These differences were worked out after seeing the results.
+     - Forced at 8k instead of 4k: low rank 70% (51 to 89), AWQ W3 67% (58 to 76), RTN W3 0%.
+     - AWQ W3's had-it share is 63% on fresh problems, against 31% at full size: Lotfi's rise again.
+   - Limits: one model for most rows, one sample per problem. asvd-r95 read 82% (55 to 109) on its first 120 problems; all 360 give 63%, and MATH-500 alone
      46% (16 to 71), so "mostly" is less certain for low rank than for AWQ W3 (62% on MATH-500, 53 to 72).
 3. **Lotfi's rise reproduces under their method (AWQ W3 on Pile), but not under plain rounding
    (RTN), and it is a failure to stop.** (T01, 22 Dec, 8k limit; `results/r1-1.5b/awq-*/none`)
@@ -321,7 +339,7 @@ inflated for short answers like "2"; it is an upper bound on a lenient judge.
 
 ## Results snapshot
 
-Generated by `python scripts/ledger_table.py --vs-base` on 2026-12-25.
+Generated by `python scripts/ledger_table.py --vs-base` on 2026-12-26.
 - **n:** problems scored.
 - **CI:** Wilson 95% interval.
 - **cut:** no answer because the chain hit the limit, including loop stops.
@@ -331,7 +349,7 @@ Generated by `python scripts/ledger_table.py --vs-base` on 2026-12-25.
   (n=…) note means it covers fewer problems than the free run.
 - **vs base:** a paired bootstrap on the problems both runs share.
 
-All runs use one sample per problem and the 8k limit (`results`), or the 32k continuation on
+All runs use one sample per problem and the 8k limit (`results`, and `results-heldout` for the 300 fresh problems), or the 32k continuation on
 MATH-500 (`results-32k-ext`).
 
 | root | model | setting | n | right % (95% CI) | cut % | had-it % of errors | forced@4k % | vs base, pts (95% CI) |
@@ -363,6 +381,11 @@ MATH-500 (`results-32k-ext`).
 | results | r1-1.5b | svd-r95 | 120 | 0.0 (0.0–3.1) | 94.2 | 0.0 | – | -51.7 (-60.8 to -42.5), n=120 |
 | results | r1-1.5b | wanda-30 | 360 | 66.1 (61.1–70.8) | 25.8 | 18.9 | 70.0 | -1.9 (-5.6 to +1.7), n=360 |
 | results | r1-1.5b | wanda-50 | 360 | 53.1 (47.9–58.2) | 30.3 | 23.7 | 56.7 | -15.0 (-19.2 to -11.1), n=360 |
+| results-heldout | r1-1.5b | asvd-r95 | 300 | 54.7 (49.0–60.2) | 41.3 | 48.5 | 75.0 | -23.0 (-28.7 to -17.7), n=300 |
+| results-heldout | r1-1.5b | awq-w3-g128 | 300 | 16.7 (12.9–21.3) | 82.7 | 62.8 | 66.3 | -61.0 (-67.0 to -55.0), n=300 |
+| results-heldout | r1-1.5b | base | 300 | 77.7 (72.6–82.0) | 15.3 | 31.3 | 79.0 | |
+| results-heldout | r1-1.5b | rtn-w3-g128 | 300 | 54.7 (49.0–60.2) | 37.3 | 25.7 | 57.0 | -23.0 (-28.7 to -17.7), n=300 |
+| results-heldout | r1-1.5b | wanda-50 | 300 | 60.7 (55.0–66.0) | 29.0 | 30.5 | 69.7 | -17.0 (-22.3 to -11.7), n=300 |
 | results-32k-ext | r1-1.5b | awq-w3-g128 | 200 | 16.5 (12.0–22.3) | 79.5 | 64.7 | – | -66.0 (-73.0 to -59.0), n=200 |
 | results-32k-ext | r1-1.5b | awq-w3-g128-ind | 200 | 50.5 (43.6–57.4) | 37.0 | 44.4 | – | -32.0 (-38.5 to -25.0), n=200 |
 | results-32k-ext | r1-1.5b | awq-w4-g128 | 200 | 85.5 (80.0–89.7) | 5.0 | 17.2 | – | +3.0 (-2.5 to +8.5), n=200 |
@@ -401,10 +424,10 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T15 | Our fix: early stop. Offline v1 (repeated answer) and v2 (loop stop) are done: neither beats a 4k budget with a forced answer, because loops start too late to matter under a cap. Next: decide whether the fix is simply "budget + forced answer", or try an earlier signal (entropy) | Lead | P0 | 0 → 6 | in progress | `scripts/stop_rule_offline.py`, `scripts/loop_stop_offline.py` |
 | T16 | Bootstrap CIs and paired tests in every report table (`ledger_table.py` is a start) | Lead | P1 | 0 | partly done | `reports/` |
 | T17 | Paper outline, figure 1 (outcome mix by method), related-work list | Lead | P0 | 0 | related work done 2026-12-24 (`docs/RELATED_WORK.md`); outline and figure todo | `paper/` |
-| T18 | The main comparison on 300 fresh MATH-500 problems: base, awq-w3, rtn-w3, asvd-r95, wanda-50 + forced answers (`heldout.yaml`) | Lead (from B, 25 Dec) | P0 | ~5.5 | running since 2026-12-25 20:56 PKT, sarfrazahmads/crs-run-c. **B: don't launch it** | `results-heldout/r1-1.5b/*` |
+| T18 | The main comparison on 300 fresh MATH-500 problems: base, awq-w3, rtn-w3, asvd-r95, wanda-50 + forced answers (`heldout.yaml`) | Lead (from B, 25 Dec) | P0 | 5.1 | **done** 26 Dec: the main claim holds, pruning is in between | `results-heldout/r1-1.5b/*` |
 | T19 | AWQ W3 again with other calibration text (`r1-awq-draws.yaml`): two more draws of Pile and three of R1's own chains, 61 blocks each, plus 128 blocks of Pile. Read with `scripts/calib_draws.py` | Lead | P0 | ~9 (cap 10) | done 2026-12-25 (six runs, 360/360, forced answers at all 5 budgets). Both claims hold | `results/r1-1.5b/awq-w3-pile-*`, `results/r1-1.5b/awq-w3-own61-*` |
 | T21 | AWQ W3 with 128 blocks of Pile, the amount Lotfi report: two more draws, then all three to 32k on MATH-500 (`r1-awq-128.yaml`). Read with `scripts/calib_draws.py`, questions 5–7 | Lead | P1 | ~8 (cap 10) | approved; set to start on jonraza15/crs-run at 05:03 PKT, 26 Dec | `results-32k-ext/r1-1.5b/awq-w3-pile-128*`, `results/r1-1.5b/awq-w3-pile-128-d*` |
-| T22 | Our method: AWQ W3 calibrated on the moments where the full-size model stops thinking, against the middle of the same chains, two draws each (`r1-awq-stop.yaml`). Read with `scripts/stop_calib.py` | Lead | P0 | ~6.5 (cap 8.5) | approved 26 Dec; starts by itself on sarfrazahmads/crs-run-d once T18's base chains are downloaded and pass the checks | `results/r1-1.5b/awq-w3-stop-*`, `results/r1-1.5b/awq-w3-mid-*` |
+| T22 | Our method: AWQ W3 calibrated on the moments where the full-size model stops thinking, against the middle of the same chains, two draws each (`r1-awq-stop.yaml`). Read with `scripts/stop_calib.py` | Lead | P0 | ~6.5 (cap 8.5) | launched 2026-12-26 02:16 PKT, sarfrazahmads/crs-run-d | `results/r1-1.5b/awq-w3-stop-*`, `results/r1-1.5b/awq-w3-mid-*` |
 | T20 | GPTQ W3 on R1-1.5B, the method shared by Lotfi, Felicio and Shin | Lead | P1 | ~3 | proposed 2026-12-24 (needs GPTQ code) | `results/r1-1.5b/gptq-w3-g128` |
 
 ## Run log
@@ -436,13 +459,14 @@ One line per Kaggle session or local check. Newest at the bottom.
 | 2026-12-24 | Lead / jonraza15 | r1-penalty3.yaml (all groups) | 9.3 | forced answers for asvd-r95 now on 360/360; 7 of 10 random-word runs done, all 360/360. List b on asvd-r95 and wanda-50 stopped at the time budget (156, 175), base not started. No fix 16.1% → random words 8.9% and 10.0% on AWQ W3 | caca9a9 (launch) |
 | 2026-12-25 | Lead / sarfrazahmads (crs-run) | r1-awq-draws.yaml | 10.3 | all 6 done. AWQ W3 on Pile: 20.0% and 21.1% in two new draws, 28.6% with 128 blocks; on own chains 39.4–43.1%. Forced@4k 50.8–56.7% | 3e1eb9b (launch) |
 | 2026-12-25 | Lead / sarfrazahmads (crs-run-b) | r1-penalty3.yaml r1-placebo-b | 4.0 | all 5 list-b runs done, with forced answers. asvd-r95 50.8%, wanda-50 53.3%, base 66.7%: no clear harm | 3e1eb9b (launch) |
-| 2026-12-25 | Lead / sarfrazahmads (crs-run-c) | heldout.yaml | – | running, started 20:56. Cap 8 h | d85cbd2 (launch) |
+| 2026-12-25 | Lead / sarfrazahmads (crs-run-c) | heldout.yaml | 5.1 | all 5 done, 300/300 each, with forced answers. Free: base 77.7%, AWQ W3 16.7%, RTN W3 54.7%, asvd-r95 54.7%, wanda-50 60.7%. Forced@4k: 79.0, 66.3, 57.0, 75.0, 69.7 | d85cbd2 (launch) |
+| 2026-12-26 | Lead / sarfrazahmads (crs-run-d) | r1-awq-stop.yaml | – | launched 02:16. Cap 8.5 h. Calibration text: 234 of T18's 254 finished base chains are long enough; the first 122 are used | 965b514 (launch) |
 | 2026-12-25 | Member A (reported in a message) | scale-7b.yaml baseline, rtn-w4, awq-w3 | not known | 287, 284 and 271 of 360 right, free runs. Files, logs and hours still to be pushed | branch saif |
 
 **Kaggle quota** (30 GPU-h per account per week; resets Saturday 05:00 PKT). On 2026-12-22, before
 the T01 launch, jonraza15 and sarfrazahmads each had the full 30 h, expiring Sat 26 Dec. T01 used about 6.4 h of jonraza15's.
 After T13 (24 Dec) jonraza15 had about 9.9 h left, and T09a + T14a used 9.3: under 1 h until the reset.
-On 25 Dec sarfrazahmads still had all 30 h, expiring 26 Dec 05:00, so T19 (10.3 h) and the rest of T14a (4.0 h) ran there, and T18 (8 h at most) is running.
+On 25 Dec sarfrazahmads still had all 30 h, expiring 26 Dec 05:00, so T19 (10.3 h) and the rest of T14a (4.0 h) ran there, and T18 took 5.1. T22 (8.5 h at most) started on the ~10 h left there.
 
 ## Decisions
 
@@ -488,6 +512,8 @@ On 25 Dec sarfrazahmads still had all 30 h, expiring 26 Dec 05:00, so T19 (10.3 
 | 2026-12-26 | New T22, our own method: calibrate AWQ on the moments where the model stops thinking | Own chains already beat general text by 22.5 points running freely without ever showing the marker. No earlier work found that chooses calibration text there (docs/RELATED_WORK.md) |
 | 2026-12-26 | T22's comparison and rules are fixed before its runs (`scripts/stop_calib.py`) | Same chains, same amount, other place in the chain. HELPS only if the interval of stop minus mid is above 0; one third draw allowed if it is unclear but above +3 points |
 | 2026-12-26 | T22 calibrates on chains from T18's 300 problems | They are outside the main 360, so no model is scored on problems it was calibrated on. These chains only choose the scaling; nothing is tuned on T18's results |
+| 2026-12-26 | Pruning is no longer listed with "real damage"; it is "in between" | T18: 45% (20 to 71) of its loss is "can't stop" on fresh problems, 31% (12 to 49) on all 500, but 8% when forced at 8k |
+| 2026-12-26 | Quote the low-rank share on MATH-500 from all 500 problems: 70% (55 to 84) | Our 200 alone gave 46% and the fresh 300 gave 83%; both are noisy, the pooled number uses all of it |
 
 ## Rules
 

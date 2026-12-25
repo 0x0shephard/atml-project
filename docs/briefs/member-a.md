@@ -26,6 +26,9 @@ the gap goes away. On R1-1.5B (24 Dec):
 | rtn-w3-g128 | 24 points | 12% (−4 to 26) |
 | wanda-50 | 15 points | 9% (−12 to 29) |
 
+On 300 fresh problems (T18, 26 Dec) the shares are: AWQ W3 79% (71 to 87), low rank 83% (65 to 102), RTN W3 4% (−18 to 23),
+pruning 45% (20 to 71). So the main claim holds, and pruning is in between rather than mostly real damage.
+
 - **The methods seem to break models differently.** AWQ and low rank mostly lose the ability to stop; RTN and
   pruning mostly lose real ability. This is the claim to test, not a settled fact. On Qwen3-1.7B, 4-bit RTN
   sits in between at 38% (11 to 58), so the model matters too.
