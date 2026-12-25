@@ -4,6 +4,7 @@ import pytest
 import numpy as np
 import torch
 
+from crs import config
 from crs.analysis.report import report
 from crs.backends.base import DecodeSpec
 from crs.backends.hf_backend import HFBackend
@@ -109,6 +110,31 @@ def test_group_limit(tmp_path):
                  "  - {name: b, models: [r1-1.5b], settings: [kv-int4], fix: none}\n")
     jobs, extra = expand_jobs(f)
     assert jobs[0]["limit"] == 7 and "limit" not in jobs[1] and extra == {}
+
+
+def test_scale_jobs_request_two_gpus_and_keep_smoke_separate():
+    smoke, _ = expand_jobs(config.CONFIG_DIR / "scale-smoke.yaml")
+    main, _ = expand_jobs(config.CONFIG_DIR / "scale-7b.yaml")
+    assert len(smoke) == 2
+    assert len(main) == 14
+    assert len({job["group"] for job in smoke + main}) == 16
+    assert all(job["model"] == "r1-7b" and job["tensor_parallel"] == 2 for job in smoke + main)
+    assert all(job["results"] == "results-smoke-7b" and job["limit"] == 10 for job in smoke)
+    gen = {job["setting"] for job in main if job["kind"] == "gen"}
+    budget = {job["setting"] for job in main if job["kind"] == "budget" and job["budgets"] == [4096]}
+    assert gen == budget
+
+
+def test_budget_resume_skips_completed_output(tmp_path):
+    from crs.record import write_records
+
+    rd = tmp_path / "r1-7b" / "base" / "none"
+    rd.mkdir(parents=True)
+    with pytest.raises(FileNotFoundError, match="No free-run records"):
+        budget_run("r1-7b", "base", "none", budgets=[4096], results=tmp_path, resume=True)
+    for name in ("records.jsonl", "budget_4096.jsonl"):
+        write_records(rd, [{"rid": "saved-attempt"}], name)
+    assert budget_run("r1-7b", "base", "none", budgets=[4096], results=tmp_path, resume=True) == rd
 
 
 def test_cutoff_jobs_expand(tmp_path):

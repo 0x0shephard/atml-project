@@ -1,0 +1,18 @@
+# Launch exactly one group with kaggle/run-7b.sh. Pull the full baseline
+# before running Wanda or ASVD and finish each free run before its forced pass.
+groups:
+  - {name: baseline, models: [r1-7b], settings: [base]}
+  - {name: rtn-w4, models: [r1-7b], settings: [rtn-w4-g128]}
+  - {name: rtn-w3, models: [r1-7b], settings: [rtn-w3-g128]}
+  - {name: awq-w4, models: [r1-7b], settings: [awq-w4-g128]}
+  - {name: awq-w3, models: [r1-7b], settings: [awq-w3-g128]}
+  - {name: wanda-50, models: [r1-7b], settings: [wanda-50]}
+  - {name: asvd-r95, models: [r1-7b], settings: [asvd-r95]}
+
+  - {name: forced-baseline, kind: budget, models: [r1-7b], settings: [base], budgets: [4096]}
+  - {name: forced-rtn-w4, kind: budget, models: [r1-7b], settings: [rtn-w4-g128], budgets: [4096]}
+  - {name: forced-rtn-w3, kind: budget, models: [r1-7b], settings: [rtn-w3-g128], budgets: [4096]}
+  - {name: forced-awq-w4, kind: budget, models: [r1-7b], settings: [awq-w4-g128], budgets: [4096]}
+  - {name: forced-awq-w3, kind: budget, models: [r1-7b], settings: [awq-w3-g128], budgets: [4096]}
+  - {name: forced-wanda-50, kind: budget, models: [r1-7b], settings: [wanda-50], budgets: [4096]}
+  - {name: forced-asvd-r95, kind: budget, models: [r1-7b], settings: [asvd-r95], budgets: [4096]}

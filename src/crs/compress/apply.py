@@ -7,6 +7,7 @@ model is saved as a normal HF checkpoint, which vLLM loads with no special suppo
 
 from __future__ import annotations
 
+import gc
 import hashlib
 import json
 import logging
@@ -163,9 +164,26 @@ def build_checkpoint(model_cfg: ModelConfig, setting: Setting, out_root: Path, r
     device = device or ("cuda" if torch.cuda.is_available() else "cpu")
     save_dtype = getattr(torch, model_cfg.dtype)
     work_dtype = save_dtype if device == "cuda" else torch.float32
-    model = AutoModelForCausalLM.from_pretrained(model_cfg.hf_id, torch_dtype=work_dtype).to(device).eval()
-    tok = AutoTokenizer.from_pretrained(model_cfg.tokenizer_path)
     spec = dict(setting.weight)  # type: ignore[arg-type]
+    sharded = model_cfg.tensor_parallel > 1
+    if sharded:
+        if device != "cuda" or torch.cuda.device_count() < model_cfg.tensor_parallel:
+            raise RuntimeError(f"{model_cfg.key} needs {model_cfg.tensor_parallel} visible CUDA GPUs")
+        if spec["method"] in NEEDS_CALIBRATION:
+            source = spec.get("calib") or calibration().get("source", "baseline_chains")
+            if source == "baseline_chains":
+                baseline = Path(results_dir or "results") / model_cfg.key / "base" / "none" / "records.jsonl"
+                if not baseline.is_file() or not baseline.stat().st_size:
+                    raise FileNotFoundError(f"Run and pull the baseline before calibration: {baseline}")
+        model = AutoModelForCausalLM.from_pretrained(
+            model_cfg.hf_id, torch_dtype=save_dtype, device_map="balanced",
+            max_memory={gpu: "12GiB" for gpu in range(model_cfg.tensor_parallel)},
+        ).eval()
+        if any(str(d) in {"cpu", "disk", "meta"} for d in model.hf_device_map.values()):
+            raise RuntimeError(f"{model_cfg.key} did not fit on the GPUs: {model.hf_device_map}")
+    else:
+        model = AutoModelForCausalLM.from_pretrained(model_cfg.hf_id, torch_dtype=work_dtype).to(device).eval()
+    tok = AutoTokenizer.from_pretrained(model_cfg.tokenizer_path)
     calib = None
     if spec["method"] in NEEDS_CALIBRATION:
         c = calibration()
@@ -185,11 +203,15 @@ def build_checkpoint(model_cfg: ModelConfig, setting: Setting, out_root: Path, r
     stats = compress_model(model, spec, calib)
     log.info("compressed %s/%s: %s", model_cfg.key, setting.name, stats)
     out.mkdir(parents=True, exist_ok=True)
-    model.to(save_dtype).save_pretrained(out, safe_serialization=True)
+    if not sharded:
+        model.to(save_dtype)
+    model.save_pretrained(out, safe_serialization=True)
     tok.save_pretrained(out)
     (out / "compress_stats.json").write_text(json.dumps({"setting": setting.name, **spec_log, **stats}, indent=2))
     (out / "DONE").touch()
     del model
+    if sharded:
+        gc.collect()
     if device == "cuda":
         torch.cuda.empty_cache()
     return str(out)

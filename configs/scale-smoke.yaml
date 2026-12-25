@@ -1,0 +1,13 @@
+groups:
+  - name: smoke-baseline
+    models: [r1-7b]
+    settings: [base]
+    limit: 10
+    max_tokens: 2048
+    results: results-smoke-7b
+  - name: smoke-rtn-w4
+    models: [r1-7b]
+    settings: [rtn-w4-g128]
+    limit: 10
+    max_tokens: 2048
+    results: results-smoke-7b

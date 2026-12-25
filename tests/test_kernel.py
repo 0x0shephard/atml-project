@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 spec = importlib.util.spec_from_file_location("run_kernel", Path(__file__).parents[1] / "kaggle" / "run_kernel.py")
 rk = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(rk)
@@ -13,16 +15,16 @@ spec.loader.exec_module(rk)
 def _run(n_jobs, out_of_time):
     busy, peak, cleaned = set(), [], []
 
-    def start(job, gpu):
-        assert gpu not in busy, "two jobs on one GPU"
-        busy.add(gpu)
+    def start(job, gpus):
+        assert busy.isdisjoint(gpus), "two jobs on one GPU"
+        busy.update(gpus)
         peak.append(len(busy))
         return subprocess.Popen([sys.executable, "-c", f"import time; time.sleep(0.2); raise SystemExit({job['rc']})"],
                                 start_new_session=True)
 
-    def cleanup(gpu):
-        busy.remove(gpu)
-        cleaned.append(gpu)
+    def cleanup(gpus):
+        busy.difference_update(gpus)
+        cleaned.extend(gpus)
 
     jobs = [{"i": i, "rc": 3 if i == 1 else 0} for i in range(n_jobs)]
     return rk.run_on_gpus(jobs, 2, start, out_of_time, cleanup, poll_s=0.02), max(peak, default=0), cleaned
@@ -66,3 +68,15 @@ def test_forced_args_point_calibration_at_the_main_results():
     assert a[a.index("--problems") + 1] == "data/p.jsonl" and "--budgets" not in a
     v = rk.forced_args(_job("v", samples=4, forced=[4096]), "/w/results")
     assert v[v.index("--samples") + 1] == "4" and v[-2:] == ["--budgets", "4096"]
+
+
+def test_tensor_parallel_reserves_both_devices():
+    job = {"model": "r1-7b", "tensor_parallel": 2}
+    assert rk.next_gpus(job, 2, [(0,)]) == ()
+    assert rk.next_gpus({}, 2, [(0,)]) == (1,)
+    gpus = rk.next_gpus(job, 2, [])
+    assert gpus == (0, 1)
+    assert rk.gpu_env({}, gpus)["CUDA_VISIBLE_DEVICES"] == "0,1"
+    assert rk.next_gpus({}, 2, [gpus]) == ()
+    with pytest.raises(ValueError, match="needs 2 GPUs"):
+        rk.next_gpus(job, 1, [])

@@ -4,9 +4,9 @@ Inputs attached as datasets:
   <user>/crs-code     the repo (src/, configs/, data/, pyproject.toml)
   <user>/crs-results  results gathered so far (so finished problems are skipped)
 
-Runs the jobs of JOB_FILE (optionally only GROUPS) on every visible GPU, one job per
-GPU at a time, until the jobs are done or TIME_BUDGET_H runs out (running jobs are stopped
-then, so the session ends cleanly). Then forces answers at each thinking budget. Scoring
+Runs the jobs of JOB_FILE (optionally only GROUPS) on the visible GPUs. A job can reserve
+multiple GPUs for tensor parallelism. When TIME_BUDGET_H runs out, running jobs are stopped
+so the session ends cleanly. Then forces answers at each thinking budget. Scoring
 is left to `crs.run score` locally. Everything is written to /kaggle/working.
 """
 
@@ -46,7 +46,7 @@ def find_input(marker: str) -> str | None:
     return os.path.dirname(hits[0]) if hits else None
 
 
-def unpack_dirs(root: str, names: list[str]) -> None:
+def unpack_dirs(root: str, names: list[str], destination: str | None = None) -> None:
     """`--dir-mode zip` uploads folders as <name>.zip; unpack any that Kaggle left zipped."""
     import zipfile
 
@@ -54,7 +54,8 @@ def unpack_dirs(root: str, names: list[str]) -> None:
         z = os.path.join(root, f"{n}.zip")
         if not os.path.isdir(os.path.join(root, n)) and os.path.isfile(z):
             print(f"unzipping {z}", flush=True)
-            zipfile.ZipFile(z).extractall(os.path.join(root, n))
+            with zipfile.ZipFile(z) as archive:
+                archive.extractall(os.path.join(destination or root, n))
 
 
 def job_name(job: dict) -> str:
@@ -105,48 +106,68 @@ def forced_args(job: dict, root: str) -> list[str]:
             *(["--problems", f"data/{job['problems']}"] if job.get("problems") else [])]
 
 
+def next_gpus(job: dict, n_gpu: int, allocations) -> tuple[int, ...]:  # noqa: ANN001
+    """Reserve the next job's full GPU count or wait until enough slots are free."""
+    count = job.get("tensor_parallel", 1)
+    if not 1 <= count <= n_gpu:
+        raise ValueError(f"{job.get('model', 'job')} needs {count} GPUs, found {n_gpu}")
+    busy = {gpu for slots in allocations for gpu in slots}
+    free = tuple(gpu for gpu in range(n_gpu) if gpu not in busy)
+    return free[:count] if len(free) >= count else ()
+
+
+def gpu_env(env: dict, gpus: tuple[int, ...]) -> dict:
+    return {**env, "CUDA_VISIBLE_DEVICES": ",".join(str(gpu) for gpu in gpus)}
+
+
 def run_on_gpus(todo: list[dict], n_gpu: int, start, out_of_time, cleanup, poll_s: float = 10) -> list[dict]:  # noqa: ANN001
-    """Run one process per GPU until `todo` is empty; once out of time, start no more but let the
+    """Run jobs until `todo` is empty; once out of time, start no more but let the
     running ones finish. Returns the jobs that ran, with their return codes."""
     queue, running, done = list(todo), {}, []
     while queue or running:
-        for gpu, (proc, job) in list(running.items()):
+        for gpus, (proc, job) in list(running.items()):
             if proc.poll() is not None:
                 try:  # vLLM's engine process can outlive its parent and keep the GPU's memory
                     os.killpg(proc.pid, signal.SIGKILL)
                 except (ProcessLookupError, PermissionError):
                     pass
                 done.append({**job, "returncode": proc.returncode})
-                cleanup(gpu)
-                del running[gpu]
+                cleanup(gpus)
+                del running[gpus]
         if queue and out_of_time():
             print(f"out of time for the forced-answer step, {len(queue)} not started", flush=True)
             queue = []
-        for gpu in range(n_gpu):
-            if gpu not in running and queue:
-                job = queue.pop(0)
-                running[gpu] = (start(job, gpu), job)
+        while queue and (gpus := next_gpus(queue[0], n_gpu, running)):
+            job = queue.pop(0)
+            running[gpus] = (start(job, gpus), job)
         if running:
             time.sleep(poll_s)
     return done
 
 
-def main() -> None:
+def main(code_dir: str | None = None, resume_from: str | None = None) -> None:
     os.makedirs(LOGS, exist_ok=True)
-    code_src = find_input("pyproject.toml")
-    if code_src is None:
-        sys.exit("crs-code dataset not attached")
-    code = "/tmp/crs-code"  # outside /kaggle/working, so the code is not part of the output
-    shutil.copytree(code_src, code, dirs_exist_ok=True)
-    unpack_dirs(code, ["src", "configs", "data"])
+    if code_dir is None:
+        code_src = find_input("pyproject.toml")
+        if code_src is None:
+            sys.exit("crs-code dataset not attached")
+        code = "/tmp/crs-code"  # outside /kaggle/working, so the code is not part of the output
+        shutil.copytree(code_src, code, dirs_exist_ok=True)
+        unpack_dirs(code, ["src", "configs", "data"])
+    else:
+        code = os.path.abspath(code_dir)
+        if not os.path.isfile(os.path.join(code, "pyproject.toml")):
+            sys.exit(f"No project checkout in {code}")
     if CODE_VERSION:
         vf = os.path.join(code, "CODE_VERSION")
         got = open(vf).read().strip() if os.path.exists(vf) else "missing"
         if got != CODE_VERSION:
             sys.exit(f"crs-code dataset is version {got}, but this kernel was pushed with {CODE_VERSION}: "
                      "Kaggle had not finished processing the upload. Push again.")
-    sh(f"pip install -q '{VLLM_SPEC}' '{TRANSFORMERS_SPEC}' 'math-verify[antlr4_13_2]' statsmodels tabulate")
-    sh(f"pip install -q --no-deps -e {code}")
+    if sh(f"pip install -q '{VLLM_SPEC}' '{TRANSFORMERS_SPEC}' 'math-verify[antlr4_13_2]' accelerate statsmodels tabulate"):
+        sys.exit("could not install Kaggle runtime dependencies")
+    if sh(f"pip install -q --no-deps -e {code}"):
+        sys.exit("could not install crs")
 
     import torch
 
@@ -157,13 +178,13 @@ def main() -> None:
         sys.exit(f"GPU compute capability {cc} is too old for vLLM (P100?): set the accelerator to 'GPU T4 x2'")
     n_gpu = torch.cuda.device_count()
 
-    prev = find_input("crs-results.marker")
+    prev = resume_from or find_input("crs-results.marker")
     if prev:
         # results/ plus any longer-limit folders (results-32k-ext/ ...), zipped or not
         names = sorted({n[:-4] if n.endswith(".zip") else n for n in os.listdir(prev)
                         if n == "results" or n.startswith("results-") or n.startswith("results.")})
         names = [n for n in names if n == "results" or n.startswith("results-")]
-        unpack_dirs(prev, names)
+        unpack_dirs(prev, names, WORK)
         for n in names:
             if os.path.isdir(os.path.join(prev, n)):
                 shutil.copytree(os.path.join(prev, n), f"{WORK}/{n}", dirs_exist_ok=True)
@@ -173,6 +194,12 @@ def main() -> None:
     spec = json.loads(subprocess.check_output(
         [sys.executable, "-m", "crs.run", "jobs", "--priority", f"{code}/configs/{JOB_FILE}", "--json"], cwd=code))
     jobs = [j for j in spec["jobs"] if not GROUPS or j["group"] in GROUPS]
+    if not jobs:
+        sys.exit(f"No jobs matched {GROUPS} in {JOB_FILE}")
+    for job in jobs:
+        next_gpus(job, n_gpu, ())
+    if any(job.get("tensor_parallel", 1) > 1 for job in jobs):
+        sh("df -h /tmp")
     extra = []
     if "limit" in spec:
         extra += ["--limit", str(spec["limit"])]
@@ -181,21 +208,21 @@ def main() -> None:
     print(f"{len(jobs)} jobs on {n_gpu} GPU(s)", flush=True)
 
     env = dict(os.environ, CRS_CONFIG_DIR=f"{code}/configs", CRS_DATA_DIR=f"{code}/data")
-    running: dict[int, tuple[subprocess.Popen, dict, str, float]] = {}
+    running: dict[tuple[int, ...], tuple[subprocess.Popen, dict, str, float]] = {}
     queue = list(jobs)
     status = []
     while queue or running:
-        for gpu, (proc, job, ck, started) in list(running.items()):
+        for gpus, (proc, job, ck, started) in list(running.items()):
             limit = job.get("timeout_min")
             if proc.poll() is None and limit and time.time() - started > 60 * limit:
-                print(f"GPU{gpu}: {job_name(job)} hit its {limit} min limit, stopping it", flush=True)
+                print(f"GPUs {gpus}: {job_name(job)} hit its {limit} min limit, stopping it", flush=True)
                 proc.kill()
                 proc.wait()
                 job = {**job, "timed_out": True}
             elif proc.poll() is None and (time.time() - T0) / 3600 > TIME_BUDGET_H:
                 # session nearly over: stop now so the forced-answer step still runs. Finished
                 # chunks are on disk, only the one in progress is lost; the job resumes next session.
-                print(f"GPU{gpu}: {job_name(job)} stopped at the session time budget", flush=True)
+                print(f"GPUs {gpus}: {job_name(job)} stopped at the session time budget", flush=True)
                 proc.kill()
                 proc.wait()
                 job = {**job, "stopped_at_budget": True}
@@ -210,13 +237,11 @@ def main() -> None:
                     pass
                 status.append({**job, "returncode": proc.returncode})
                 shutil.rmtree(ck, ignore_errors=True)
-                del running[gpu]
+                del running[gpus]
         hours = (time.time() - T0) / 3600
-        for gpu in range(n_gpu):
-            if gpu in running or not queue or hours > TIME_BUDGET_H:
-                continue
+        while queue and hours <= TIME_BUDGET_H and (gpus := next_gpus(queue[0], n_gpu, running)):
             job = queue.pop(0)
-            ck = f"/tmp/ckpt/gpu{gpu}"
+            ck = f"/tmp/ckpt/gpu{gpus[0]}"
             name = job_name(job)
             if job.get("kind") == "bench":
                 cmd = [sys.executable, "-m", "crs.run", "bench", "--model", job["model"], "--attn", job["attn"],
@@ -230,6 +255,8 @@ def main() -> None:
             elif job.get("kind") == "budget":
                 cmd = [sys.executable, "-m", "crs.run", "budget", "--model", job["model"], "--setting", job["setting"],
                        "--fix", "none", "--results", RESULTS, "--ckpt-dir", ck]
+                if job.get("budgets"):
+                    cmd += ["--resume", "--budgets", *map(str, job["budgets"])]
             else:
                 cmd = [sys.executable, "-m", "crs.run", "gen", "--model", job["model"], "--setting", job["setting"],
                        "--fix", job["fix"], "--samples", str(job["samples"]),
@@ -239,11 +266,11 @@ def main() -> None:
                        *(["--max-tokens", str(job["max_tokens"])] if job.get("max_tokens") else []),
                        *(["--problems", f"data/{job['problems']}"] if job.get("problems") else []),
                        *(["--chunk-size", str(job["chunk_size"])] if job.get("chunk_size") else [])]
-            log = open(f"{LOGS}/{name}.log", "a")
-            print(f"[{hours:.2f} h] GPU{gpu}: {name}", flush=True)
-            running[gpu] = (subprocess.Popen(cmd, cwd=code, env={**env, "CUDA_VISIBLE_DEVICES": str(gpu)},
-                                             stdout=log, stderr=subprocess.STDOUT, start_new_session=True),
-                            job, ck, time.time())
+            print(f"[{hours:.2f} h] GPUs {gpus}: {name}", flush=True)
+            with open(f"{LOGS}/{name}.log", "a") as log:
+                proc = subprocess.Popen(cmd, cwd=code, env=gpu_env(env, gpus),
+                                        stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+            running[gpus] = (proc, job, ck, time.time())
         if not running and (not queue or hours > TIME_BUDGET_H):
             break
         time.sleep(20)
@@ -261,18 +288,19 @@ def main() -> None:
     unfinished = queue + [j for j in status if j["returncode"] != 0]
     todo = [{**job, "root": root} for job, root in forced_todo(status + jobs, unfinished=unfinished)]
 
-    def start_forced(job: dict, gpu: int) -> subprocess.Popen:
+    def start_forced(job: dict, gpus: tuple[int, ...]) -> subprocess.Popen:
         name = f"budget__{job_name(job)}"
         cmd = [sys.executable, "-m", "crs.run", "budget", *forced_args(job, job["root"]),
-               "--ckpt-dir", f"/tmp/ckpt/budget{gpu}"]
-        print(f"[{(time.time() - T0) / 3600:.2f} h] GPU{gpu}: {name}", flush=True)
+               "--ckpt-dir", f"/tmp/ckpt/budget{gpus[0]}"]
+        print(f"[{(time.time() - T0) / 3600:.2f} h] GPUs {gpus}: {name}", flush=True)
         with open(f"{LOGS}/{name}.log", "a") as log:
-            return subprocess.Popen(cmd, cwd=code, env={**env, "CUDA_VISIBLE_DEVICES": str(gpu)},
+            return subprocess.Popen(cmd, cwd=code, env=gpu_env(env, gpus),
                                     stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
 
-    forced = run_on_gpus(todo, n_gpu, start_forced,
-                         lambda: (time.time() - T0) / 3600 > TIME_BUDGET_H + POST_BUDGET_H,
-                         lambda gpu: shutil.rmtree(f"/tmp/ckpt/budget{gpu}", ignore_errors=True))
+    if POST_BUDGET_H > 0:
+        forced = run_on_gpus(todo, n_gpu, start_forced,
+                             lambda: (time.time() - T0) / 3600 > TIME_BUDGET_H + POST_BUDGET_H,
+                             lambda gpus: shutil.rmtree(f"/tmp/ckpt/budget{gpus[0]}", ignore_errors=True))
     open(f"{RESULTS}/KEEP", "w").close()
     write_status()
     print(json.dumps({"hours": (time.time() - T0) / 3600, "left": len(queue)}), flush=True)

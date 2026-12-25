@@ -34,6 +34,7 @@ class ModelConfig:
     sampling: dict[str, Any]
     tokenizer_id: str | None = None
     hf_batch_size: int = 16
+    tensor_parallel: int = 1
 
     @property
     def tokenizer_path(self) -> str:
@@ -64,7 +65,8 @@ class Fix:
 def models() -> dict[str, ModelConfig]:
     cfg = load_yaml("models.yaml")
     return {
-        k: ModelConfig(key=k, tokenizer_id=v.get("tokenizer_id"), hf_batch_size=v.get("hf_batch_size", 16), **{
+        k: ModelConfig(key=k, tokenizer_id=v.get("tokenizer_id"), hf_batch_size=v.get("hf_batch_size", 16),
+                       tensor_parallel=v.get("tensor_parallel", 1), **{
             kk: v[kk] for kk in ("hf_id", "family", "dtype", "think_end", "chat_template_kwargs", "sampling")
         })
         for k, v in cfg["models"].items()
