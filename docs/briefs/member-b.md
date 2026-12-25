@@ -48,7 +48,7 @@ Three weak spots a reviewer will attack, and your task for each:
 |---|---|---|---|
 | 1 | **T11:** two people label 40 examples | 0 | Today; ~2 h of reading each |
 | 2 | **T07 + T08:** finish leftover runs, one launch | ~8 | Before Friday 25 Dec 20:00 PKT, to use this week's hours |
-| 3 | **T18:** the main comparison on 300 fresh problems | ~5.5 | Saturday 26 Dec |
+| 3 | **T18:** the main comparison on 300 fresh problems | – | **Launched by the lead on 25 Dec. Skip it** |
 | 4 | **T10:** four samples per problem, two launches | ~18 | Same week |
 | 5 | **T09:** Qwen3 low rank and AWQ | ~5 | From 2 Jan |
 | 6 | **T14:** two more penalty controls | ~5 | From 2 Jan |
@@ -61,7 +61,6 @@ Three weak spots a reviewer will attack, and your task for each:
   - `results/qwen3-1.7b/*`;
   - `results/r1-1.5b/*/none-vote4`;
   - `results/r1-1.5b/*/pen-{mined,entropy}`;
-  - `results-heldout/r1-1.5b/*`;
   - `data/validation/human_check_*.csv` and new scripts you add.
 
   Teammates are writing other `results/` folders at the same time. Commit with explicit paths
@@ -162,6 +161,9 @@ After pulling:
   in the findings.
 
 ## Step 3. T18: the main comparison on fresh problems (P0, about 5.5 h)
+
+**The lead launched this on 25 December. Don't launch it, and don't write to `results-heldout/`.** Go straight to step 4.
+The rest of this section is kept as the description of the test.
 
 **In plain words:** we chose the 4,096-token limit after looking at our 360 problems, so it might only look good
 there. `data/problems_math500_heldout.jsonl` has the other 300 MATH-500 problems, which nobody has used. We repeat the

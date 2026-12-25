@@ -31,7 +31,7 @@ random words don't help, so the gain from Lotfi's penalty comes from the hesitat
 | W2 Scale-up to 7–8B | **A** | 0% | T03 two-GPU support, then base, awq-w3 and rtn-w3 at 7B (decides the scope) |
 | W3 Like-for-like with Lotfi (AWQ) | Lead | ~90% | T01 and T02 done. Open: more calibration draws (T19, running), and why their AWQ W3 is less damaged than ours |
 | W4 Fixes: word penalty (theirs), stopping rule (ours) | Lead / B | ~55% | T13, T14a and T09a done. Next: choose our fix (T15) |
-| W5 Variance and fresh problems | **B** | 0% | T18 (300 fresh problems), then T10 (4 samples). Job files ready |
+| W5 Variance and fresh problems | **B** | 0% | T18 (300 fresh problems) is running, launched by the Lead. B: T10 (4 samples) next, job file ready |
 | W6 Measurement validity (human labels, judge) | **B** | ~40% | 40-row human check, judge run |
 | W7 Writing and figures | Lead | ~10% | Outline and figure 1 once W3 lands |
 | **Overall** | | **~49%** | |
@@ -357,7 +357,7 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T08 | Qwen3 leftovers: wanda-30 (87 left); forced answers for wanda-50, wanda-30 and W4's last 22 | B | P1 | 4 | todo | `results/qwen3-1.7b/*` |
 | T09 | Qwen3 asvd-r95, awq-w4 + forced answers | B | P1 | 5 | todo | `results/qwen3-1.7b/{asvd-r95,awq-w4-g128}` |
 | T09a | R1 asvd-r95 forced answers for the other 240 problems (`r1-penalty3.yaml`; was part of T09) | Lead | P1 | 0.7 | done 2026-12-24 (all 360) | `results/r1-1.5b/asvd-r95/none/budget_*` |
-| T10 | Variance and voting: R1 base, awq-w3, rtn-w3 with 4 samples and forced answers (`member-b-vote4.yaml`) | B | P1 | ~18 | todo (ready to launch, after T18) | `results/r1-1.5b/*/none-vote4` |
+| T10 | Variance and voting: R1 base, awq-w3, rtn-w3 with 4 samples and forced answers (`member-b-vote4.yaml`) | B | P1 | ~18 | todo (ready to launch) | `results/r1-1.5b/*/none-vote4` |
 | T11 | Human check of the answer detector: 40 rows in `data/validation/human_check.csv` | B | P0 | 0 | todo (ready) | `data/validation/human_check_<initials>.csv` |
 | T12 | LLM judge over all runs on Kaggle (`crs.run judge`) | B | P1 | 2 | todo | `outcome_judged` |
 | T13 | Lotfi's word penalty on R1 (`r1-penalty.yaml`): their exact list on awq-w3, base, rtn-w3, wanda-50, asvd-r95; every word form on all five; λ=1 on awq-w3 | Lead | P0 | 10.6 | done 2026-12-24 (11 runs, 360/360 each, all with forced answers at 4k and 8k; two sessions, `r1-penalty.yaml` and `r1-penalty2.yaml`) | `results/r1-1.5b/*/pen-lotfi*` |
@@ -366,7 +366,7 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T15 | Our fix: early stop. Offline v1 (repeated answer) and v2 (loop stop) are done: neither beats a 4k budget with a forced answer, because loops start too late to matter under a cap. Next: decide whether the fix is simply "budget + forced answer", or try an earlier signal (entropy) | Lead | P0 | 0 → 6 | in progress | `scripts/stop_rule_offline.py`, `scripts/loop_stop_offline.py` |
 | T16 | Bootstrap CIs and paired tests in every report table (`ledger_table.py` is a start) | Lead | P1 | 0 | partly done | `reports/` |
 | T17 | Paper outline, figure 1 (outcome mix by method), related-work list | Lead | P0 | 0 | related work done 2026-12-24 (`docs/RELATED_WORK.md`); outline and figure todo | `paper/` |
-| T18 | The main comparison on 300 fresh MATH-500 problems: base, awq-w3, rtn-w3, asvd-r95, wanda-50 + forced answers (`heldout.yaml`) | B | P0 | ~5.5 | todo (ready to launch) | `results-heldout/r1-1.5b/*` |
+| T18 | The main comparison on 300 fresh MATH-500 problems: base, awq-w3, rtn-w3, asvd-r95, wanda-50 + forced answers (`heldout.yaml`) | Lead (from B, 25 Dec) | P0 | ~5.5 | running since 2026-12-25 20:56 PKT, sarfrazahmads/crs-run-c. **B: don't launch it** | `results-heldout/r1-1.5b/*` |
 | T19 | AWQ W3 again with other calibration text (`r1-awq-draws.yaml`): two more draws of Pile and three of R1's own chains, 61 blocks each, plus 128 blocks of Pile. Read with `scripts/calib_draws.py` | Lead | P0 | ~9 (cap 10) | running since 2026-12-25 10:26 PKT, sarfrazahmads/crs-run | `results/r1-1.5b/awq-w3-pile-*`, `results/r1-1.5b/awq-w3-own61-*` |
 | T20 | GPTQ W3 on R1-1.5B, the method shared by Lotfi, Felicio and Shin | Lead | P1 | ~3 | proposed 2026-12-24 (needs GPTQ code) | `results/r1-1.5b/gptq-w3-g128` |
 
@@ -399,6 +399,7 @@ One line per Kaggle session or local check. Newest at the bottom.
 | 2026-12-24 | Lead / jonraza15 | r1-penalty3.yaml (all groups) | 9.3 | forced answers for asvd-r95 now on 360/360; 7 of 10 random-word runs done, all 360/360. List b on asvd-r95 and wanda-50 stopped at the time budget (156, 175), base not started. No fix 16.1% → random words 8.9% and 10.0% on AWQ W3 | caca9a9 (launch) |
 | 2026-12-25 | Lead / sarfrazahmads (crs-run) | r1-awq-draws.yaml | – | running, started 10:26. Cap 10 h | 3e1eb9b (launch) |
 | 2026-12-25 | Lead / sarfrazahmads (crs-run-b) | r1-penalty3.yaml r1-placebo-b | – | running, started about 10:32. Cap 5 h; resumes the partial list-b runs | 3e1eb9b (launch) |
+| 2026-12-25 | Lead / sarfrazahmads (crs-run-c) | heldout.yaml | – | running, started 20:56. Cap 8 h | d85cbd2 (launch) |
 
 **Kaggle quota** (30 GPU-h per account per week; resets Saturday 05:00 PKT). On 2026-12-22, before
 the T01 launch, jonraza15 and sarfrazahmads each had the full 30 h, expiring Sat 26 Dec. T01 used about 6.4 h of jonraza15's.
@@ -439,6 +440,7 @@ On 25 Dec sarfrazahmads still had all 30 h, expiring 26 Dec 05:00, so T19 and th
 | 2026-12-24 | T19 also separates the kind of text from the amount | Our two AWQ W3 runs differ in both: AutoAWQ's recipe gives 61 blocks of Pile, the own-chains run used 128. Until T19 is in, don't credit the difference to the kind of text alone |
 | 2026-12-24 | The low-rank share is quoted from all 360 problems (63%), not the first 120 (82%) | T09a. The claim stands, with a smaller number and wide intervals; T18 checks it on fresh problems |
 | 2026-12-24 | The paper may say the hesitation words themselves matter | T14a: two random lists lower accuracy instead of raising it. They aren't neutral, so quote gains against no fix |
+| 2026-12-25 | Lead takes over T18 (300 fresh problems) from B | sarfrazahmads had 15.7 GPU-h expiring on 26 Dec 05:00, and T18 is the fairest test of the main claim. B goes straight to T10 |
 
 ## Rules
 
