@@ -1,0 +1,16 @@
+# Forced answers for Member A's finished R1-7B free runs (T04, step 2). Needs results/r1-7b/<setting>/none in the
+# upload: bring the archives in with scripts/import_7b.py first. Both GPUs work on one job at a time.
+#   HOURS=6 POST_HOURS=0 KERNEL=crs-run-7b-forced kaggle/push.sh <user> r1-7b-forced.yaml forced-7b
+# Read with scripts/recovery.py. Rules fixed 2026-12-27, before any 7B forced answer existed: docs/briefs/r1-7b-forced.md.
+# awq-w3-g128 is left out until T23 shows whether our simpler AWQ stands for the library's.
+groups:
+  - name: forced-7b
+    kind: budget
+    models: [r1-7b]
+    settings: [base, rtn-w3-g128, wanda-50]
+    budgets: [4096, 8192]
+  - name: forced-7b-w4     # optional: only if rtn-w4 clearly loses accuracy in its free run
+    kind: budget
+    models: [r1-7b]
+    settings: [rtn-w4-g128]
+    budgets: [4096, 8192]

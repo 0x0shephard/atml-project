@@ -18,7 +18,7 @@ the same commit as the results it describes. Rules are at the bottom.
   (late January) is possible only if the scale-up in W2 finishes by early January.
 - **Team plan and briefs for each member:** [docs/TEAM_PLAN.md](docs/TEAM_PLAN.md).
 
-_Last updated: 2026-12-26, 18:40 (Lead): **our AWQ is not the AutoAWQ library's AWQ.** Ours leaves out the library's
+_Last updated: 2026-12-27, 02:10 (Lead): **our AWQ is not the AutoAWQ library's AWQ.** Ours leaves out the library's
 weight-based scaling and its begin-of-text tokens. A library-exact version is written and checked; T23 (its three draws)
 runs on jonraza15 since 17:10. Until then, every AWQ result here is about our simpler version. T22 is done: no clear difference (+7.0, −0.5 to +14.6).
 T26 (stop on entropy) and "ask twice" are done: no better than a fixed limit. The methods' can't-stop shares clearly differ (660 problems)._
@@ -29,7 +29,7 @@ T26 (stop on entropy) and "ask twice" are done: no better than a fixed limit. Th
 |---|---|---|---|
 | W0 Code and pipeline | Lead | ~95% | Tensor-parallel for 7–8B models (part of W2) |
 | W1 Core results, 1.5B/1.7B | Lead / B | ~80% | Qwen3 leftovers, finishing base-hf |
-| W2 Scale-up to 7–8B | **A** | ~25% | 7B free runs reported (base, rtn-w4, awq-w3), not yet in the repo. Next: push them, forced answers for base and awq-w3, then rtn-w3 |
+| W2 Scale-up to 7–8B | **A** | ~25% | 7B free runs reported (base, rtn-w4, awq-w3), not yet in the repo. Next: A sends the files, then the Lead runs forced answers for base, rtn-w3 and wanda-50 |
 | W3 Like-for-like with Lotfi (AWQ) | Lead | ~90% | T01, T02, T19 and T21 done. Open: why our AWQ W3 is worse than theirs (9–39% against 47%). Our AWQ code turned out to differ from the AutoAWQ library; T23 reruns with the exact recipe |
 | W4 Fixes: word penalty (theirs), stopping rule (ours) | Lead / A | ~50% | T13, T14a and T09a done. Next: T25, our last open idea for our own fix (T26 gave no gain, T24 dropped), then choose (T15) |
 | W5 Variance and fresh problems | **B** | ~45% | T18 (300 fresh problems) done by the Lead: the claim holds. B: T10 (4 samples) next, job file ready |
@@ -511,8 +511,8 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 |---|---|---|---|---|---|---|
 | T01 | R1 AWQ main runs + forced answers (`r1-awq.yaml r1-awq-main`): W3 and W4 on Pile (as Lotfi), W3 on in-domain chains | Lead | P0 | 6 | done 2026-12-22 (360/360 each, forced answers at all 5 budgets) | `results/r1-1.5b/awq-*` |
 | T02 | R1 AWQ 32k extend on MATH-500 (`r1-awq-extend`), all three AWQ versions | Lead | P0 | 6 | done 2026-12-23 (200/200 each) | `results-32k-ext/r1-1.5b/awq-*` |
-| T03 | 2-GPU (tensor-parallel) support for 7–8B models | A | P0 | 1 (test) | works on branch `saif` (reported runs used it); to be merged after review | code |
-| T04 | R1-Distill-Qwen-7B + forced answers. First base, awq-w3, rtn-w3, then a checkpoint with the lead; then asvd-r95, wanda-50, awq-w4 | A | P0 | ~20–30 (guess; T03 measures) | running: base, rtn-w4 and awq-w3 free runs reported 2026-12-25; results not pushed, no forced answers yet | `results/r1-7b/*` |
+| T03 | 2-GPU (tensor-parallel) support for 7–8B models | A | P0 | 1 (test) | **done**: reviewed and merged into main 2026-12-27 (reported runs used it) | code |
+| T04 | R1-Distill-Qwen-7B + forced answers. First base, awq-w3, rtn-w3, then a checkpoint with the lead; then asvd-r95, wanda-50, awq-w4 | A | P0 | ~20–30 (guess; T03 measures) | running: base, rtn-w4 and awq-w3 free runs reported 2026-12-25; results not pushed. Forced answers for base, rtn-w3 and wanda-50 prepared by the Lead (`configs/r1-7b-forced.yaml`, rules in `docs/briefs/r1-7b-forced.md`), waiting for A's files and a go-ahead | `results/r1-7b/*` |
 | T05 | Second 8B model (Qwen3-8B if fast enough): base, awq-w3, rtn-w4 | A | P1 | set by its speed test | todo. Proposed 2026-12-25: use R1-Distill-**Llama-8B** instead, see Decisions | `results/qwen3-8b/*` |
 | T06 | 7B 32k extend for base and the worst setting | A | P1 | ~6 | blocked on T04 | `results-32k-ext/r1-7b/*` |
 | T07 | Finish R1 base-hf (171 problems) | open (was B) | P1 | 3 | todo | `results/r1-1.5b/base-hf` |
@@ -648,6 +648,8 @@ On 26 Dec 09:30 Kaggle showed sarfrazahmads with all 30 h of the new week unused
 | 2026-12-26 | T27's rules are fixed before any swapped chain exists (`scripts/swap_test.py`) | THE MODEL / THE TEXT / BOTH from the model part's share of the gap in finishing. 298 problems for the main pair; simulated, it names the right cause in over 90% of cases when the split is 75 to 25 |
 | 2026-12-26 | The swap uses only problems where both models are still thinking at the swap; the saved runs are the unswapped cells | Both directions then cover the same problems, and no chain has to be generated twice |
 | 2026-12-26 | T22 is closed: calibrating on the stopping moments is not presented as our method | +7.0 points with an interval that touches 0, 36% of the possible gain, and it uses our simpler AWQ. The rule fixed beforehand allows no fourth draw. Any new try would be a new study with the library's AWQ and its own rules |
+| 2026-12-27 | The Lead runs T04's forced answers for base, rtn-w3 and wanda-50 on their own accounts; A sends the finished free runs and goes on with T25 | Said by the project lead. A's notebook lists archives for five 7B settings, and forcing answers is the step that tests our claim at 7B. Rules fixed before the runs in `docs/briefs/r1-7b-forced.md` |
+| 2026-12-27 | A's proposed notebook (KV cache on 7B, 32k on 7B) is held | KV: an estimated 8–14 h per run on the slow Hugging Face engine, with no resume and a 12 h session limit, and kv-int4 had no clear effect on 1.5B (−0.8, −4.7 to +3.1). 32k (T06): later, for base and the worst setting only, and no awq-w3 before T23 |
 
 ## Rules
 
