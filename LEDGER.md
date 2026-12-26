@@ -21,7 +21,7 @@ the same commit as the results it describes. Rules are at the bottom.
 _Last updated: 2026-12-26, 16:15 (Lead): **our AWQ is not the AutoAWQ library's AWQ.** Ours leaves out the library's
 weight-based scaling and its begin-of-text tokens. A library-exact version is written and checked; T23 (its three draws)
 runs on jonraza15 since 17:10. Until then, every AWQ result here is about our simpler version. T22's last draw is running.
-T26 (stop on entropy) is done: no better than a fixed limit._
+T26 (stop on entropy) and "ask twice" are done: no better than a fixed limit. The methods' can't-stop shares clearly differ (660 problems)._
 
 ## Status at a glance
 
@@ -85,6 +85,20 @@ Each finding cites the run folders it comes from.
      - AWQ W3's had-it share is 63% on fresh problems, against 31% at full size: Lotfi's rise again.
    - Limits: one model for most rows, one sample per problem. asvd-r95 read 82% (55 to 109) on its first 120 problems; all 360 give 63%, and MATH-500 alone
      46% (16 to 71), so "mostly" is less certain for low rank than for AWQ W3 (62% on MATH-500, 53 to 72).
+   - **The difference between methods is clear (T16, 26 Dec, `scripts/share_compare.py`).** Main and fresh problems pooled
+     (660, R1-1.5B), the same problems for every method:
+
+     | Method | Right, free | Right, forced@4k | Can't-stop share (95% CI) |
+     |---|---|---|---|
+     | base | 72.4 | 74.2 | |
+     | awq-w3-g128 (one draw, our simpler AWQ) | 16.4 | 58.5 | 72% (66 to 78) |
+     | asvd-r95 | 52.4 | 68.9 | 73% (61 to 87) |
+     | wanda-50 | 56.5 | 62.6 | 27% (10 to 42) |
+     | rtn-w3-g128 | 49.1 | 52.9 | 8% (−4 to 20) |
+
+     Low rank minus RTN: +65 points (52 to 80; 48 to 85 corrected for six pairs). AWQ minus RTN: +63 (52 to 76). Low rank
+     minus pruning: +47 (31 to 64). AWQ and low rank don't differ (−2, −14 to 10). Pruning minus RTN is weaker: +18 (4 to 33), and
+     the corrected interval touches 0 (−1 to 38). Figure: `paper/figures/figure1.png` (draft, `scripts/figure1.py`).
 3. **Lotfi's rise reproduces under their method (AWQ W3 on Pile), but not under plain rounding
    (RTN), and it is a failure to stop.** (T01, 22 Dec, 8k limit; `results/r1-1.5b/awq-*/none`)
    - **⚠ Found 26 Dec: our AWQ is a simpler version, not what the AutoAWQ library does by default.** This touches every `awq-*`
@@ -247,6 +261,12 @@ Each finding cites the run folders it comes from.
 
      The fixed scoring is hard on any rule (it pays for tokens up to the stop but gets the answer of an earlier limit). A side
      check without that handicap gives +0.7 (−0.0 to +1.5) for its own best version: at most a small gain. All offline.
+   - **There is little left for any stopping rule (T15, 26 Dec, `scripts/ask_twice_offline.py`).** Even a perfect choice among the
+     five saved limits, made knowing the right answer, adds only 4–5 points to forced@4k on the main 360 (4–9 on the fresh
+     ones; AWQ W3 7–8), and part of that is lucky guessing. So a fix that must beat forced@4k by a clear margin has to change the model, as T25 does.
+   - **"Ask twice" is no better than a fixed limit** (same script). Force an answer at 1,024, 2,048, ... and stop when two in a row agree:
+     pooled gap to a fixed limit of the same length +0.3 (−0.6 to +1.2). Against forced@4k: base −0.3, asvd-r95 0.0, wanda-50 +1.1,
+     rtn-w3 +0.3, at about the same number of tokens.
    - **Practical point:** when the live loop stop (64x8) fires, it should force an answer instead
      of scoring the chain as cut off. Forcing every cut-off chain
      (looping or at the limit) lifts R1 asvd-r95 from 50.6% to 64.4%.
@@ -494,9 +514,9 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T13 | Lotfi's word penalty on R1 (`r1-penalty.yaml`): their exact list on awq-w3, base, rtn-w3, wanda-50, asvd-r95; every word form on all five; λ=1 on awq-w3 | Lead | P0 | 10.6 | done 2026-12-24 (11 runs, 360/360 each, all with forced answers at 4k and 8k; two sessions, `r1-penalty.yaml` and `r1-penalty2.yaml`) | `results/r1-1.5b/*/pen-lotfi*` |
 | T14 | Penalty controls: pen-mined, pen-entropy on R1 rtn-w3 + base | open (was B) | P2 | 5 | todo (unblocked; use Lotfi's list, see the brief) | `results/r1-1.5b/*/pen-{mined,entropy}` |
 | T14a | Random-word placebo for `pen-lotfi-all`: two lists (`pen-rand-a/b`) on awq-w3, rtn-w3, asvd-r95, wanda-50, base (`r1-penalty3.yaml`; was part of T14) | Lead | P0 | ~9 | done 2026-12-25 (both lists on all five, 360/360, with forced answers at 4k and 8k) | `results/r1-1.5b/*/pen-rand-*` |
-| T15 | Our fix: early stop. Offline v1 (repeated answer) and v2 (loop stop) are done: neither beats a 4k budget with a forced answer, because loops start too late to matter under a cap. Next: decide whether the fix is simply "budget + forced answer", or use T24 or T25 if they work (entropy, T26, does not) | Lead | P0 | 0 → 6 | in progress | `scripts/stop_rule_offline.py`, `scripts/loop_stop_offline.py` |
-| T16 | Bootstrap CIs and paired tests in every report table (`ledger_table.py` is a start) | Lead | P1 | 0 | partly done | `reports/` |
-| T17 | Paper outline, figure 1 (outcome mix by method), related-work list | Lead | P0 | 0 | related work done 2026-12-24 (`docs/RELATED_WORK.md`); outline and figure todo | `paper/` |
+| T15 | Our fix: early stop. Offline v1 (repeated answer) and v2 (loop stop) are done, as are entropy (T26) and "ask twice": none beats a 4k budget with a forced answer, because loops start too late to matter under a cap. Next: decide whether the fix is simply "budget + forced answer", or use T24 or T25 if they work (entropy, T26, does not) | Lead | P0 | 0 → 6 | in progress | `scripts/stop_rule_offline.py`, `scripts/loop_stop_offline.py`, `scripts/ask_twice_offline.py` |
+| T16 | Bootstrap CIs and paired tests in every report table (`ledger_table.py` is a start) | Lead | P1 | 0 | mostly done: every table has intervals, and the main claim is tested between methods (`share_compare.py`, 26 Dec). Left: redo with T23 | `reports/` |
+| T17 | Paper outline, figure 1 (outcome mix by method), related-work list | Lead | P0 | 0 | related work done 2026-12-24 (`docs/RELATED_WORK.md`); figure 1 drafted 26 Dec; outline todo | `paper/` |
 | T18 | The main comparison on 300 fresh MATH-500 problems: base, awq-w3, rtn-w3, asvd-r95, wanda-50 + forced answers (`heldout.yaml`) | Lead (from B, 25 Dec) | P0 | 5.1 | **done** 26 Dec: the main claim holds, pruning is in between | `results-heldout/r1-1.5b/*` |
 | T19 | AWQ W3 again with other calibration text (`r1-awq-draws.yaml`): two more draws of Pile and three of R1's own chains, 61 blocks each, plus 128 blocks of Pile. Read with `scripts/calib_draws.py` | Lead | P0 | ~9 (cap 10) | done 2026-12-25 (six runs, 360/360, forced answers at all 5 budgets). Both claims hold | `results/r1-1.5b/awq-w3-pile-*`, `results/r1-1.5b/awq-w3-own61-*` |
 | T21 | AWQ W3 with 128 blocks of Pile, the amount Lotfi report: two more draws, then all three to 32k on MATH-500 (`r1-awq-128.yaml`). Read with `scripts/calib_draws.py`, questions 5–7 | Lead | P1 | ~8 (cap 10) | **done** 2026-12-26 (two draws 360/360 with forced answers, all three to 32k 200/200). Can't-stop claim holds; no clear effect of the amount; still differs from Lotfi | `results-32k-ext/r1-1.5b/awq-w3-pile-128*`, `results/r1-1.5b/awq-w3-pile-128-d*` |
@@ -543,6 +563,7 @@ One line per Kaggle session or local check. Newest at the bottom.
 | 2026-12-26 | Lead / jonraza15 (crs-run-lib) | r1-awq-lib.yaml | – | launched 17:10, 21 h left before it. Cap 10.5 h | e809715 (launch) |
 | 2026-12-26 | Lead / local | our AWQ against AutoAWQ 0.2.9 on two to four real layers of R1-1.5B | 0 | Not the same: no weight-based scaling, no begin-of-text tokens. Library-exact version written; it picks the same scales and clips | this commit |
 | 2026-12-26 | Lead / local CPU | entropy_stop_offline.py (T26) | 0 | pooled gap to a fixed limit −0.7 (−1.8 to +0.3): no better | this commit |
+| 2026-12-26 | Lead / local CPU | ask_twice_offline.py, share_compare.py, figure1.py | 0 | ask twice: +0.3 (−0.6 to +1.2), no better. Can't-stop share: low rank minus RTN +65 points (52 to 80) | this commit |
 | 2026-12-25 | Member A (reported in a message) | scale-7b.yaml baseline, rtn-w4, awq-w3 | not known | 287, 284 and 271 of 360 right, free runs. Files, logs and hours still to be pushed | branch saif |
 
 **Kaggle quota** (30 GPU-h per account per week; resets Saturday 05:00 PKT). On 2026-12-22, before
@@ -609,6 +630,7 @@ On 26 Dec 09:30 Kaggle showed sarfrazahmads with all 30 h of the new week unused
 | 2026-12-26 | Rules for T24–T26 are fixed before any run. Choices are made on the 300 fresh problems, tests on the main 360 | Otherwise the best of several versions would win by luck. Every idea has to beat forced@4k, a fixed limit or an equal-size control |
 | 2026-12-26 | The team is the lead and one member (A): T24 and T26 move to A too, and B's other open tasks (T07–T12, T14) have no owner for now | Said by the project lead. Corrects the line above |
 | 2026-12-26 | T26 is run by the lead, and stopping on entropy is dropped as our fix | It reads saved chains only and takes seconds. By the rule fixed beforehand it is NO BETTER THAN A FIXED LIMIT |
+| 2026-12-26 | "Ask twice" was fixed in the script before its results were seen, and is dropped | NO BETTER THAN A FIXED LIMIT. It is the fourth stopping rule to end there, and the headroom explains why |
 
 ## Rules
 

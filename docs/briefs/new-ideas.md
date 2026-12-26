@@ -119,6 +119,9 @@ before the rule fires keeps its own answer. A chain that never fires is forced a
 
 ## T24: push the model to finish (Member A, after T25)
 
+**Note, 26 December:** even a perfect choice of stopping point adds only 4–5 points to forced@4k on the main 360 (LEDGER.md, finding 6).
+So expect "as good, cheaper" at best. Check with the lead before launching.
+
 **Question.** Instead of cutting the model off, can we make it want to finish? A cut can land in the middle of a step; a push lets
 the model choose a good moment.
 
