@@ -62,6 +62,8 @@ def job_name(job: dict) -> str:
         return f"bench__{job['model']}__{job['attn']}__c{job['concurrency']}"
     if job.get("kind") == "budget":
         return f"budget__{job['model']}__{job['setting']}"
+    if job.get("kind") == "swap":
+        return f"swap__{job['model']}__{job['setting']}__{job['fix']}"
     if job.get("kind") == "extend":
         return f"extend__{job['model']}__{job['setting']}__{job['results']}"
     name = f"{job['model']}__{job['setting']}__{job['fix']}__n{job['samples']}"
@@ -93,6 +95,14 @@ def forced_todo(jobs: list[dict], work: str = WORK, unfinished: list[dict] = ())
             seen.add(rd)
             todo.append((job, root))
     return todo
+
+
+def swap_args(job: dict, work: str = WORK) -> list[str]:
+    """Arguments of `crs.run swap` for one job."""
+    src = [x for root, problems in job["sources"] for x in ("--source", f"{work}/{root}", f"data/{problems}")]
+    return ["--model", job["model"], "--setting", job["setting"], "--writer", job["writer"], "--at", str(job["at"]),
+            "--max-tokens", str(job["max_tokens"]), *src, "--results", f"{work}/{job['results']}",
+            "--calib-results", f"{work}/results"]
 
 
 def forced_args(job: dict, root: str) -> list[str]:
@@ -227,6 +237,8 @@ def main() -> None:
                        "--max-tokens", str(job["max_tokens"]), "--from-results", RESULTS,
                        "--results", f"{WORK}/{job['results']}", "--chunk-size", str(job["chunk_size"]),
                        "--ckpt-dir", ck, *(["--problems", f"data/{job['problems']}"] if job.get("problems") else [])]
+            elif job.get("kind") == "swap":
+                cmd = [sys.executable, "-m", "crs.run", "swap", *swap_args(job), "--ckpt-dir", ck]
             elif job.get("kind") == "budget":
                 cmd = [sys.executable, "-m", "crs.run", "budget", "--model", job["model"], "--setting", job["setting"],
                        "--fix", "none", "--results", RESULTS, "--ckpt-dir", ck]

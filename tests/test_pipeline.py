@@ -199,7 +199,7 @@ def test_vote_run_gets_forced_answers_for_every_sample(tmp_path, tok, problems_f
     kw = dict(samples=2, results=tmp_path, backend=be, problems_file=problems_file)
     rd = generate_run("tiny", "base", "none", max_tokens=24, **kw)
     budget_run("tiny", "base", "none", budgets=[8], **kw)
-    score_runs([rd], problems_file)
+    score_runs([rd], [problems_file])
     rows, forced = list(iter_records(rd, "scored.jsonl")), list(iter_records(rd, "scored_budget_8.jsonl"))
     assert rd.name == "none-vote2" and {r["sample_idx"] for r in rows} == {0, 1}
     assert {r["rid"] for r in rows} == {r["rid"] for r in forced} and len({r["rid"] for r in rows}) == len(rows)

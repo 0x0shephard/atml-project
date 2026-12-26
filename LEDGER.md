@@ -535,6 +535,7 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T24 | Our fix, idea "push to finish": a bonus on `</think>` that grows with length, against a constant one and forced@4k (asvd-r95, wanda-50, rtn-w3, base). Rules in `docs/briefs/new-ideas.md` | – | – | ~11 | **dropped** 2026-12-26, never run (little room left for stopping rules, finding 6) | `results/r1-1.5b/*/end-*`, `results-heldout/r1-1.5b/{asvd-r95,base}/end-*` |
 | T25 | Our fix, idea "protect the stopping layers": asvd-r95 with 7 of 28 layers left at full size, four blocks against an evenly spread control. Rules in `docs/briefs/new-ideas.md` | A | P0 | ~8 | todo | `results-heldout/r1-1.5b/asvd-r95-keep-*`, `results/r1-1.5b/asvd-r95-keep-*` |
 | T26 | Our fix, idea "notice when thinking stops helping": stop on saved entropy, offline, against fixed limits at equal length. Rules in `docs/briefs/new-ideas.md` | Lead (from A, 26 Dec) | P1 | 0 | **done** 2026-12-26: no better than a fixed limit | `scripts/entropy_stop_offline.py` |
+| T27 | The swap test: after 2,048 thinking tokens, full-size and shrunk model continue each other's thinking (`r1-swap.yaml`): asvd-r95 (main pair), rtn-w3 (contrast), asvd-r95 at 1,024. Read with `scripts/swap_test.py` | Lead | P0 | ~5–6 (cap 8.2) | ready 2026-12-26, waiting for a go-ahead. AWQ group waits for T23 | `results-swap/r1-1.5b/*` |
 | T20 | GPTQ W3 on R1-1.5B, the method shared by Lotfi, Felicio and Shin | Lead | P1 | ~3 | proposed 2026-12-24 (needs GPTQ code) | `results/r1-1.5b/gptq-w3-g128` |
 
 ## Run log
@@ -642,6 +643,8 @@ On 26 Dec 09:30 Kaggle showed sarfrazahmads with all 30 h of the new week unused
 | 2026-12-26 | T26 is run by the lead, and stopping on entropy is dropped as our fix | It reads saved chains only and takes seconds. By the rule fixed beforehand it is NO BETTER THAN A FIXED LIMIT |
 | 2026-12-26 | "Ask twice" was fixed in the script before its results were seen, and is dropped | NO BETTER THAN A FIXED LIMIT. It is the fourth stopping rule to end there, and the headroom explains why |
 | 2026-12-26 | T24 (a growing push on `</think>`) is dropped without a run | Decided by the project lead. A perfect stopping point adds only 4–5 points to forced@4k, so T24 could at best match it more cheaply, for ~11 GPU-h. The hours go to 7B |
+| 2026-12-26 | T27's rules are fixed before any swapped chain exists (`scripts/swap_test.py`) | THE MODEL / THE TEXT / BOTH from the model part's share of the gap in finishing. 298 problems for the main pair; simulated, it names the right cause in over 90% of cases when the split is 75 to 25 |
+| 2026-12-26 | The swap uses only problems where both models are still thinking at the swap; the saved runs are the unswapped cells | Both directions then cover the same problems, and no chain has to be generated twice |
 
 ## Rules
 

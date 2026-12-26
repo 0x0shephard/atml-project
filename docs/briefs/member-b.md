@@ -83,7 +83,7 @@ Three weak spots a reviewer will attack, and your task for each:
   what the run tests, how long it takes, and what each outcome would mean. Then wait for their go.
 - **Keep the ledger.** After every pulled session, follow the ledger rules: snapshot, task
   status, a Run log line (also for failed sessions), and Decisions for any setting change.
-- **Run the tests.** Run `.venv/bin/python -m pytest -q` before every commit; 63 tests pass
+- **Run the tests.** Run `.venv/bin/python -m pytest -q` before every commit; 66 tests pass
   today.
 - **Stop and ask the lead** before changing scoring, sampling, prompts, the detector rule or any
   setting definition. Those would change every existing result.

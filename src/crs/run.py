@@ -316,6 +316,77 @@ def extend_run(model_key: str, setting: str, max_tokens: int, from_results: Path
     return rd
 
 
+def swap_run(model_key: str, setting: str, writer: str, at: int, max_tokens: int, sources: list[tuple[Path, Path]],
+             results: Path, other: str | None = None, calib_results: Path = DEFAULT_RESULTS, chunk_size: int = 20,
+             ckpt_dir: Path = DEFAULT_CKPT, backend: Backend | None = None) -> Path:
+    """The swap test (T27): ``setting`` continues the first ``at`` thinking tokens that ``writer`` wrote.
+
+    Only problems where BOTH models were still thinking after ``at`` tokens in their own saved runs are used, so
+    the two directions of a pair cover the same problems. ``other`` is the second model of the pair (default: the
+    writer). ``sources``: (results folder, problem file) pairs holding the saved runs. Each chain may reach
+    ``max_tokens`` in total, like the saved runs, whose own continuations are the two unswapped cells: sampling is
+    token by token, so they are draws from the same distribution as a continuation started at ``at``.
+    """
+    mcfg = config.models()[model_key]
+    gd = config.generation_defaults()
+    if writer == setting:
+        raise ValueError("the unswapped cells are the saved runs; writer and setting must differ")
+    rd = run_dir(results, model_key, setting, f"from-{writer}-{at}")
+    meta_file = rd / "meta.json"
+    if meta_file.exists():
+        old = {s.get("max_tokens") for s in json.loads(meta_file.read_text()).get("sessions", [])}
+        if old - {max_tokens}:
+            raise ValueError(f"{rd} holds results with max_tokens={sorted(old)}, not {max_tokens}")
+    out = RunWriter(rd)
+    done = out.done()
+    todo: list[tuple[dict, dict, list[int]]] = []  # (problem, writer's record, its first `at` tokens)
+    n_used = 0
+    for root, problems_file in sources:
+        probs = {p["id"]: p for p in data.load(problems_file)}
+        src = run_dir(root, model_key, writer, "none")
+        going = {r["problem_id"] for r in iter_records(run_dir(root, model_key, other or setting, "none"))
+                 if r["sample_idx"] == 0 and r["n_think_tokens"] > at}
+        recs = [r for r in iter_records(src)
+                if r["sample_idx"] == 0 and r["n_think_tokens"] > at and r["problem_id"] in going and r["problem_id"] in probs]
+        n_used += len(recs)
+        recs = [r for r in recs if r["problem_id"] not in done]
+        arrs = load_arrays(src, recs, ("ids",))
+        todo += [(probs[r["problem_id"]], r, arrs[r["rid"]]["ids"][:at].tolist()) for r in recs]
+    log.info("%s: %d/%d chains to continue from token %d", rd, len(todo), n_used, at)
+    if not n_used:
+        raise ValueError(f"no problem where both models are still thinking after {at} tokens: are the saved runs there?")
+    if not todo:
+        return rd
+    tok = load_tokenizer(mcfg.tokenizer_path)
+    tinfo = token_info(mcfg, tok, set(expand_wordlist(read_wordlist("handwritten"), tok).token_ids))
+    own = backend is None
+    if backend is None:
+        backend = open_backend(model_key, setting, max_tokens + 2048, calib_results, ckpt_dir)
+    spec = decode_spec(model_key, "none", tok, max_tokens - at, 1)
+    spec.seeds = [stable_seed(gd["seed"] + 2, p["id"]) for p, _r, _ids in todo]
+    saver = _Saver(out, gd.get("save_every", chunk_size), gd.get("save_every_s", 300))
+    stop, every = _stop_check(gd)
+    t_start, n_new = time.time(), 0
+
+    def done_one(i: int, o: list) -> None:
+        nonlocal n_new
+        p, _r, prefix = todo[i]
+        n_new += len(o[0].token_ids)
+        # no log-probs or entropies: the first part would be the writer's and the rest the continuing model's
+        g = GenResult(prefix + list(o[0].token_ids), None, None, o[0].finish_reason)
+        rec, a = build_record(p, model_key, setting, rd.name, 0, g, tok, tinfo)
+        rec.update({"writer": writer, "swapped_at": at})
+        saver.add(rec, a)
+
+    _stream(backend, [prompt_ids(p, mcfg, tok) + ids for p, _r, ids in todo], spec, done_one, stop, chunk_size, every)
+    saver.flush()
+    out.write_meta({"model": model_key, "setting": setting, "fix": rd.name, "samples": 1, "max_tokens": max_tokens, "writer": writer,
+                    "swapped_at": at, "n_problems": len(todo), "new_tokens": n_new, "seconds": time.time() - t_start})
+    if own:
+        backend.close()
+    return rd
+
+
 def budget_run(model_key: str, setting: str, fix: str, samples: int = 1, budgets: list[int] | None = None,
                results: Path = DEFAULT_RESULTS, ckpt_dir: Path = DEFAULT_CKPT, backend: Backend | None = None,
                backend_kind: str | None = None, problems_file: Path | None = None,
@@ -349,11 +420,10 @@ def budget_run(model_key: str, setting: str, fix: str, samples: int = 1, budgets
     return rd
 
 
-def score_runs(runs: list[Path], problems_file: Path | None = None) -> None:
+def score_runs(runs: list[Path], problems_files: list[Path] | None = None) -> None:
     from .extract.score import score_run
 
-    pf = problems_file or data.PROBLEMS_FILE
-    statements = {p["id"]: p["problem"] for p in data.load(pf)} if pf.exists() else {}
+    statements = {p["id"]: p["problem"] for pf in problems_files or [data.PROBLEMS_FILE] if pf.exists() for p in data.load(pf)}
     for run in runs:
         recs = list(iter_records(run))
         if not recs:
@@ -388,6 +458,14 @@ def expand_jobs(spec_file: str | Path) -> tuple[list[dict[str, Any]], dict[str, 
                     if g.get("problems"):
                         job["problems"] = g["problems"]
                     jobs.append(job)
+            continue
+        if g.get("kind") == "swap":  # each model of a pair continues the other's half-finished thinking (T27)
+            for m in g["models"]:
+                for a, b in g["pairs"]:
+                    for setting, writer in ((b, a), (a, b)):
+                        jobs.append({"group": g["name"], "kind": "swap", "model": m, "setting": setting, "writer": writer,
+                                     "fix": f"from-{writer}-{g['at']}", "samples": 1, "at": g["at"], "max_tokens": g["max_tokens"],
+                                     "results": g["results"], "sources": g["sources"]})
             continue
         if g.get("kind") == "budget":  # forced answers at every budget for finished no-fix runs
             for m in g["models"]:
@@ -457,13 +535,24 @@ def main(argv: list[str] | None = None) -> None:
     e.add_argument("--from-results", type=Path, default=DEFAULT_RESULTS)
     e.add_argument("--chunk-size", type=int, default=20)
 
+    sw = sub.add_parser("swap", help="let one model continue the half-finished thinking of another (T27)")
+    sw.add_argument("--model", required=True, choices=list(config.models()))
+    sw.add_argument("--setting", required=True, choices=list(config.settings()), help="the model that continues")
+    sw.add_argument("--writer", required=True, choices=list(config.settings()), help="the model that wrote the first part")
+    sw.add_argument("--at", type=int, required=True, help="hand over after this many thinking tokens")
+    sw.add_argument("--max-tokens", type=int, required=True, help="limit for the whole chain, as in the saved runs")
+    sw.add_argument("--source", nargs=2, action="append", required=True, metavar=("RESULTS", "PROBLEMS"))
+    sw.add_argument("--results", type=Path, required=True)
+    sw.add_argument("--calib-results", type=Path, default=DEFAULT_RESULTS)
+    sw.add_argument("--ckpt-dir", type=Path, default=DEFAULT_CKPT)
+
     b = sub.add_parser("budget", help="evaluate smaller thinking budgets by truncation")
     common(b)
     b.add_argument("--budgets", type=int, nargs="*", default=None)
 
     s = sub.add_parser("score", help="extract answers and label failures")
     s.add_argument("--runs", nargs="+", required=True, help="run directories or glob patterns")
-    s.add_argument("--problems", type=Path, default=None, help="problem file, for runs not on data/problems.jsonl")
+    s.add_argument("--problems", type=Path, nargs="+", default=None, help="problem file(s), for runs not on data/problems.jsonl")
 
     j = sub.add_parser("judge", help="judge-model confirmation of scan hits (GPU)")
     j.add_argument("--runs", nargs="+", required=True)
@@ -508,6 +597,9 @@ def main(argv: list[str] | None = None) -> None:
             ap.error("extend only supports --fix none --samples 1")
         extend_run(a.model, a.setting, a.max_tokens, a.from_results, a.results, a.chunk_size, a.ckpt_dir,
                    problems_file=a.problems)
+    elif a.cmd == "swap":
+        swap_run(a.model, a.setting, a.writer, a.at, a.max_tokens, [(Path(r), Path(p)) for r, p in a.source], a.results,
+                 calib_results=a.calib_results, ckpt_dir=a.ckpt_dir)
     elif a.cmd == "bench":
         bench_run(a.model, a.attn, a.concurrency, a.gen_tokens, a.results, a.ckpt_dir)
     elif a.cmd == "budget":

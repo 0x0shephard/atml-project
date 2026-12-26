@@ -1,0 +1,45 @@
+# T27, the swap test: what makes a shrunk model unable to stop, the model itself or the thinking it has written?
+#
+# After 2,048 thinking tokens we swap: the full-size model continues the shrunk model's thinking, and the shrunk model
+# continues the full-size model's. Same limit as the saved runs (8,192 tokens in total). Only problems where both models
+# are still thinking at the swap. The two unswapped cells are the saved runs. Rules: scripts/swap_test.py (fixed first).
+#   KERNEL=crs-run-swap HOURS=8 POST_HOURS=0.2 kaggle/push.sh <user> r1-swap.yaml swap-lowrank swap-rtn swap-lowrank-early
+# Estimate: ~5-6 h on two GPUs (about 9M new tokens at the main runs' speed). Jobs run top to bottom, so the main pair comes first.
+# Score with:  .venv/bin/python -m crs.run score --runs 'results-swap/*/*/*' \
+#                --problems data/problems.jsonl data/problems_math500_heldout.jsonl
+groups:
+  - name: swap-lowrank         # the main pair: low rank is mostly a stopping failure
+    kind: swap
+    models: [r1-1.5b]
+    pairs: [[base, asvd-r95]]
+    at: 2048
+    max_tokens: 8192
+    results: results-swap
+    sources: &all [[results, problems.jsonl], [results-heldout, problems_math500_heldout.jsonl]]
+
+  - name: swap-rtn             # the contrast: plain rounding mostly does real damage
+    kind: swap
+    models: [r1-1.5b]
+    pairs: [[base, rtn-w3-g128]]
+    at: 2048
+    max_tokens: 8192
+    results: results-swap
+    sources: *all
+
+  - name: swap-lowrank-early   # does the answer depend on when we swap?
+    kind: swap
+    models: [r1-1.5b]
+    pairs: [[base, asvd-r95]]
+    at: 1024
+    max_tokens: 8192
+    results: results-swap
+    sources: *all
+
+  - name: swap-awq-lib         # only after T23: needs its results, which exist for the main 360 problems only
+    kind: swap
+    models: [r1-1.5b]
+    pairs: [[base, awq-w3-lib-d0], [base, awq-w3-lib-d1], [base, awq-w3-lib-d2]]
+    at: 2048
+    max_tokens: 8192
+    results: results-swap
+    sources: [[results, problems.jsonl]]

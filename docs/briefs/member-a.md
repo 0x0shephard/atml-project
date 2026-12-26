@@ -83,7 +83,7 @@ The hours for 7B are guesses: nothing this size has run yet. The speed test in T
   what the run tests, how long it takes, and what each outcome would mean. Then wait for their go.
 - **Keep the ledger.** After every pulled session, follow the ledger rules: snapshot, task
   status, a Run log line (also for failed sessions), and Decisions for any setting change.
-- **Run the tests.** Run `.venv/bin/python -m pytest -q` before every commit; 63 tests pass
+- **Run the tests.** Run `.venv/bin/python -m pytest -q` before every commit; 66 tests pass
   today. Add tests for new logic.
 - **Stop and ask the lead** if a change would alter results for the existing 1.5B/1.7B runs:
   sampling, scoring, prompts or the compression code paths those runs use.
