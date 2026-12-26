@@ -7,9 +7,9 @@ to be unclear or impossible, ask the lead before looking at results.
 |---|---|---|---|
 | **T25** | Shrink the layers that control stopping less than the others | **Member A** | ~8 |
 | **T26** | Notice from the model's certainty that more thinking is not helping, and stop | **Done** by the lead, 26 Dec: no better than a fixed limit | 0 |
-| **T24** | Make "I'm done thinking" slowly more likely the longer the model thinks | **Member A** | ~11 |
+| **T24** | Make "I'm done thinking" slowly more likely the longer the model thinks | **Dropped**, 26 Dec, never run | – |
 
-**Order:** T25 first, then T24. T26 is done.
+**Only T25 is left to do.** T26 is done and T24 is dropped.
 
 Read `CLAUDE.md`, `LEDGER.md` and your own brief first; its hard rules (own folders, no credentials, explain each launch,
 run the tests, commit with explicit paths) apply here too.
@@ -117,10 +117,10 @@ before the rule fires keeps its own answer. A chain that never fires is forced a
 
 ---
 
-## T24: push the model to finish (Member A, after T25)
+## T24: push the model to finish (dropped, 26 December: don't run it)
 
 **Note, 26 December:** even a perfect choice of stopping point adds only 4–5 points to forced@4k on the main 360 (LEDGER.md, finding 6).
-So expect "as good, cheaper" at best. Check with the lead before launching.
+So T24 could be "as good, cheaper" at best, and the lead dropped it. The plan is kept for the record.
 
 **Question.** Instead of cutting the model off, can we make it want to finish? A cut can land in the middle of a step; a push lets
 the model choose a good moment.

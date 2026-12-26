@@ -4,12 +4,11 @@
 > finding 3). Don't start new `awq-*` runs until the lead has the result of T23. Forced answers for your finished 7B AWQ run wait
 > too. Everything else goes on: push the 7B files, forced answers for `base`, then `rtn-w3-g128`.
 
-> **New tasks, T25 and T24 (26 December): test two ideas for our own fix.** Full instructions: `docs/briefs/new-ideas.md`.
-> They use R1-1.5B and no AWQ. Your order from now on:
+> **New task, T25 (26 December): test an idea for our own fix.** Full instructions: `docs/briefs/new-ideas.md`.
+> It uses R1-1.5B and no AWQ. Your order from now on:
 > 1. Push the finished 7B result files.
 > 2. **T25** (~8 GPU-h): shrink the layers that control stopping less than the others.
 > 3. 7B: forced answers for `base`, then `rtn-w3-g128` free and forced.
-> 4. **T24** (~11 GPU-h): push the model to finish.
 
 You are working in the `atml-project` repository, a research harness that studies how compressed
 reasoning LLMs fail. Your job is the **scale-up workstream (W2)**: make the pipeline run 7–8B
