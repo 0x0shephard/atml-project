@@ -19,7 +19,7 @@ the same commit as the results it describes. Rules are at the bottom.
 - **Team plan and briefs for each member:** [docs/TEAM_PLAN.md](docs/TEAM_PLAN.md).
 
 _Last updated: 2026-12-26, 14:25 (Lead): "AWQ W3 with general text mostly can't stop" now holds in six calibration draws (T21).
-**Correction:** the amount of general text does not matter; that came from one lucky draw. So Lotfi's amount doesn't explain
+**Correction:** more general text shows no clear effect; the gain we reported came from one lucky draw. So Lotfi's amount doesn't explain
 why our AWQ W3 is worse than theirs. T22's third and last draw waits in Kaggle's queue on sarfrazahmads since 12:42._
 
 ## Status at a glance
@@ -132,7 +132,7 @@ Each finding cites the run folders it comes from.
      - **"The text changes stopping more than knowledge": HOLDS.** At 61 blocks, own chains beat Pile by 22.5 points free
        (17.5 to 27.7) but 3.3 forced (−0.2 to 6.8). At 128 blocks (one own-chains draw, three of Pile):
        24.3 free (14.0 to 33.3), 1.3 forced (−3.6 to 6.1).
-     - **The amount does NOT matter (corrected 26 Dec, T21).** 128 against 61 blocks of Pile, three draws of each: −1.7 free
+     - **The amount makes no clear difference (corrected 26 Dec, T21).** 128 against 61 blocks of Pile, three draws of each: −1.7 free
        (−10.3 to +8.9), +1.5 forced (−3.0 to +5.8). The +12.5 we reported from T19 was one lucky draw (28.6, against 11.1 and
        12.5 for the next two). For own chains, one draw at 128: −0.6 free (−5.6 to 4.2).
      - **Which text is drawn matters a lot:** Pile draws run from 11.1 to 28.6% right when free, but only 50.8 to 56.7% when
@@ -368,7 +368,7 @@ inflated for short answers like "2"; it is an upper bound on a lenient judge.
 4. **Remaining differences from their setup** (T02 rules out the length limit as the reason for our
    lower accuracy: 16.5% against their 47.0% at 32k):
    - AWQ calibration: theirs is Pile general text. **Done 26 Nov:** our main AWQ settings now use
-     Pile too, and `awq-w3-g128-ind` keeps in-domain chains for comparison. The amount is ruled out too (T21).
+     Pile too, and `awq-w3-g128-ind` keeps in-domain chains for comparison. The amount doesn't close the gap either (T21).
    - Our own AWQ code against the library they used: not compared yet.
    - The luck of the calibration draw: ours range from 9 to 39% at 32k.
    - The GPT-5 judge against our rule.
@@ -473,7 +473,7 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T17 | Paper outline, figure 1 (outcome mix by method), related-work list | Lead | P0 | 0 | related work done 2026-12-24 (`docs/RELATED_WORK.md`); outline and figure todo | `paper/` |
 | T18 | The main comparison on 300 fresh MATH-500 problems: base, awq-w3, rtn-w3, asvd-r95, wanda-50 + forced answers (`heldout.yaml`) | Lead (from B, 25 Dec) | P0 | 5.1 | **done** 26 Dec: the main claim holds, pruning is in between | `results-heldout/r1-1.5b/*` |
 | T19 | AWQ W3 again with other calibration text (`r1-awq-draws.yaml`): two more draws of Pile and three of R1's own chains, 61 blocks each, plus 128 blocks of Pile. Read with `scripts/calib_draws.py` | Lead | P0 | ~9 (cap 10) | done 2026-12-25 (six runs, 360/360, forced answers at all 5 budgets). Both claims hold | `results/r1-1.5b/awq-w3-pile-*`, `results/r1-1.5b/awq-w3-own61-*` |
-| T21 | AWQ W3 with 128 blocks of Pile, the amount Lotfi report: two more draws, then all three to 32k on MATH-500 (`r1-awq-128.yaml`). Read with `scripts/calib_draws.py`, questions 5–7 | Lead | P1 | ~8 (cap 10) | **done** 2026-12-26 (two draws 360/360 with forced answers, all three to 32k 200/200). Can't-stop claim holds; the amount doesn't matter; still differs from Lotfi | `results-32k-ext/r1-1.5b/awq-w3-pile-128*`, `results/r1-1.5b/awq-w3-pile-128-d*` |
+| T21 | AWQ W3 with 128 blocks of Pile, the amount Lotfi report: two more draws, then all three to 32k on MATH-500 (`r1-awq-128.yaml`). Read with `scripts/calib_draws.py`, questions 5–7 | Lead | P1 | ~8 (cap 10) | **done** 2026-12-26 (two draws 360/360 with forced answers, all three to 32k 200/200). Can't-stop claim holds; no clear effect of the amount; still differs from Lotfi | `results-32k-ext/r1-1.5b/awq-w3-pile-128*`, `results/r1-1.5b/awq-w3-pile-128-d*` |
 | T22 | Our method: AWQ W3 calibrated on the moments where the full-size model stops thinking, against the middle of the same chains, two draws each (`r1-awq-stop.yaml`). Read with `scripts/stop_calib.py` | Lead | P0 | ~6.5 (cap 8.5) | two draws done 2026-12-26 (four runs, 360/360, forced answers at all 5 budgets): NO CLEAR DIFFERENCE. Third and last draw (`r1-awq-stop2.yaml`) launched 12:42 PKT, sarfrazahmads/crs-run-e | `results/r1-1.5b/awq-w3-stop-*`, `results/r1-1.5b/awq-w3-mid-*` |
 | T20 | GPTQ W3 on R1-1.5B, the method shared by Lotfi, Felicio and Shin | Lead | P1 | ~3 | proposed 2026-12-24 (needs GPTQ code) | `results/r1-1.5b/gptq-w3-g128` |
 
