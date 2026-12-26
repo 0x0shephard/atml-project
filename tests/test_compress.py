@@ -325,3 +325,31 @@ def test_stop_calib_settings_and_verdicts():
     assert verdict((.10, .02, .18), (.08, .02, .12)) == ("HELPS", False)
     assert verdict((.04, -.02, .10), (.0, -.03, .03)) == ("NO CLEAR DIFFERENCE", False)
     assert verdict((-.10, -.2, -.01), (.0, -.03, .03)) == ("HURTS", False)
+
+
+def test_autoawq_impl_and_bos(tiny, tmp_path):
+    """The library-exact AWQ covers every linear, rounds to 2**bits levels and leaves the model as it was until the
+    caller writes back; `bos` puts one begin-of-text token before every calibration document."""
+    import json
+
+    from crs.compress.apply import pile_batches
+    from crs.compress.awq_ref import iter_autoawq
+
+    calib = [torch.randint(0, 1000, (1, 48)) for _ in range(2)]
+    before = {n: m.weight.clone() for n, m in target_linears(tiny).items()}
+    new = dict(iter_autoawq(tiny, calib, 3, 32))
+    assert set(new) == set(before)
+    assert all(torch.equal(m.weight, before[n]) and not torch.equal(new[n], before[n]) for n, m in target_linears(tiny).items())
+    stats = compress_model(tiny, {"method": "awq", "impl": "autoawq", "bits": 3, "group_size": 32}, calib)
+    assert stats["n_linear"] == 14 and 0 <= stats["awq_mean_alpha"] < 1 and 0.5 <= stats["awq_mean_clip"] <= 1
+
+    class Tok:
+        bos_token_id = 7
+
+        def __call__(self, text, add_special_tokens=False):
+            return type("E", (), {"input_ids": [ord(c) for c in text]})()
+
+    pool = tmp_path / "pool.jsonl"
+    pool.write_text("".join(json.dumps({"text": "a" * 9}) + "\n" for _ in range(4)))
+    plain, with_bos = (pile_batches(Tok(), 4, 10, pool, bos=b) for b in (False, True))
+    assert len(plain) == 3 and len(with_bos) == 4 and all(b[0, 0] == 7 and (b == 7).sum() == 1 for b in with_bos)

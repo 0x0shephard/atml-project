@@ -26,6 +26,12 @@ settings:
   - {name: awq-w3-pile-d1,   family: wquant-awq-draws, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: pile, calib_blocks: 61, calib_draw: 1}}
   - {name: awq-w3-pile-d2,   family: wquant-awq-draws, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: pile, calib_blocks: 61, calib_draw: 2}}
   - {name: awq-w3-pile-128,  family: wquant-awq-draws, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: pile, calib_blocks: 128}}
+  # T23: AWQ exactly as the AutoAWQ library does it by default (compress/awq_ref.py, checked against the library on
+  # 2026-12-26): scales from activations AND weights, begin-of-text tokens in the calibration text, whole-block search.
+  # The awq-* settings above use our simpler version, which has none of these. 128 documents per draw, as the library.
+  - {name: awq-w3-lib-d0, family: wquant-awq-lib, severity: 2, backend: vllm, weight: {method: awq, impl: autoawq, bits: 3, group_size: 128, calib: pile, calib_bos: true, calib_draw: 0}}
+  - {name: awq-w3-lib-d1, family: wquant-awq-lib, severity: 2, backend: vllm, weight: {method: awq, impl: autoawq, bits: 3, group_size: 128, calib: pile, calib_bos: true, calib_draw: 1}}
+  - {name: awq-w3-lib-d2, family: wquant-awq-lib, severity: 2, backend: vllm, weight: {method: awq, impl: autoawq, bits: 3, group_size: 128, calib: pile, calib_bos: true, calib_draw: 2}}
   # T21: more draws at 128 blocks of Pile, the amount Lotfi et al. report. One such draw takes ~270 documents and
   # a draw starts calib_draw x 128 documents in, so 3 and 6 are the next starts that don't overlap draw 0.
   - {name: awq-w3-pile-128-d1, family: wquant-awq-draws, severity: 2, backend: vllm, weight: {method: awq, bits: 3, group_size: 128, calib: pile, calib_blocks: 128, calib_draw: 3}}

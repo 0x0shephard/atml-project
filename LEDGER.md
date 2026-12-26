@@ -18,9 +18,9 @@ the same commit as the results it describes. Rules are at the bottom.
   (late January) is possible only if the scale-up in W2 finishes by early January.
 - **Team plan and briefs for each member:** [docs/TEAM_PLAN.md](docs/TEAM_PLAN.md).
 
-_Last updated: 2026-12-26, 14:25 (Lead): "AWQ W3 with general text mostly can't stop" now holds in six calibration draws (T21).
-**Correction:** more general text shows no clear effect; the gain we reported came from one lucky draw. So Lotfi's amount doesn't explain
-why our AWQ W3 is worse than theirs. T22's third and last draw waits in Kaggle's queue on sarfrazahmads since 12:42._
+_Last updated: 2026-12-26, 16:15 (Lead): **our AWQ is not the AutoAWQ library's AWQ.** Ours leaves out the library's
+weight-based scaling and its begin-of-text tokens. A library-exact version is written and checked; T23 (its three draws)
+is prepared, not launched. Until then, every AWQ result here is about our simpler version. T22's last draw is running._
 
 ## Status at a glance
 
@@ -29,7 +29,7 @@ why our AWQ W3 is worse than theirs. T22's third and last draw waits in Kaggle's
 | W0 Code and pipeline | Lead | ~95% | Tensor-parallel for 7–8B models (part of W2) |
 | W1 Core results, 1.5B/1.7B | Lead / B | ~80% | Qwen3 leftovers, finishing base-hf |
 | W2 Scale-up to 7–8B | **A** | ~25% | 7B free runs reported (base, rtn-w4, awq-w3), not yet in the repo. Next: push them, forced answers for base and awq-w3, then rtn-w3 |
-| W3 Like-for-like with Lotfi (AWQ) | Lead | ~90% | T01, T02, T19 and T21 done. Open: why our AWQ W3 is worse than theirs (12–39% against 47%). First check our own AWQ code against the AutoAWQ library |
+| W3 Like-for-like with Lotfi (AWQ) | Lead | ~90% | T01, T02, T19 and T21 done. Open: why our AWQ W3 is worse than theirs (9–39% against 47%). Our AWQ code turned out to differ from the AutoAWQ library; T23 reruns with the exact recipe |
 | W4 Fixes: word penalty (theirs), stopping rule (ours) | Lead / B | ~55% | T13, T14a and T09a done. Next: choose our fix (T15) |
 | W5 Variance and fresh problems | **B** | ~45% | T18 (300 fresh problems) done by the Lead: the claim holds. B: T10 (4 samples) next, job file ready |
 | W6 Measurement validity (human labels, judge) | **B** | ~40% | 40-row human check, judge run |
@@ -86,6 +86,17 @@ Each finding cites the run folders it comes from.
      46% (16 to 71), so "mostly" is less certain for low rank than for AWQ W3 (62% on MATH-500, 53 to 72).
 3. **Lotfi's rise reproduces under their method (AWQ W3 on Pile), but not under plain rounding
    (RTN), and it is a failure to stop.** (T01, 22 Dec, 8k limit; `results/r1-1.5b/awq-*/none`)
+   - **⚠ Found 26 Dec: our AWQ is a simpler version, not what the AutoAWQ library does by default.** This touches every `awq-*`
+     run so far (T01, T02, T13, T14a, T18, T19, T21, T22 and Member A's 7B run). Checked against library version 0.2.9:
+     - **Scales:** the library uses activations and weights ("duo scaling", on by default). Ours uses activations only, which is
+       the formula of the AWQ paper and the library's `duo_scaling=False`.
+     - **Calibration text:** the library puts a begin-of-text token before each document. Ours doesn't.
+     - **Search:** the library scores whole attention/MLP blocks on all tokens. Ours scores single layers on a sample.
+     - **Size of the difference:** on real layers, our weights differ from the library's by about as much as the library's differ
+       from full size (0.6 to 1.5 times).
+     - **What it means:** the results stay valid for *our* AWQ, but don't write "as Lotfi" or "AutoAWQ" about them. Whether the
+       can't-stop finding holds for the library's AWQ is open until T23. We assume, but don't know, that Lotfi used it.
+     - The exact version is `src/crs/compress/awq_ref.py` (`impl: autoawq`), with settings `awq-w3-lib-d0..d2`.
    - **AWQ W3 on Pile (as Lotfi):** had-it share **53%** (161 of 302 errors, 95% CI 48–59%), against
      26% (18–34%) at full size. On MATH-500 alone, 64% (110 of 173) against 36% (16 of 45).
    - **It gets only 16.1% right, because 80% of its chains never finish.** 159 of the 161 had-it
@@ -147,8 +158,8 @@ Each finding cites the run folders it comes from.
        | Lotfi et al. | 47.0 | 265 of 500 problems | 52% |
 
        Right: −26.8 points (−40.5 to −10.4): **DIFFERS**. Had-it: +9.3 (+0.5 to +18.1): **DIFFERS**, ours is higher. The rise
-       itself is there in every draw (26% at full size). Our AWQ is our own code after AutoAWQ's defaults, never compared with
-       the library itself: that is the first thing to check.
+       itself is there in every draw (26% at full size). Our AWQ differs from the AutoAWQ
+       library (see the warning at the top of this finding), which may be part of the reason (T23).
      - **Two weak spots of the own-chains text** (found 26 Dec): it never contains the end-of-thinking marker, because the saved
        thinking and answer are joined without it, and its chains come from the evaluation problems. T22 fixes both.
      - **The own-chains gain is not a leak from the evaluation problems** (T22, 26 Dec, worked out after the runs). Chains from
@@ -369,7 +380,7 @@ inflated for short answers like "2"; it is an upper bound on a lenient judge.
    lower accuracy: 16.5% against their 47.0% at 32k):
    - AWQ calibration: theirs is Pile general text. **Done 26 Nov:** our main AWQ settings now use
      Pile too, and `awq-w3-g128-ind` keeps in-domain chains for comparison. The amount doesn't close the gap either (T21).
-   - Our own AWQ code against the library they used: not compared yet.
+   - **Our own AWQ code: it differs from the AutoAWQ library** (26 Dec, finding 3). T23 tests whether that is the reason.
    - The luck of the calibration draw: ours range from 9 to 39% at 32k.
    - The GPT-5 judge against our rule.
    - 200 against 500 MATH-500 problems.
@@ -475,6 +486,7 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T19 | AWQ W3 again with other calibration text (`r1-awq-draws.yaml`): two more draws of Pile and three of R1's own chains, 61 blocks each, plus 128 blocks of Pile. Read with `scripts/calib_draws.py` | Lead | P0 | ~9 (cap 10) | done 2026-12-25 (six runs, 360/360, forced answers at all 5 budgets). Both claims hold | `results/r1-1.5b/awq-w3-pile-*`, `results/r1-1.5b/awq-w3-own61-*` |
 | T21 | AWQ W3 with 128 blocks of Pile, the amount Lotfi report: two more draws, then all three to 32k on MATH-500 (`r1-awq-128.yaml`). Read with `scripts/calib_draws.py`, questions 5–7 | Lead | P1 | ~8 (cap 10) | **done** 2026-12-26 (two draws 360/360 with forced answers, all three to 32k 200/200). Can't-stop claim holds; no clear effect of the amount; still differs from Lotfi | `results-32k-ext/r1-1.5b/awq-w3-pile-128*`, `results/r1-1.5b/awq-w3-pile-128-d*` |
 | T22 | Our method: AWQ W3 calibrated on the moments where the full-size model stops thinking, against the middle of the same chains, two draws each (`r1-awq-stop.yaml`). Read with `scripts/stop_calib.py` | Lead | P0 | ~6.5 (cap 8.5) | two draws done 2026-12-26 (four runs, 360/360, forced answers at all 5 budgets): NO CLEAR DIFFERENCE. Third and last draw (`r1-awq-stop2.yaml`) launched 12:42 PKT, sarfrazahmads/crs-run-e | `results/r1-1.5b/awq-w3-stop-*`, `results/r1-1.5b/awq-w3-mid-*` |
+| T23 | AWQ W3 exactly as the AutoAWQ library makes it: three draws of Pile, forced answers, all three to 32k on MATH-500 (`r1-awq-lib.yaml`). Read with `scripts/calib_draws.py`, questions 8–10 | Lead | P0 | ~9 (cap 10.5) | ready 2026-12-26, waiting for a go-ahead | `results/r1-1.5b/awq-w3-lib-*`, `results-32k-ext/r1-1.5b/awq-w3-lib-*` |
 | T20 | GPTQ W3 on R1-1.5B, the method shared by Lotfi, Felicio and Shin | Lead | P1 | ~3 | proposed 2026-12-24 (needs GPTQ code) | `results/r1-1.5b/gptq-w3-g128` |
 
 ## Run log
@@ -510,6 +522,7 @@ One line per Kaggle session or local check. Newest at the bottom.
 | 2026-12-26 | Lead / sarfrazahmads (crs-run-d) | r1-awq-stop.yaml | 6.7 | all 4 done, with forced answers. Right free: stop 36.1% and 45.3%, middle 39.2% and 34.7%. Forced@4k: 57.2, 55.0, 51.4, 54.4. Calibration text: the first 122 of 234 long-enough chains from T18 | 965b514 (launch) |
 | 2026-12-26 | Lead / jonraza15 (crs-run) | r1-awq-128.yaml | 8.9 | all 5 jobs done. New draws 11.1% and 12.5% free, 50.8% and 52.8% forced@4k; at 32k 39.0, 12.5 and 9.0% (MATH-500) | cdac106 (launch) |
 | 2026-12-26 | Lead / sarfrazahmads (crs-run-e) | r1-awq-stop2.yaml | – | launched 12:42, 30 h left before it. Cap 5 h. Third draw of T22: chains 123–183 of the pool, none used before | 110f9f3 (launch) |
+| 2026-12-26 | Lead / local | our AWQ against AutoAWQ 0.2.9 on two to four real layers of R1-1.5B | 0 | Not the same: no weight-based scaling, no begin-of-text tokens. Library-exact version written; it picks the same scales and clips | this commit |
 | 2026-12-25 | Member A (reported in a message) | scale-7b.yaml baseline, rtn-w4, awq-w3 | not known | 287, 284 and 271 of 360 right, free runs. Files, logs and hours still to be pushed | branch saif |
 
 **Kaggle quota** (30 GPU-h per account per week; resets Saturday 05:00 PKT). On 2026-12-22, before
@@ -569,6 +582,9 @@ On 26 Dec 09:30 Kaggle showed sarfrazahmads with all 30 h of the new week unused
 | 2026-12-26 | Withdrawn: "more general text breaks the model less" | T21, by the rule fixed on 25 Dec: −1.7 points free (−10.3 to +8.9) over three draws of each amount. The first claim rested on one draw |
 | 2026-12-26 | The kind-of-text effect at 128 blocks is 24.3 points free (14.0 to 33.3), not 13.1 | It now uses all three Pile draws. At 61 blocks it stays 22.5 |
 | 2026-12-26 | Don't quote any AWQ W3 number from a single calibration draw without saying so | Pile draws range from 11.1 to 28.6% right. This includes Member A's 7B run |
+| 2026-12-26 | Add `impl: autoawq` as a separate version; the old `awq-*` settings keep their meaning | Earlier results must stay reproducible. The old version is also a real variant: the AWQ paper's own formula |
+| 2026-12-26 | No new AWQ runs with the old version until T23 is in (T10's `awq-w3-g128` and T04's and T09's AWQ settings wait) | If the library's AWQ behaves differently, the paper's main AWQ rows must be redone with it |
+| 2026-12-26 | T23's rules are fixed before its runs (`calib_draws.py`, 8–10) | Can't-stop share above 50% in all three draws, and the same test against Lotfi as T21 |
 
 ## Rules
 

@@ -24,6 +24,14 @@ T21, written 2026-12-25 before its runs (one draw at 128 blocks, awq-w3-pile-128
 7. At the 32k limit on MATH-500, against Lotfi's 47.0% right (235 of 500) and 52% had-it share (139 of 265 errors):
    our mean over the 128-block draws minus theirs, with the sampling error of both. MATCHES if the interval
    includes 0, otherwise DIFFERS. A match with few draws means "not told apart", not "equal".
+
+T23, written 2026-12-26 before its runs. Everything above used our own, simpler AWQ; the awq-w3-lib-* runs use the
+AutoAWQ library's exact recipe (compress/awq_ref.py), on 128 documents of general text per draw:
+
+8. Does "AWQ W3 with general text mostly can't stop" hold for the library's AWQ? The same rule as in 2.
+9. Library's version minus ours (61 blocks), free and forced, three draws of each. LESS DAMAGED if the free interval
+   is above zero, MORE DAMAGED if below, otherwise NO CLEAR DIFFERENCE.
+10. The library's version at 32k against Lotfi et al.: the same rule as in 7.
 """
 from __future__ import annotations
 
@@ -37,6 +45,7 @@ from recovery import recovery
 PILE = ["awq-w3-g128", "awq-w3-pile-d1", "awq-w3-pile-d2"]
 OWN = ["awq-w3-own61-d0", "awq-w3-own61-d1", "awq-w3-own61-d2"]
 PILE128 = ["awq-w3-pile-128", "awq-w3-pile-128-d1", "awq-w3-pile-128-d2"]
+LIB = ["awq-w3-lib-d0", "awq-w3-lib-d1", "awq-w3-lib-d2"]
 AMOUNT = [("general text", "awq-w3-pile-128", "awq-w3-g128"), ("own reasoning", "awq-w3-g128-ind", "awq-w3-own61-d0")]
 
 Runs = dict[str, dict[str, tuple[int, int]]]  # setting -> problem -> (right free, right forced)
@@ -103,7 +112,7 @@ def main() -> None:
     d = Path(a.root) / "r1-1.5b"
     runs: Runs = {}
     cut: dict[str, dict[str, int]] = {}
-    for s in ["base", *PILE, *OWN, *PILE128, "awq-w3-g128-ind"]:
+    for s in ["base", *PILE, *OWN, *PILE128, "awq-w3-g128-ind", *LIB]:
         ps = [d / s / "none" / f for f in ("scored.jsonl", f"scored_budget_{a.budget}.jsonl")]
         free, forced = (load(p) if p.exists() else {} for p in ps)
         ids = [i for i in free.keys() & forced.keys() if not a.math500 or free[i]["source"] == "math500"]
@@ -143,14 +152,26 @@ def main() -> None:
             print("6. General text, 128 minus 61 blocks, all draws: free {:+.1f} ({:+.1f} to {:+.1f}), ".format(*(100 * x for x in free))
                   + "forced {:+.1f} ({:+.1f} to {:+.1f}): ".format(*(100 * x for x in forced))
                   + ("HOLDS" if free[1] > 0 else "DOES NOT HOLD"))
+    lib = [s for s in LIB if s in runs]
+    if len(lib) > 1:
+        print(f"8. Library's AWQ, general text, {len(lib)} draws: {verdict_draws([share[s] for s in lib])}")
+        free, forced = text_gap(runs, ids, pile, lib)
+        print("9. Library's AWQ minus ours: free {:+.1f} ({:+.1f} to {:+.1f}), ".format(*(100 * x for x in free))
+              + "forced {:+.1f} ({:+.1f} to {:+.1f}): ".format(*(100 * x for x in forced))
+              + ("LESS DAMAGED" if free[1] > 0 else "MORE DAMAGED" if free[2] < 0 else "NO CLEAR DIFFERENCE"))
+    for q, label, names in ((7, "at 128 blocks", PILE128), (10, "of the library's AWQ", LIB)):
+        against(a.long, q, label, names)
+
+
+def against(root: str, q: int, label: str, names: list[str]) -> None:
     long = {}
-    for s in PILE128:
-        p = Path(a.long) / "r1-1.5b" / s / "none" / "scored.jsonl"
+    for s in names:
+        p = Path(root) / "r1-1.5b" / s / "none" / "scored.jsonl"
         if p.exists():
             long[s] = {i: (int(r["correct"]), int(bool(r.get("had_correct_scan")))) for i, r in load(p).items()
                        if r["source"] == "math500"}
     if long:
-        print(f"7. 32k limit, MATH-500, {len(long)} draw(s) at 128 blocks, against Lotfi et al.:")
+        print(f"{q}. 32k limit, MATH-500, {len(long)} draw(s) {label}, against Lotfi et al.:")
         for name, (d, lo, hi) in against_lotfi(long).items():
             print(f"   {name}: {100 * d:+.1f} points ({100 * lo:+.1f} to {100 * hi:+.1f}): "
                   + ("MATCHES" if lo <= 0 <= hi else "DIFFERS"))

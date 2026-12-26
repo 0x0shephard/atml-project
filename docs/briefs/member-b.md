@@ -1,5 +1,9 @@
 # Brief for Member B's agent: robustness, controls and measurement checks
 
+> **Hold AWQ runs (26 December).** Our AWQ code turned out to differ from the AutoAWQ library that others use (LEDGER.md,
+> finding 3). Don't start new `awq-*` runs until the lead has the result of T23. For T10, run `base` and `rtn-w3-g128` first and
+> leave out `awq-w3-g128`; for T09, leave out `awq-w4-g128`. T11 (labelling) and T07 + T08 go on as planned.
+
 You are working in the `atml-project` repository, a research harness that studies how compressed
 reasoning LLMs fail. Your job is to make every number in the paper **defensible**:
 - check the answer detector against human labels;

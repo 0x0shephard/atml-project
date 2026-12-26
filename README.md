@@ -149,6 +149,8 @@ The report writes:
 - **Wanda calibration.** Activation norms come from one pass through the dense model, not
   Wanda's layer-by-layer pass. Calibration text is the baseline's own reasoning chains,
   falling back to wikitext.
+- **Two AWQ versions.** `compress/awq.py` is our simpler one (scales from activations only), used by all `awq-*` settings
+  before T23. `compress/awq_ref.py` (`impl: autoawq`, settings `awq-w3-lib-*`) follows the AutoAWQ library exactly.
 - **AWQ calibration.** `awq-w3/w4-g128` follow AutoAWQ's recipe on Pile validation text, as
   Lotfi et al. did: the first 128 documents under 512 tokens, joined and cut into 512-token
   blocks. The text pool is `data/calib/pile_val_pool.jsonl`, built once by

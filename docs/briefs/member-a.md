@@ -1,5 +1,9 @@
 # Brief for Member A's agent: scale the study to 7–8B models
 
+> **Hold AWQ runs (26 December).** Our AWQ code turned out to differ from the AutoAWQ library that others use (LEDGER.md,
+> finding 3). Don't start new `awq-*` runs until the lead has the result of T23. Forced answers for your finished 7B AWQ run wait
+> too. Everything else goes on: push the 7B files, forced answers for `base`, then `rtn-w3-g128`.
+
 You are working in the `atml-project` repository, a research harness that studies how compressed
 reasoning LLMs fail. Your job is the **scale-up workstream (W2)**: make the pipeline run 7–8B
 models on Kaggle's two T4 GPUs, then produce the 7B results. This is the single biggest step

@@ -1,0 +1,20 @@
+# T23 (Lead): R1-1.5B with 3-bit AWQ exactly as the AutoAWQ library makes it, three calibration draws.
+#   HOURS=8.5 POST_HOURS=2 KERNEL=crs-run-lib kaggle/push.sh <user> r1-awq-lib.yaml
+# Our earlier AWQ runs used our own simpler version, which leaves out the library's weight-based scaling. Questions:
+#   1. Is the library's version less damaged than ours, and does that close the gap to Lotfi et al. (47.0% at 32k)?
+#   2. Is its loss still mostly "can't stop" (share above 50% in all three draws, the rule used for T19 and T21)?
+# Two GPUs. The extensions continue the cut-off chains of the finished 8k runs on MATH-500 up to 32k.
+groups:
+  - name: r1-awq-lib
+    models: [r1-1.5b]
+    settings: [awq-w3-lib-d0, awq-w3-lib-d1, awq-w3-lib-d2]
+    fix: none
+
+  - name: r1-awq-lib-extend
+    kind: extend
+    models: [r1-1.5b]
+    settings: [awq-w3-lib-d0, awq-w3-lib-d1, awq-w3-lib-d2]
+    max_tokens: 32768
+    problems: problems_math500.jsonl
+    results: results-32k-ext
+    chunk_size: 20

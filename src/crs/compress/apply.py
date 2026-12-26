@@ -19,6 +19,7 @@ from torch import nn
 from ..config import DATA_DIR, ModelConfig, Setting, calibration
 from ..record import iter_records
 from .awq import iter_awq
+from .awq_ref import iter_autoawq
 from .lowrank import asvd_truncate, svd_truncate
 from .prune import collect_input_norms, magnitude_prune, wanda_prune
 from .quant import fake_quant_rtn
@@ -40,7 +41,7 @@ CHAIN_DRAWS = 4  # draws of the model's own chains start this many equal steps a
 
 
 def pile_batches(tokenizer, n_samples: int, seq_len: int, pool: Path = PILE_POOL, draw: int = 0,  # noqa: ANN001
-                 blocks: int | None = None) -> list[torch.Tensor]:
+                 blocks: int | None = None, bos: bool = False) -> list[torch.Tensor]:
     """AutoAWQ's default calibration recipe on Pile validation text (what Lotfi et al. used): take
     the first ``n_samples`` documents (pool order is already shuffled with seed 42) that fit in
     ``seq_len`` tokens, join them and cut the result into ``seq_len``-token blocks. Short documents
@@ -48,13 +49,17 @@ def pile_batches(tokenizer, n_samples: int, seq_len: int, pool: Path = PILE_POOL
     scripts/make_pile_calib.py and committed.
 
     ``draw`` k uses the k-th set of ``n_samples`` fitting documents (0 = AutoAWQ's). With ``blocks`` set,
-    documents are added until there are that many full blocks, instead of stopping at ``n_samples``."""
+    documents are added until there are that many full blocks, instead of stopping at ``n_samples``.
+    ``bos`` puts the begin-of-text token before every document, as AutoAWQ does for models like R1 whose tokenizer
+    adds one (found 2026-12-26; settings before that leave it out)."""
     if not pool.exists():
         raise FileNotFoundError(f"{pool} missing: run scripts/make_pile_calib.py")
     docs, skip, n_tok = [], draw * n_samples, 0
     with pool.open() as f:
         for line in f:
             ids = tokenizer(json.loads(line)["text"], add_special_tokens=False).input_ids
+            if bos and tokenizer.bos_token_id is not None:
+                ids = [tokenizer.bos_token_id, *ids]
             if not 0 < len(ids) <= seq_len:
                 continue
             if skip:
@@ -107,14 +112,15 @@ def stop_batches(model_key: str, seq_len: int, where: str, draw: int, blocks: in
 
 
 def calibration_batches(tokenizer, model_key: str, results_dir: Path | None, n_samples: int, seq_len: int,  # noqa: ANN001
-                        source: str = "baseline_chains", draw: int = 0, blocks: int | None = None) -> list[torch.Tensor]:
+                        source: str = "baseline_chains", draw: int = 0, blocks: int | None = None,
+                        bos: bool = False) -> list[torch.Tensor]:
     """Calibration token blocks. ``source``: ``baseline_chains`` (the full-size model's own saved
     chains, falling back to wikitext if there are none), ``pile`` (AutoAWQ's recipe, see
     ``pile_batches``), ``chain_ends`` or ``chain_middles`` (see ``stop_batches``) or ``wikitext``.
 
     ``draw`` picks a different, non-overlapping part of the text and ``blocks`` fixes the number of blocks."""
     if source == "pile":
-        return pile_batches(tokenizer, n_samples, seq_len, draw=draw, blocks=blocks)
+        return pile_batches(tokenizer, n_samples, seq_len, draw=draw, blocks=blocks, bos=bos)
     if source in ("chain_ends", "chain_middles"):
         return stop_batches(model_key, seq_len, source, draw, blocks or n_samples)
     texts: list[str] = []
@@ -151,7 +157,9 @@ def compress_model(model: nn.Module, spec: dict, calib: list[torch.Tensor] | Non
         raise ValueError(f"{method} needs calibration batches")
     if method in NEEDS_NORMS:
         norms = collect_input_norms(model, linears, calib)
-    if method == "awq":  # works a group of layers at a time, so walk its output instead
+    if method == "awq" and spec.get("impl") == "autoawq":  # the library's own recipe, one decoder layer at a time
+        order = iter_autoawq(model, calib, spec["bits"], spec.get("group_size", 128), stats=extra)  # type: ignore[arg-type]
+    elif method == "awq":  # works a group of layers at a time, so walk its output instead
         order = iter_awq(model, linears, calib, spec["bits"], spec.get("group_size", 128),  # type: ignore[arg-type]
                          n_tokens=spec.get("n_tokens", 4096), clip=spec.get("clip", True), stats=extra)
     else:
@@ -213,7 +221,8 @@ def build_checkpoint(model_cfg: ModelConfig, setting: Setting, out_root: Path, r
         # a setting may name its own calibration text (`calib: pile | baseline_chains | chain_ends | chain_middles | wikitext`)
         source = spec.pop("calib", None) or c.get("source", "baseline_chains")
         draw, blocks = spec.get("calib_draw", 0), spec.get("calib_blocks")
-        calib = calibration_batches(tok, model_cfg.key, results_dir, n_samples, seq_len, source, draw, blocks)
+        calib = calibration_batches(tok, model_cfg.key, results_dir, n_samples, seq_len, source, draw, blocks,
+                                    spec.get("calib_bos", False))
         digest = hashlib.sha256(b"".join(b.numpy().tobytes() for b in calib)).hexdigest()[:12]
         log.info("calibration for %s: %s draw %d, %d blocks of %d tokens, sha %s", setting.name, source, draw,
                  len(calib), seq_len, digest)
