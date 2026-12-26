@@ -4,6 +4,10 @@
 > finding 3). Don't start new `awq-*` runs until the lead has the result of T23. For T10, run `base` and `rtn-w3-g128` first and
 > leave out `awq-w3-g128`; for T09, leave out `awq-w4-g128`. T11 (labelling) and T07 + T08 go on as planned.
 
+> **New tasks, T26 and T24 (26 December): test two ideas for our own fix.** T26 (stop when more thinking isn't helping) needs no
+> GPU: do it right after T11. T24 (push the model to finish) comes after T26 and before T10; ~11 GPU-h. Full instructions:
+> `docs/briefs/new-ideas.md`. T10, T09, T14 and T12 follow in the old order.
+
 You are working in the `atml-project` repository, a research harness that studies how compressed
 reasoning LLMs fail. Your job is to make every number in the paper **defensible**:
 - check the answer detector against human labels;
@@ -80,7 +84,7 @@ Three weak spots a reviewer will attack, and your task for each:
   what the run tests, how long it takes, and what each outcome would mean. Then wait for their go.
 - **Keep the ledger.** After every pulled session, follow the ledger rules: snapshot, task
   status, a Run log line (also for failed sessions), and Decisions for any setting change.
-- **Run the tests.** Run `.venv/bin/python -m pytest -q` before every commit; 59 tests pass
+- **Run the tests.** Run `.venv/bin/python -m pytest -q` before every commit; 60 tests pass
   today.
 - **Stop and ask the lead** before changing scoring, sampling, prompts, the detector rule or any
   setting definition. Those would change every existing result.
