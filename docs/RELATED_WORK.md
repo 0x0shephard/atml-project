@@ -55,6 +55,8 @@ comparison: models, limits and problem samples differ.
 
 | Idea | Status |
 |---|---|
+| **Normal testing (free running, token limit) ranks compression methods in the wrong order** | **No paper found that shows it** (one search, 26 Dec; search again). Alimaskina (2606.02011) warns that token caps distort low-bit results, but the snippets show no change of ranking. Ours is exploratory: two pairs on R1-1.5B |
+| **Swapping half-finished reasoning between the full-size and the shrunk model, to see which one causes the non-stopping** | **Not found** (one search, 26 Dec). FisherQuant is close: on clean text its 3-bit model still predicts `</think>` |
 | "Compressed models fail to stop" | **Taken** (Felicio, Nguyen, Choi, Fan) |
 | Two kinds of failure: can't stop, can't solve | **Taken as an idea** (Alimaskina). We measure the split per compression method |
 | Making the model answer early as a test or a fix | **Taken** (Felicio, Fan). Forcing full size too, with intervals, is a refinement |

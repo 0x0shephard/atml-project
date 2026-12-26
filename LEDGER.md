@@ -99,6 +99,16 @@ Each finding cites the run folders it comes from.
      Low rank minus RTN: +65 points (52 to 80; 48 to 85 corrected for six pairs). AWQ minus RTN: +63 (52 to 76). Low rank
      minus pruning: +47 (31 to 64). AWQ and low rank don't differ (−2, −14 to 10). Pruning minus RTN is weaker: +18 (4 to 33), and
      the corrected interval touches 0 (−1 to 38). Figure: `paper/figures/figure1.png` (draft, `scripts/figure1.py`).
+   - **Exploratory: the usual test ranks the methods in another order than the forced one** (26 Dec, same script and problems; noticed
+     after the runs, so it must be confirmed on other models before it is claimed):
+
+     | Pair | Running freely, points | Forced@4k, points |
+     |---|---|---|
+     | asvd-r95 minus wanda-50 | **−4.1** (−7.9 to −0.5) | **+6.4** (+3.0 to +9.5) |
+     | awq-w3-g128 minus rtn-w3-g128 | **−32.7** (−36.7 to −28.6) | **+5.6** (+2.1 to +9.1) |
+
+     The low-rank pair doesn't depend on our AWQ code. For AWQ, all six Pile draws on the main 360 are 16–33 points behind RTN
+     W3 when free and 1–7 ahead when forced, but only one of the six leads is clear by itself. Waits for T23.
 3. **Lotfi's rise reproduces under their method (AWQ W3 on Pile), but not under plain rounding
    (RTN), and it is a failure to stop.** (T01, 22 Dec, 8k limit; `results/r1-1.5b/awq-*/none`)
    - **⚠ Found 26 Dec: our AWQ is a simpler version, not what the AutoAWQ library does by default.** This touches every `awq-*`

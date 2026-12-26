@@ -63,6 +63,15 @@ def main() -> None:
         lo, hi = np.percentile(d, [q, 100 - q])
         print(f"| {a} minus {b} | {share(cols, a, one)[0] - share(cols, b, one)[0]:+.0f} {ci(d)} | {lo:.0f} to {hi:.0f} |")
 
+    print("\n| Pair | Right, free: difference (95% CI) | Right, forced@4k: difference (95% CI) |\n|---|---|---|")
+    for a, b in pairs:
+        cells = []
+        for k in (0, 1):
+            d = cols[a][:, k] - cols[b][:, k]
+            lo, hi = 100 * np.percentile(w @ d, [2.5, 97.5])
+            cells.append(f"{100 * d.mean():+.1f} ({lo:+.1f} to {hi:+.1f})")
+        print(f"| {a} minus {b} | {cells[0]} | {cells[1]} |")
+
 
 if __name__ == "__main__":
     main()
