@@ -30,7 +30,7 @@ runs on jonraza15 since 17:10. Until then, every AWQ result here is about our si
 | W1 Core results, 1.5B/1.7B | Lead / B | ~80% | Qwen3 leftovers, finishing base-hf |
 | W2 Scale-up to 7–8B | **A** | ~25% | 7B free runs reported (base, rtn-w4, awq-w3), not yet in the repo. Next: push them, forced answers for base and awq-w3, then rtn-w3 |
 | W3 Like-for-like with Lotfi (AWQ) | Lead | ~90% | T01, T02, T19 and T21 done. Open: why our AWQ W3 is worse than theirs (9–39% against 47%). Our AWQ code turned out to differ from the AutoAWQ library; T23 reruns with the exact recipe |
-| W4 Fixes: word penalty (theirs), stopping rule (ours) | Lead / A / B | ~50% | T13, T14a and T09a done. Next: three ideas for our own fix (T24, T25, T26), then choose (T15) |
+| W4 Fixes: word penalty (theirs), stopping rule (ours) | Lead / A | ~50% | T13, T14a and T09a done. Next: three ideas for our own fix (T24, T25, T26), then choose (T15) |
 | W5 Variance and fresh problems | **B** | ~45% | T18 (300 fresh problems) done by the Lead: the claim holds. B: T10 (4 samples) next, job file ready |
 | W6 Measurement validity (human labels, judge) | **B** | ~40% | 40-row human check, judge run |
 | W7 Writing and figures | Lead | ~10% | Outline and figure 1 once W3 lands |
@@ -469,15 +469,15 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T04 | R1-Distill-Qwen-7B + forced answers. First base, awq-w3, rtn-w3, then a checkpoint with the lead; then asvd-r95, wanda-50, awq-w4 | A | P0 | ~20–30 (guess; T03 measures) | running: base, rtn-w4 and awq-w3 free runs reported 2026-12-25; results not pushed, no forced answers yet | `results/r1-7b/*` |
 | T05 | Second 8B model (Qwen3-8B if fast enough): base, awq-w3, rtn-w4 | A | P1 | set by its speed test | todo. Proposed 2026-12-25: use R1-Distill-**Llama-8B** instead, see Decisions | `results/qwen3-8b/*` |
 | T06 | 7B 32k extend for base and the worst setting | A | P1 | ~6 | blocked on T04 | `results-32k-ext/r1-7b/*` |
-| T07 | Finish R1 base-hf (171 problems) | B | P1 | 3 | todo | `results/r1-1.5b/base-hf` |
-| T08 | Qwen3 leftovers: wanda-30 (87 left); forced answers for wanda-50, wanda-30 and W4's last 22 | B | P1 | 4 | todo | `results/qwen3-1.7b/*` |
-| T09 | Qwen3 asvd-r95, awq-w4 + forced answers | B | P1 | 5 | todo | `results/qwen3-1.7b/{asvd-r95,awq-w4-g128}` |
+| T07 | Finish R1 base-hf (171 problems) | open (was B) | P1 | 3 | todo | `results/r1-1.5b/base-hf` |
+| T08 | Qwen3 leftovers: wanda-30 (87 left); forced answers for wanda-50, wanda-30 and W4's last 22 | open (was B) | P1 | 4 | todo | `results/qwen3-1.7b/*` |
+| T09 | Qwen3 asvd-r95, awq-w4 + forced answers | open (was B) | P1 | 5 | todo | `results/qwen3-1.7b/{asvd-r95,awq-w4-g128}` |
 | T09a | R1 asvd-r95 forced answers for the other 240 problems (`r1-penalty3.yaml`; was part of T09) | Lead | P1 | 0.7 | done 2026-12-24 (all 360) | `results/r1-1.5b/asvd-r95/none/budget_*` |
-| T10 | Variance and voting: R1 base, awq-w3, rtn-w3 with 4 samples and forced answers (`member-b-vote4.yaml`) | B | P1 | ~18 | todo (ready to launch) | `results/r1-1.5b/*/none-vote4` |
-| T11 | Human check of the answer detector: 40 rows in `data/validation/human_check.csv` | B | P0 | 0 | todo (ready) | `data/validation/human_check_<initials>.csv` |
-| T12 | LLM judge over all runs on Kaggle (`crs.run judge`) | B | P1 | 2 | todo | `outcome_judged` |
+| T10 | Variance and voting: R1 base, awq-w3, rtn-w3 with 4 samples and forced answers (`member-b-vote4.yaml`) | open (was B) | P1 | ~18 | todo (ready to launch) | `results/r1-1.5b/*/none-vote4` |
+| T11 | Human check of the answer detector: 40 rows in `data/validation/human_check.csv` | open (was B) | P0 | 0 | todo (ready) | `data/validation/human_check_<initials>.csv` |
+| T12 | LLM judge over all runs on Kaggle (`crs.run judge`) | open (was B) | P1 | 2 | todo | `outcome_judged` |
 | T13 | Lotfi's word penalty on R1 (`r1-penalty.yaml`): their exact list on awq-w3, base, rtn-w3, wanda-50, asvd-r95; every word form on all five; λ=1 on awq-w3 | Lead | P0 | 10.6 | done 2026-12-24 (11 runs, 360/360 each, all with forced answers at 4k and 8k; two sessions, `r1-penalty.yaml` and `r1-penalty2.yaml`) | `results/r1-1.5b/*/pen-lotfi*` |
-| T14 | Penalty controls: pen-mined, pen-entropy on R1 rtn-w3 + base | B | P2 | 5 | todo (unblocked; use Lotfi's list, see the brief) | `results/r1-1.5b/*/pen-{mined,entropy}` |
+| T14 | Penalty controls: pen-mined, pen-entropy on R1 rtn-w3 + base | open (was B) | P2 | 5 | todo (unblocked; use Lotfi's list, see the brief) | `results/r1-1.5b/*/pen-{mined,entropy}` |
 | T14a | Random-word placebo for `pen-lotfi-all`: two lists (`pen-rand-a/b`) on awq-w3, rtn-w3, asvd-r95, wanda-50, base (`r1-penalty3.yaml`; was part of T14) | Lead | P0 | ~9 | done 2026-12-25 (both lists on all five, 360/360, with forced answers at 4k and 8k) | `results/r1-1.5b/*/pen-rand-*` |
 | T15 | Our fix: early stop. Offline v1 (repeated answer) and v2 (loop stop) are done: neither beats a 4k budget with a forced answer, because loops start too late to matter under a cap. Next: decide whether the fix is simply "budget + forced answer", or try an earlier signal (entropy) | Lead | P0 | 0 → 6 | in progress | `scripts/stop_rule_offline.py`, `scripts/loop_stop_offline.py` |
 | T16 | Bootstrap CIs and paired tests in every report table (`ledger_table.py` is a start) | Lead | P1 | 0 | partly done | `reports/` |
@@ -487,9 +487,9 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T21 | AWQ W3 with 128 blocks of Pile, the amount Lotfi report: two more draws, then all three to 32k on MATH-500 (`r1-awq-128.yaml`). Read with `scripts/calib_draws.py`, questions 5–7 | Lead | P1 | ~8 (cap 10) | **done** 2026-12-26 (two draws 360/360 with forced answers, all three to 32k 200/200). Can't-stop claim holds; no clear effect of the amount; still differs from Lotfi | `results-32k-ext/r1-1.5b/awq-w3-pile-128*`, `results/r1-1.5b/awq-w3-pile-128-d*` |
 | T22 | Our method: AWQ W3 calibrated on the moments where the full-size model stops thinking, against the middle of the same chains, two draws each (`r1-awq-stop.yaml`). Read with `scripts/stop_calib.py` | Lead | P0 | ~6.5 (cap 8.5) | two draws done 2026-12-26 (four runs, 360/360, forced answers at all 5 budgets): NO CLEAR DIFFERENCE. Third and last draw (`r1-awq-stop2.yaml`) launched 12:42 PKT, sarfrazahmads/crs-run-e | `results/r1-1.5b/awq-w3-stop-*`, `results/r1-1.5b/awq-w3-mid-*` |
 | T23 | AWQ W3 exactly as the AutoAWQ library makes it: three draws of Pile, forced answers, all three to 32k on MATH-500 (`r1-awq-lib.yaml`). Read with `scripts/calib_draws.py`, questions 8–10 | Lead | P0 | ~9 (cap 10.5) | launched 2026-12-26 17:10 PKT, jonraza15/crs-run-lib | `results/r1-1.5b/awq-w3-lib-*`, `results-32k-ext/r1-1.5b/awq-w3-lib-*` |
-| T24 | Our fix, idea "push to finish": a bonus on `</think>` that grows with length, against a constant one and forced@4k (asvd-r95, wanda-50, rtn-w3, base). Rules in `docs/briefs/new-ideas.md` | B | P1 | ~11 | todo (after T26) | `results/r1-1.5b/*/end-*`, `results-heldout/r1-1.5b/{asvd-r95,base}/end-*` |
+| T24 | Our fix, idea "push to finish": a bonus on `</think>` that grows with length, against a constant one and forced@4k (asvd-r95, wanda-50, rtn-w3, base). Rules in `docs/briefs/new-ideas.md` | A | P1 | ~11 | todo (after T25, T26) | `results/r1-1.5b/*/end-*`, `results-heldout/r1-1.5b/{asvd-r95,base}/end-*` |
 | T25 | Our fix, idea "protect the stopping layers": asvd-r95 with 7 of 28 layers left at full size, four blocks against an evenly spread control. Rules in `docs/briefs/new-ideas.md` | A | P0 | ~8 | todo | `results-heldout/r1-1.5b/asvd-r95-keep-*`, `results/r1-1.5b/asvd-r95-keep-*` |
-| T26 | Our fix, idea "notice when thinking stops helping": stop on saved entropy, offline, against fixed limits at equal length. Rules in `docs/briefs/new-ideas.md` | B | P1 | 0 | todo (after T11) | `scripts/entropy_stop_offline.py` |
+| T26 | Our fix, idea "notice when thinking stops helping": stop on saved entropy, offline, against fixed limits at equal length. Rules in `docs/briefs/new-ideas.md` | A | P1 | 0 | todo | `scripts/entropy_stop_offline.py` |
 | T20 | GPTQ W3 on R1-1.5B, the method shared by Lotfi, Felicio and Shin | Lead | P1 | ~3 | proposed 2026-12-24 (needs GPTQ code) | `results/r1-1.5b/gptq-w3-g128` |
 
 ## Run log
@@ -591,6 +591,7 @@ On 26 Dec 09:30 Kaggle showed sarfrazahmads with all 30 h of the new week unused
 | 2026-12-26 | T23's rules are fixed before its runs (`calib_draws.py`, 8–10) | Can't-stop share above 50% in all three draws, and the same test against Lotfi as T21 |
 | 2026-12-26 | Three ideas for our own fix go to the members: T25 to A, T26 and T24 to B | Their AWQ runs are on hold, and these need none: low rank is the test model (83% can't stop on fresh problems) |
 | 2026-12-26 | Rules for T24–T26 are fixed before any run. Choices are made on the 300 fresh problems, tests on the main 360 | Otherwise the best of several versions would win by luck. Every idea has to beat forced@4k, a fixed limit or an equal-size control |
+| 2026-12-26 | The team is the lead and one member (A): T24 and T26 move to A too, and B's other open tasks (T07–T12, T14) have no owner for now | Said by the project lead. Corrects the line above |
 
 ## Rules
 

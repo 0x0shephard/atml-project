@@ -6,8 +6,10 @@ to be unclear or impossible, ask the lead before looking at results.
 | Task | Idea in one line | Who | GPU-h |
 |---|---|---|---|
 | **T25** | Shrink the layers that control stopping less than the others | **Member A** | ~8 |
-| **T26** | Notice from the model's certainty that more thinking is not helping, and stop | **Member B** | 0 |
-| **T24** | Make "I'm done thinking" slowly more likely the longer the model thinks | **Member B** | ~11 |
+| **T26** | Notice from the model's certainty that more thinking is not helping, and stop | **Member A** | 0 |
+| **T24** | Make "I'm done thinking" slowly more likely the longer the model thinks | **Member A** | ~11 |
+
+**Order:** T25 first. Do T26 while Kaggle is busy, since it needs no GPU. T24 last.
 
 Read `CLAUDE.md`, `LEDGER.md` and your own brief first; its hard rules (own folders, no credentials, explain each launch,
 run the tests, commit with explicit paths) apply here too.
@@ -77,7 +79,7 @@ If it helps, tell the lead. The next step would be the same block for the offici
 
 ---
 
-## T26: notice when more thinking is not helping (Member B, no GPU)
+## T26: notice when more thinking is not helping (Member A, no GPU)
 
 **Question.** Can the model's own certainty tell us when to stop, better than a fixed limit does?
 
@@ -112,7 +114,7 @@ before the rule fires keeps its own answer. A chain that never fires is forced a
 
 ---
 
-## T24: push the model to finish (Member B, after T26)
+## T24: push the model to finish (Member A, last of the three)
 
 **Question.** Instead of cutting the model off, can we make it want to finish? A cut can land in the middle of a step; a push lets
 the model choose a good moment.

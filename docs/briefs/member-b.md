@@ -4,9 +4,8 @@
 > finding 3). Don't start new `awq-*` runs until the lead has the result of T23. For T10, run `base` and `rtn-w3-g128` first and
 > leave out `awq-w3-g128`; for T09, leave out `awq-w4-g128`. T11 (labelling) and T07 + T08 go on as planned.
 
-> **New tasks, T26 and T24 (26 December): test two ideas for our own fix.** T26 (stop when more thinking isn't helping) needs no
-> GPU: do it right after T11. T24 (push the model to finish) comes after T26 and before T10; ~11 GPU-h. Full instructions:
-> `docs/briefs/new-ideas.md`. T10, T09, T14 and T12 follow in the old order.
+> **Nobody holds this brief at the moment (26 December).** The team is the lead and one member (A). The tasks here are open; check
+> the owner in LEDGER.md before starting one.
 
 You are working in the `atml-project` repository, a research harness that studies how compressed
 reasoning LLMs fail. Your job is to make every number in the paper **defensible**:

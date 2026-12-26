@@ -41,16 +41,15 @@ comfortable with code.
 3. **T04, the rest:** low rank, 50% pruned, 4-bit AWQ.
 4. **T05:** a second 8B model, three versions only.
 5. **T06:** longer limit for two 7B versions.
-6. **T25 (new, do it early):** our own fix, idea 1: shrink the layers that control stopping less. See `docs/briefs/new-ideas.md`.
+6. **T25, T26, T24 (new, do T25 early):** three ideas for our own fix: shrink the layers that control stopping less; stop when thinking
+   stops helping; push the model to finish. See `docs/briefs/new-ideas.md`.
 
-**Member B: can the numbers be trusted?** Careful checking and ready-made launches, almost no code.
+**Member B (nobody at the moment, so these tasks are open): can the numbers be trusted?** Careful checking and ready-made launches, almost no code.
 1. **T11:** label 40 examples by hand, about 2 hours. No GPU, so it can start today.
 2. **T07 + T08:** one launch that finishes the leftovers. Ready today.
 3. **T18:** the main comparison on 300 fresh problems. **Done by the lead, 26 Dec: the main claim holds.**
 4. **T10:** four samples per problem on three models. Ready.
 5. **T09, T14, T12:** Qwen3 low rank and AWQ, two more penalty controls, then the judge.
-6. **T26, then T24 (new, before T10):** our own fix, ideas 2 and 3: stop when thinking stops helping; push the model to finish.
-   See `docs/briefs/new-ideas.md`.
 
 **Lead:** why our AWQ W3 is worse than Lotfi's (T19 and T21 are done: not the amount of text; our AWQ code differs from the library's, so T23 reruns it with the exact recipe), our own method (T22: calibrate on the stopping moments; no clear gain in two draws, the last one is queued), the choice of our fix (T15),
 statistics (T16), and the paper: outline, figures and writing (T17).
