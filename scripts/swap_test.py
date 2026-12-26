@@ -15,6 +15,10 @@ Verdict per pair, from the 95% interval of the model part's share of the gap (pa
 No verdict if the gap itself isn't clearly above 5 points. The main pair is base and asvd-r95 at 2,048 tokens. rtn-w3 is the
 contrast, the swap at 1,024 checks whether the moment matters, and AWQ waits for T23. Right answers get the same split, for information.
 
+Added 27 Dec 2026, before T23's results were seen and before any AWQ swap existed: the library's AWQ W3 has three calibration draws
+(awq-w3-lib-d0, -d1, -d2). Its verdict comes from the three draws pooled, by the same rule; the interval resamples problems, keeping
+a problem's draws together. The verdicts per draw are only for information. All three must be complete.
+
     python scripts/swap_test.py
 """
 from __future__ import annotations
@@ -25,12 +29,18 @@ from pathlib import Path
 import numpy as np
 
 SOURCES = ("results", "results-heldout")
+POOLED = ("awq-w3-lib-d0", "awq-w3-lib-d1", "awq-w3-lib-d2")
 
 
-def split(ff: np.ndarray, fc: np.ndarray, cf: np.ndarray, cc: np.ndarray, iters: int = 10000, seed: int = 0) -> dict:
-    """Per-problem outcomes (0/1) of the four cells -> gap, model part, text part and model share, each (value, low, high)."""
-    n = len(ff)
+def split(ff: np.ndarray, fc: np.ndarray, cf: np.ndarray, cc: np.ndarray, iters: int = 10000, seed: int = 0,
+          problem: list[str] | None = None) -> dict:
+    """Per-problem outcomes (0/1) of the four cells -> gap, model part, text part and model share, each (value, low, high).
+    With ``problem`` (the problem of each row), rows of the same problem are resampled together."""
     cells = np.stack([ff, fc, cf, cc], axis=1).astype(float)
+    groups = np.unique(problem, return_inverse=True)[1] if problem is not None else np.arange(len(ff))
+    n = groups.max() + 1
+    size = np.bincount(groups, minlength=n).astype(float)
+    total = np.stack([np.bincount(groups, weights=c, minlength=n) for c in cells.T], axis=1)
     rng = np.random.default_rng(seed)
 
     def parts(m: np.ndarray) -> np.ndarray:
@@ -39,7 +49,11 @@ def split(ff: np.ndarray, fc: np.ndarray, cf: np.ndarray, cc: np.ndarray, iters:
         with np.errstate(divide="ignore", invalid="ignore"):
             return np.stack([gap, model, gap - model, model / gap], axis=1)
 
-    boot = parts(np.stack([cells[rng.integers(0, n, n)].mean(0) for _ in range(iters)]))
+    def draw() -> np.ndarray:
+        i = rng.integers(0, n, n)
+        return total[i].sum(0) / size[i].sum()
+
+    boot = parts(np.stack([draw() for _ in range(iters)]))
     lo, hi = np.nanpercentile(boot, [2.5, 97.5], axis=0)
     at = parts(cells.mean(0)[None])[0]
     return {k: (100 * at[i], 100 * lo[i], 100 * hi[i]) for i, k in enumerate(("gap", "model", "text", "share"))}
@@ -61,7 +75,7 @@ def saved(model: str, setting: str) -> dict[str, dict]:
 
 def main() -> None:
     fmt = lambda x: "{:.1f} ({:.1f} to {:.1f})".format(*x)  # noqa: E731
-    root = Path("results-swap")
+    root, pool = Path("results-swap"), {}
     for d in sorted(root.glob("*/*/from-base-*")):
         model, comp, at = d.parts[-3], d.parts[-2], d.name.split("-")[-1]
         fc, cf = rows(d / "scored.jsonl"), rows(root / model / "base" / f"from-{comp}-{at}" / "scored.jsonl")
@@ -81,6 +95,13 @@ def main() -> None:
                 v = verdict(s)
         if len(ids) == len(want):
             print(f"\nVerdict: {v}")
+            if comp in POOLED:
+                pool[comp] = (ids, [np.array([bool(x[i]["think_closed"]) for i in ids]) for x in (ff, fc, cf, cc)])
+    if set(pool) == set(POOLED):
+        c = [np.concatenate([pool[s][1][j] for s in POOLED]) for j in range(4)]
+        s = split(*c, problem=[i for x in POOLED for i in pool[x][0]])
+        print(f"\n## The library's AWQ W3, three draws pooled: {len(c[0])} chains\n\nfinishes thinking: " + ", ".join(f"{100 * x.mean():.1f}" for x in c)
+              + "; " + ", ".join(f"{k} {fmt(s[k])}" for k in ("gap", "model", "text", "share")) + f"\n\nVerdict: {verdict(s)}")
 
 
 if __name__ == "__main__":

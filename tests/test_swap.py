@@ -25,6 +25,16 @@ def _mod(path):
 st, rk = _mod(ROOT / "scripts" / "swap_test.py"), _mod(ROOT / "kaggle" / "run_kernel.py")
 
 
+def test_pooled_draws_keep_a_problem_together():
+    rng = np.random.default_rng(0)
+    c = [rng.random(300) < p for p in (0.6, 0.4, 0.55, 0.3)]
+    one, ids = st.split(*c, iters=1000), [str(i) for i in range(300)]
+    same = st.split(*[np.tile(x, 3) for x in c], iters=1000, problem=ids * 3)
+    # three copies of the same outcomes add no information: same value, and the interval must not shrink
+    assert abs(one["gap"][0] - same["gap"][0]) < 1e-9
+    assert (same["gap"][2] - same["gap"][1]) > 0.85 * (one["gap"][2] - one["gap"][1])
+
+
 def test_split_and_verdict():
     one, zero = np.ones(200), np.zeros(200)
     s = st.split(one, zero, one, zero, iters=200)  # finishing depends only on who continues
