@@ -62,7 +62,7 @@ comparison: models, limits and problem samples differ.
 | Calibration text changes how long the model thinks | **Taken for GPTQ** (Shin) |
 | **3-bit AWQ is mostly a stopping failure, unlike RTN and pruning** | **Appears new.** Explains why Lotfi and Felicio disagree |
 | **Low-rank compression is mostly a stopping failure** | **Appears new.** No study of low-rank weights and stopping found. All 360 problems: 63% of the loss (44 to 84); on all of MATH-500, 70% (55 to 84), with 83% on 300 fresh problems (T18) |
-| **For AWQ, calibration text changes stopping but hardly changes what the model knows** | **Appears new,** and goes against Liu et al. on AWQ. Holds in three draws of each text (T19): own chains beat general text by 22.5 points running freely, 3.3 when forced. The amount of general text matters too: twice as much gives +12.5 free and +4.7 forced |
+| **For AWQ, calibration text changes stopping but hardly changes what the model knows** | **Appears new,** and goes against Liu et al. on AWQ. Holds in three draws of each text (T19): own chains beat general text by 22.5 points running freely, 3.3 when forced. Twice as much general text changes nothing clear (T21: −1.7 free, −10.3 to +8.9), but which text is drawn does: 11 to 29% right |
 | **A random-word control matched for how often the words appear** | **Appears new.** Lotfi's random words are ones like "preseason" and "goalie" that a maths chain almost never uses, so penalising them could hardly change anything. Ours give no gain on any model and lower accuracy on some (T14a), so the hesitation words are what helps |
 | **Penalty and forced answer compared on the same compressed models** | **Partly new.** Alimaskina compares the penalty with loop rescue at 2 bits |
 | **Calibrating on the moments where the model stops thinking** (T22) | **Appears new** (searched 26 Dec, below), but two draws show no clear gain: +3.7 points (−4.4 to +11.9). Nothing to claim |
@@ -98,8 +98,9 @@ One third draw is allowed by the rule fixed before the runs. Numbers in LEDGER.m
 
 ## What this means for our plan
 
-1. **The AWQ result now holds in three calibration draws** (T19, 25 Dec); Shin used five. Our main model gets 16.5% where
-   Lotfi's gets 47.0%, partly because we used 61 blocks of text and they report 128. Rerun at their amount (T21).
+1. **The AWQ result now holds in six calibration draws** (T19 and T21); Shin used five. Our main model gets 16.5% where
+   Lotfi's gets 47.0%, and using their amount of text doesn't close the gap (39.0, 12.5 and 9.0%). Compare our AWQ code with
+   the AutoAWQ library next.
 2. **Add 3-bit GPTQ on R1-1.5B** (proposed T20). Lotfi, Felicio and Shin all have it, so it ties the studies together.
 3. **At 7B, AWQ and low rank matter most.** Felicio already has RTN and Wanda at 8B (T04).
 4. **Fresh problems (T18) and 4 samples (T10) stay essential:** Felicio, Nguyen and Choi use 3–4 samples; we use one.
