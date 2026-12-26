@@ -1,0 +1,9 @@
+# T22 (Lead), third draw. The rule fixed before T22's runs (scripts/stop_calib.py) allows it once, because two draws gave
+# NO CLEAR DIFFERENCE with a middle value above +3 points (+3.7, -4.4 to +11.9, 26 Dec).
+#   HOURS=3.5 POST_HOURS=1.5 KERNEL=crs-run-e kaggle/push.sh <user> r1-awq-stop2.yaml
+# Two runs of 360 problems, one per GPU: ~2.3 h, then ~1.1 h of forced answers. Whatever it shows, there is no fourth draw.
+groups:
+  - name: r1-awq-stop2
+    models: [r1-1.5b]
+    settings: [awq-w3-stop-d2, awq-w3-mid-d2]
+    fix: none

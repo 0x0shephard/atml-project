@@ -65,7 +65,7 @@ comparison: models, limits and problem samples differ.
 | **For AWQ, calibration text changes stopping but hardly changes what the model knows** | **Appears new,** and goes against Liu et al. on AWQ. Holds in three draws of each text (T19): own chains beat general text by 22.5 points running freely, 3.3 when forced. The amount of general text matters too: twice as much gives +12.5 free and +4.7 forced |
 | **A random-word control matched for how often the words appear** | **Appears new.** Lotfi's random words are ones like "preseason" and "goalie" that a maths chain almost never uses, so penalising them could hardly change anything. Ours give no gain on any model and lower accuracy on some (T14a), so the hesitation words are what helps |
 | **Penalty and forced answer compared on the same compressed models** | **Partly new.** Alimaskina compares the penalty with loop rescue at 2 bits |
-| **Calibrating on the moments where the model stops thinking** (T22, not run yet) | **Appears new** (searched 26 Dec, below). No result yet, so nothing to claim |
+| **Calibrating on the moments where the model stops thinking** (T22) | **Appears new** (searched 26 Dec, below), but two draws show no clear gain: +3.7 points (−4.4 to +11.9). Nothing to claim |
 
 "Appears new" means these searches found nothing. It isn't proof.
 
@@ -85,6 +85,9 @@ Several were read partly through summaries. **None picks or up-weights calibrati
 **A warning from the same papers.** Nguyen, Shin and FisherQuant all find that damaged models still recognise the stopping
 point on clean text; they fail to get there on their own. So text around the marker may not be what matters. T22 therefore
 uses the whole last stretch, and compares it with the middle of the same chains. A null result is quite possible.
+
+**Result after two draws (26 Dec): no clear difference**, +3.7 points free (−4.4 to +11.9), and the draws disagree (−3.1 and +10.6).
+One third draw is allowed by the rule fixed before the runs. Numbers in LEDGER.md, finding 3.
 
 ## Suggested pitch
 
