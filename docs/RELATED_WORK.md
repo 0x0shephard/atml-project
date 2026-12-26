@@ -95,7 +95,7 @@ One third draw is allowed by the rule fixed before the runs. Numbers in LEDGER.m
 |---|---|
 | T25: leave the layers that control stopping at full size | **Appears open** for ordinary models. RTAQ does it for experts of mixture-of-experts models; Lost in Rounding (2611.12127) does it for attention heads of recurrent hybrids, by rounding the state differently |
 | T24: a `</think>` bonus that grows with length | **Partly taken.** ThinkBrake (2510.00546) uses a constant bonus at sentence ends, on full-size models only. TGAS (2610.19934) steers the inner state of pruned models |
-| T26: stop on entropy | **Taken** for full-size models (EAT 2509.26522, EntroCut 2601.22617, RPDI-EE 2603.14251). Testing it on shrunk models appears new |
+| T26: stop on entropy | **Taken** for full-size models (EAT 2509.26522, EntroCut 2601.22617, RPDI-EE 2603.14251). Testing it on shrunk models appears new; done 26 Dec, no better than a fixed limit |
 
 ## Suggested pitch
 

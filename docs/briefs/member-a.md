@@ -4,13 +4,12 @@
 > finding 3). Don't start new `awq-*` runs until the lead has the result of T23. Forced answers for your finished 7B AWQ run wait
 > too. Everything else goes on: push the 7B files, forced answers for `base`, then `rtn-w3-g128`.
 
-> **New tasks, T25, T26 and T24 (26 December): test three ideas for our own fix.** Full instructions: `docs/briefs/new-ideas.md`.
+> **New tasks, T25 and T24 (26 December): test two ideas for our own fix.** Full instructions: `docs/briefs/new-ideas.md`.
 > They use R1-1.5B and no AWQ. Your order from now on:
 > 1. Push the finished 7B result files.
 > 2. **T25** (~8 GPU-h): shrink the layers that control stopping less than the others.
-> 3. **T26** (no GPU, while Kaggle is busy): stop when more thinking isn't helping.
-> 4. 7B: forced answers for `base`, then `rtn-w3-g128` free and forced.
-> 5. **T24** (~11 GPU-h): push the model to finish.
+> 3. 7B: forced answers for `base`, then `rtn-w3-g128` free and forced.
+> 4. **T24** (~11 GPU-h): push the model to finish.
 
 You are working in the `atml-project` repository, a research harness that studies how compressed
 reasoning LLMs fail. Your job is the **scale-up workstream (W2)**: make the pipeline run 7–8B
@@ -85,7 +84,7 @@ The hours for 7B are guesses: nothing this size has run yet. The speed test in T
   what the run tests, how long it takes, and what each outcome would mean. Then wait for their go.
 - **Keep the ledger.** After every pulled session, follow the ledger rules: snapshot, task
   status, a Run log line (also for failed sessions), and Decisions for any setting change.
-- **Run the tests.** Run `.venv/bin/python -m pytest -q` before every commit; 60 tests pass
+- **Run the tests.** Run `.venv/bin/python -m pytest -q` before every commit; 62 tests pass
   today. Add tests for new logic.
 - **Stop and ask the lead** if a change would alter results for the existing 1.5B/1.7B runs:
   sampling, scoring, prompts or the compression code paths those runs use.

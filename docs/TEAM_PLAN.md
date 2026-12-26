@@ -41,8 +41,8 @@ comfortable with code.
 3. **T04, the rest:** low rank, 50% pruned, 4-bit AWQ.
 4. **T05:** a second 8B model, three versions only.
 5. **T06:** longer limit for two 7B versions.
-6. **T25, T26, T24 (new, do T25 early):** three ideas for our own fix: shrink the layers that control stopping less; stop when thinking
-   stops helping; push the model to finish. See `docs/briefs/new-ideas.md`.
+6. **T25, then T24 (new, do T25 early):** two ideas for our own fix: shrink the layers that control stopping less; push the model to
+   finish. See `docs/briefs/new-ideas.md`. (T26, stopping on entropy, is done: no gain.)
 
 **Member B (nobody at the moment, so these tasks are open): can the numbers be trusted?** Careful checking and ready-made launches, almost no code.
 1. **T11:** label 40 examples by hand, about 2 hours. No GPU, so it can start today.
