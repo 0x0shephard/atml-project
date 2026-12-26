@@ -1,0 +1,17 @@
+{
+  "sessions": [
+    {
+      "model": "r1-1.5b",
+      "setting": "base",
+      "fix": "from-asvd-r95-2048",
+      "samples": 1,
+      "max_tokens": 8192,
+      "writer": "asvd-r95",
+      "swapped_at": 2048,
+      "n_problems": 298,
+      "new_tokens": 1193136,
+      "seconds": 5942.37028503418,
+      "time": "2026-12-26 18:36:41"
+    }
+  ]
+}

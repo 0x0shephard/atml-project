@@ -1,0 +1,17 @@
+{
+  "sessions": [
+    {
+      "model": "r1-1.5b",
+      "setting": "rtn-w3-g128",
+      "fix": "from-base-2048",
+      "samples": 1,
+      "max_tokens": 8192,
+      "writer": "base",
+      "swapped_at": 2048,
+      "n_problems": 323,
+      "new_tokens": 1498494,
+      "seconds": 7390.560272693634,
+      "time": "2026-12-26 20:40:14"
+    }
+  ]
+}

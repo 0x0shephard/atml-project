@@ -55,7 +55,7 @@ comfortable with code.
 statistics (T16), and the paper: outline, figures and writing (T17).
 
 **New, 26 December (lead): T27, the swap test.** It asks *why* a shrunk model can't stop: the model itself, or the thinking it has written.
-Running since 18:37 (`configs/r1-swap.yaml`), rules in `scripts/swap_test.py`.
+**Done 27 December for low rank and RTN W3: it is the model itself** (LEDGER.md, finding 2). AWQ waits for T23.
 
 A and B never write the same folders, and neither waits for the other.
 
