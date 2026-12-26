@@ -4,6 +4,7 @@ import pytest
 import numpy as np
 import torch
 
+from crs import config
 from crs.analysis.report import report
 from crs.backends.base import DecodeSpec
 from crs.backends.hf_backend import HFBackend
@@ -109,6 +110,68 @@ def test_group_limit(tmp_path):
                  "  - {name: b, models: [r1-1.5b], settings: [kv-int4], fix: none}\n")
     jobs, extra = expand_jobs(f)
     assert jobs[0]["limit"] == 7 and "limit" not in jobs[1] and extra == {}
+
+
+def test_scale_jobs_request_two_gpus_and_keep_smoke_separate():
+    smoke, _ = expand_jobs(config.CONFIG_DIR / "scale-smoke.yaml")
+    main, _ = expand_jobs(config.CONFIG_DIR / "scale-7b.yaml")
+    assert len({job["group"] for job in smoke + main}) == len(smoke + main)
+    assert all(job["model"] == "r1-7b" and job["tensor_parallel"] == 2 for job in smoke + main)
+    assert all(job["results"] == "results-smoke-7b" and job["limit"] == 10 for job in smoke)
+    gen = {job["setting"] for job in main if job["kind"] == "gen"}
+    budget = {job["setting"] for job in main if job["kind"] == "budget" and job["budgets"] == [4096]}
+    assert gen == budget
+    awq_smokes = {job["group"]: job["setting"] for job in smoke if job["group"].startswith("smoke-awq-")}
+    assert awq_smokes == {
+        "smoke-awq-w3": "awq-w3-g128",
+        "smoke-awq-w4": "awq-w4-g128",
+        "smoke-awq-w3-ind": "awq-w3-g128-ind",
+    }
+    assert set(awq_smokes.values()) <= gen
+
+
+def test_generation_lock_rejects_duplicate_and_releases(tmp_path):
+    from crs.run import generation_lock
+
+    run = tmp_path / "awq"
+    with generation_lock(run):
+        with pytest.raises(SystemExit, match="Generation is already active"):
+            with generation_lock(tmp_path / "." / "awq"):
+                pytest.fail("Two writers acquired the same run")
+        with generation_lock(tmp_path / "rtn"):
+            pass
+    with generation_lock(run):
+        pass
+
+
+def test_budget_resume_skips_completed_output(tmp_path):
+    from crs.record import write_records
+
+    rd = tmp_path / "r1-7b" / "base" / "none"
+    rd.mkdir(parents=True)
+    with pytest.raises(FileNotFoundError, match="No free-run records"):
+        budget_run("r1-7b", "base", "none", budgets=[4096], results=tmp_path, resume=True)
+    for name in ("records.jsonl", "budget_4096.jsonl"):
+        write_records(rd, [{"rid": "saved-attempt"}], name)
+    assert budget_run("r1-7b", "base", "none", budgets=[4096], results=tmp_path, resume=True) == rd
+
+
+def test_r1_7b_caps_vllm_sampler_warmup(tmp_path, monkeypatch):
+    from crs import run
+
+    settings = {}
+
+    def capture_backend(kind, **kwargs):
+        assert kind == "vllm"
+        settings[kwargs["tokenizer_path"]] = kwargs
+
+    monkeypatch.setattr(run, "make_backend", capture_backend)
+    for key, parallel, cap in (("r1-7b", 2, 32), ("r1-1.5b", 1, 256), ("qwen3-1.7b", 1, 256)):
+        run.open_backend(key, "base", 4096, tmp_path, tmp_path)
+        kwargs = settings[config.models()[key].tokenizer_path]
+        assert kwargs["tensor_parallel"] == parallel
+        assert kwargs["max_num_seqs"] == cap
+        assert kwargs["max_model_len"] == 4096
 
 
 def test_cutoff_jobs_expand(tmp_path):

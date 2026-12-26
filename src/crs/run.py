@@ -17,7 +17,9 @@ import glob
 import hashlib
 import json
 import logging
+import tempfile
 import time
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +36,25 @@ log = logging.getLogger("crs")
 
 DEFAULT_RESULTS = Path("results")
 DEFAULT_CKPT = Path("checkpoints")
+
+
+@contextmanager
+def generation_lock(directory: Path):
+    """Keep a second local generation process from writing to the same run."""
+    import fcntl
+
+    directory = directory.resolve()
+    key = hashlib.sha256(str(directory).encode()).hexdigest()
+    lock_root = Path(tempfile.gettempdir()) / "crs-generation-locks"
+    lock_root.mkdir(exist_ok=True)
+    # Keep the lock file in place so all processes use the same inode. The OS
+    # releases the lock on close or process exit, including after an interrupt.
+    with (lock_root / key).open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise SystemExit(f"Generation is already active for {directory}. Check the existing run before retrying.") from None
+        yield
 
 
 def stable_seed(seed: int, pid: str) -> int:
@@ -74,8 +95,13 @@ def open_backend(model_key: str, setting_name: str, max_model_len: int, results:
 
     mcfg = config.models()[model_key]
     st = config.settings()[setting_name]
+    if mcfg.tensor_parallel > 1 and (backend or st.backend) != "vllm":
+        raise ValueError(f"{model_key} requires the vLLM backend for multi-GPU inference")
+    if st.changes_weights:
+        log.info("stage: preparing %s checkpoint (loading weights, compressing, and saving)", setting_name)
     path = build_checkpoint(mcfg, st, ckpt_dir, results)
-    return make_backend(
+    log.info("stage: loading %s on %d GPU(s)", model_key, mcfg.tensor_parallel)
+    engine = make_backend(
         backend or st.backend,
         model_path=path,
         tokenizer_path=mcfg.tokenizer_path,
@@ -86,7 +112,11 @@ def open_backend(model_key: str, setting_name: str, max_model_len: int, results:
         kv=st.kv,
         batch_size=mcfg.hf_batch_size,
         attention_backend=attention_backend or config.generation_defaults().get("vllm_attention_backend"),
+        tensor_parallel=mcfg.tensor_parallel,
+        max_num_seqs=mcfg.vllm_max_num_seqs,
     )
+    log.info("stage: model ready")
+    return engine
 
 
 def bench_run(model_key: str, attention_backend: str, concurrency: int, gen_tokens: int, results: Path,
@@ -189,6 +219,7 @@ def generate_run(model_key: str, setting: str, fix: str, samples: int = 1, limit
     if not todo:
         return rd
 
+    log.info("stage: loading tokenizer for %d remaining problems", len(todo))
     tok = load_tokenizer(mcfg.tokenizer_path)
     hand = expand_wordlist(read_wordlist("handwritten"), tok)
     tinfo = token_info(mcfg, tok, set(hand.token_ids))
@@ -216,8 +247,10 @@ def generate_run(model_key: str, setting: str, fix: str, samples: int = 1, limit
             saver.add(r, a)
             n_tok += len(g.token_ids)
 
+    log.info("stage: generating reasoning for %d remaining problems", len(todo))
     _stream(backend, [prompt_ids(p, mcfg, tok) for p in todo], spec, done_one, stop, chunk, every)
     saver.flush()
+    log.info("stage: saved generated reasoning")
     dt = time.time() - t_start
     writer.write_meta({
         "model": model_key, "setting": setting, "fix": fix, "samples": samples, "max_tokens": max_tokens,
@@ -390,11 +423,19 @@ def swap_run(model_key: str, setting: str, writer: str, at: int, max_tokens: int
 def budget_run(model_key: str, setting: str, fix: str, samples: int = 1, budgets: list[int] | None = None,
                results: Path = DEFAULT_RESULTS, ckpt_dir: Path = DEFAULT_CKPT, backend: Backend | None = None,
                backend_kind: str | None = None, problems_file: Path | None = None,
-               calib_results: Path | None = None) -> Path:
+               calib_results: Path | None = None, resume: bool = False) -> Path:
     mcfg = config.models()[model_key]
     budgets = budgets or config.budgets()
     rd = run_dir(results, model_key, setting, fix, samples)
     recs = list(iter_records(rd))
+    if resume:
+        if not recs:
+            raise FileNotFoundError(f"No free-run records in {rd}. Run generation before forcing answers.")
+        record_ids = {r["rid"] for r in recs}
+        budgets = [b for b in budgets if {r["rid"] for r in iter_records(rd, f"budget_{b}.jsonl")} != record_ids]
+        if not budgets:
+            log.info("%s: forced-answer outputs already cover all saved attempts", rd)
+            return rd
     arrs = load_arrays(rd, recs, ("ids",))
     probs = {p["id"]: p for p in data.load(problems_file or data.PROBLEMS_FILE)}
     tok = load_tokenizer(mcfg.tokenizer_path)
@@ -409,6 +450,7 @@ def budget_run(model_key: str, setting: str, fix: str, samples: int = 1, budgets
         if backend is None:
             backend = open_backend(model_key, setting, max(budgets) + 2048, calib_results or results, ckpt_dir,
                                    backend=backend_kind)
+        log.info("stage: generating %d forced answers", len(jobs))
         outs = backend.generate([j[2] for j in jobs], DecodeSpec(max_tokens=FORCED_MAX_TOKENS, greedy=True, logprobs_k=0))
         for (b, i, _), o in zip(jobs, outs):
             conts[(b, i)] = tok.decode(o[0].token_ids, skip_special_tokens=True)
@@ -417,6 +459,7 @@ def budget_run(model_key: str, setting: str, fix: str, samples: int = 1, budgets
     for b in budgets:
         out = [budget_record(r, b, arrs[r["rid"]]["ids"].tolist(), tok, conts.get((b, i))) for i, r in enumerate(recs)]
         write_records(rd, out, f"budget_{b}.jsonl")
+        log.info("stage: saved %d answers at the %d-token budget", len(out), b)
     return rd
 
 
@@ -470,8 +513,11 @@ def expand_jobs(spec_file: str | Path) -> tuple[list[dict[str, Any]], dict[str, 
         if g.get("kind") == "budget":  # forced answers at every budget for finished no-fix runs
             for m in g["models"]:
                 for s in g["settings"]:
-                    jobs.append({"group": g["name"], "kind": "budget", "model": m, "setting": s, "fix": "none",
-                                 "samples": 1})
+                    job = {"group": g["name"], "kind": "budget", "model": m, "setting": s, "fix": "none",
+                           "samples": 1}
+                    if "budgets" in g:
+                        job["budgets"] = g["budgets"]
+                    jobs.append(job)
             continue
         fixes = g.get("fixes") or [g.get("fix", "none")]
         for fix in fixes:
@@ -494,6 +540,11 @@ def expand_jobs(spec_file: str | Path) -> tuple[list[dict[str, Any]], dict[str, 
                         raise ValueError(f"group {g['name']}: `problems` needs its own `results` folder")
                     jobs.append(job)
     extra = {k: spec[k] for k in ("limit", "max_tokens") if k in spec}
+    model_configs = config.models()
+    for job in jobs:
+        tensor_parallel = model_configs[job["model"]].tensor_parallel
+        if tensor_parallel > 1:
+            job["tensor_parallel"] = tensor_parallel
     return jobs, extra
 
 
@@ -549,6 +600,7 @@ def main(argv: list[str] | None = None) -> None:
     b = sub.add_parser("budget", help="evaluate smaller thinking budgets by truncation")
     common(b)
     b.add_argument("--budgets", type=int, nargs="*", default=None)
+    b.add_argument("--resume", action="store_true", help="skip budgets already evaluated for all saved attempts")
 
     s = sub.add_parser("score", help="extract answers and label failures")
     s.add_argument("--runs", nargs="+", required=True, help="run directories or glob patterns")
@@ -590,8 +642,9 @@ def main(argv: list[str] | None = None) -> None:
     a = ap.parse_args(argv)
     if a.cmd == "gen":
         i, n = (int(x) for x in a.shard.split("/"))
-        generate_run(a.model, a.setting, a.fix, a.samples, a.limit, a.max_tokens, (i, n), a.results, a.ckpt_dir,
-                     backend_kind=a.backend, problems_file=a.problems, chunk_size=a.chunk_size, calib_results=a.calib_results)
+        with generation_lock(run_dir(a.results, a.model, a.setting, a.fix, a.samples)):
+            generate_run(a.model, a.setting, a.fix, a.samples, a.limit, a.max_tokens, (i, n), a.results, a.ckpt_dir,
+                         backend_kind=a.backend, problems_file=a.problems, chunk_size=a.chunk_size, calib_results=a.calib_results)
     elif a.cmd == "extend":
         if a.fix != "none" or a.samples != 1:
             ap.error("extend only supports --fix none --samples 1")
@@ -604,7 +657,7 @@ def main(argv: list[str] | None = None) -> None:
         bench_run(a.model, a.attn, a.concurrency, a.gen_tokens, a.results, a.ckpt_dir)
     elif a.cmd == "budget":
         budget_run(a.model, a.setting, a.fix, a.samples, a.budgets, a.results, a.ckpt_dir, backend_kind=a.backend,
-                   problems_file=a.problems, calib_results=a.calib_results)
+                   problems_file=a.problems, calib_results=a.calib_results, resume=a.resume)
     elif a.cmd == "score":
         score_runs(_runs(a.runs), a.problems)
     elif a.cmd == "judge":

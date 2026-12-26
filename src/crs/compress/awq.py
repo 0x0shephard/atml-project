@@ -86,7 +86,12 @@ def collect_inputs(model: nn.Module, linears: dict[str, nn.Linear], groups: list
     finally:
         for h in hooks:
             h.remove()
-    return {k: (abs_sum[k] / count[0], torch.cat(rows[k])) for k in abs_sum}
+    features = {}
+    for name, total in abs_sum.items():
+        # Release each group's chunks after concatenating it, so only one group
+        # has two live copies of its samples at a time.
+        features[name] = (total / count[0], torch.cat(rows.pop(name)))
+    return features
 
 
 def _scales(absmean: torch.Tensor, alpha: float) -> torch.Tensor:

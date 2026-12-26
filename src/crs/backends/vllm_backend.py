@@ -42,6 +42,7 @@ class VLLMBackend(Backend):
         enable_entropy_penalty: bool = False,
         max_num_seqs: int = 256,
         attention_backend: str | None = None,
+        tensor_parallel: int = 1,
         **_: object,
     ):
         import os
@@ -50,6 +51,9 @@ class VLLMBackend(Backend):
         # cannot use full CUDA graphs. Set e.g. TRITON_ATTN or XFORMERS here (see configs/bench.yaml).
         if attention_backend and attention_backend != "auto":
             os.environ["VLLM_ATTENTION_BACKEND"] = attention_backend
+        if tensor_parallel > 1:
+            # Checkpoint preparation can initialize CUDA before vLLM starts its workers.
+            os.environ["VLLM_WORKER_MULTIPROC_METHOD"] = "spawn"
         from vllm import LLM
 
         kwargs: dict = {}
@@ -66,6 +70,8 @@ class VLLMBackend(Backend):
             gpu_memory_utilization=gpu_memory_utilization,
             max_num_seqs=max_num_seqs,
             max_logprobs=64,
+            tensor_parallel_size=tensor_parallel,
+            disable_custom_all_reduce=tensor_parallel > 1,
             **kwargs,
         )
 
