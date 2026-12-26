@@ -18,8 +18,8 @@ the same commit as the results it describes. Rules are at the bottom.
   (late January) is possible only if the scale-up in W2 finishes by early January.
 - **Team plan and briefs for each member:** [docs/TEAM_PLAN.md](docs/TEAM_PLAN.md).
 
-_Last updated: 2026-12-26, 09:40 (Lead): our own calibration method (T22) shows no clear gain in two draws: +3.7 points
-(−4.4 to +11.9). The rule allows one third draw, prepared but not launched. The main claim holds on 300 fresh problems
+_Last updated: 2026-12-26, 12:45 (Lead): our own calibration method (T22) shows no clear gain in two draws: +3.7 points
+(−4.4 to +11.9). The one third draw the rule allows runs on sarfrazahmads since 12:42. The main claim holds on 300 fresh problems
 (T18). T21 runs on jonraza15 since 05:03._
 
 ## Status at a glance
@@ -449,7 +449,7 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T18 | The main comparison on 300 fresh MATH-500 problems: base, awq-w3, rtn-w3, asvd-r95, wanda-50 + forced answers (`heldout.yaml`) | Lead (from B, 25 Dec) | P0 | 5.1 | **done** 26 Dec: the main claim holds, pruning is in between | `results-heldout/r1-1.5b/*` |
 | T19 | AWQ W3 again with other calibration text (`r1-awq-draws.yaml`): two more draws of Pile and three of R1's own chains, 61 blocks each, plus 128 blocks of Pile. Read with `scripts/calib_draws.py` | Lead | P0 | ~9 (cap 10) | done 2026-12-25 (six runs, 360/360, forced answers at all 5 budgets). Both claims hold | `results/r1-1.5b/awq-w3-pile-*`, `results/r1-1.5b/awq-w3-own61-*` |
 | T21 | AWQ W3 with 128 blocks of Pile, the amount Lotfi report: two more draws, then all three to 32k on MATH-500 (`r1-awq-128.yaml`). Read with `scripts/calib_draws.py`, questions 5–7 | Lead | P1 | ~8 (cap 10) | launched 2026-12-26 05:03 PKT, jonraza15/crs-run | `results-32k-ext/r1-1.5b/awq-w3-pile-128*`, `results/r1-1.5b/awq-w3-pile-128-d*` |
-| T22 | Our method: AWQ W3 calibrated on the moments where the full-size model stops thinking, against the middle of the same chains, two draws each (`r1-awq-stop.yaml`). Read with `scripts/stop_calib.py` | Lead | P0 | ~6.5 (cap 8.5) | two draws done 2026-12-26 (four runs, 360/360, forced answers at all 5 budgets): NO CLEAR DIFFERENCE. Third draw ready (`r1-awq-stop2.yaml`, ~3.5 h), waiting for a go-ahead | `results/r1-1.5b/awq-w3-stop-*`, `results/r1-1.5b/awq-w3-mid-*` |
+| T22 | Our method: AWQ W3 calibrated on the moments where the full-size model stops thinking, against the middle of the same chains, two draws each (`r1-awq-stop.yaml`). Read with `scripts/stop_calib.py` | Lead | P0 | ~6.5 (cap 8.5) | two draws done 2026-12-26 (four runs, 360/360, forced answers at all 5 budgets): NO CLEAR DIFFERENCE. Third and last draw (`r1-awq-stop2.yaml`) launched 12:42 PKT, sarfrazahmads/crs-run-e | `results/r1-1.5b/awq-w3-stop-*`, `results/r1-1.5b/awq-w3-mid-*` |
 | T20 | GPTQ W3 on R1-1.5B, the method shared by Lotfi, Felicio and Shin | Lead | P1 | ~3 | proposed 2026-12-24 (needs GPTQ code) | `results/r1-1.5b/gptq-w3-g128` |
 
 ## Run log
@@ -484,6 +484,7 @@ One line per Kaggle session or local check. Newest at the bottom.
 | 2026-12-25 | Lead / sarfrazahmads (crs-run-c) | heldout.yaml | 5.1 | all 5 done, 300/300 each, with forced answers. Free: base 77.7%, AWQ W3 16.7%, RTN W3 54.7%, asvd-r95 54.7%, wanda-50 60.7%. Forced@4k: 79.0, 66.3, 57.0, 75.0, 69.7 | d85cbd2 (launch) |
 | 2026-12-26 | Lead / sarfrazahmads (crs-run-d) | r1-awq-stop.yaml | 6.7 | all 4 done, with forced answers. Right free: stop 36.1% and 45.3%, middle 39.2% and 34.7%. Forced@4k: 57.2, 55.0, 51.4, 54.4. Calibration text: the first 122 of 234 long-enough chains from T18 | 965b514 (launch) |
 | 2026-12-26 | Lead / jonraza15 (crs-run) | r1-awq-128.yaml | – | launched 05:03, 30 h left before it. Cap 10 h | cdac106 (launch) |
+| 2026-12-26 | Lead / sarfrazahmads (crs-run-e) | r1-awq-stop2.yaml | – | launched 12:42, 30 h left before it. Cap 5 h. Third draw of T22: chains 123–183 of the pool, none used before | 110f9f3 (launch) |
 | 2026-12-25 | Member A (reported in a message) | scale-7b.yaml baseline, rtn-w4, awq-w3 | not known | 287, 284 and 271 of 360 right, free runs. Files, logs and hours still to be pushed | branch saif |
 
 **Kaggle quota** (30 GPU-h per account per week; resets Saturday 05:00 PKT). On 2026-12-22, before
