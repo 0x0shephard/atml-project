@@ -67,7 +67,7 @@ comparison: models, limits and problem samples differ.
 | **For AWQ, calibration text changes stopping but hardly changes what the model knows** | **Appears new,** and goes against Liu et al. on AWQ. Holds in three draws of each text (T19): own chains beat general text by 22.5 points running freely, 3.3 when forced. Twice as much general text changes nothing clear (T21: −1.7 free, −10.3 to +8.9), but which text is drawn does: 11 to 29% right |
 | **A random-word control matched for how often the words appear** | **Appears new.** Lotfi's random words are ones like "preseason" and "goalie" that a maths chain almost never uses, so penalising them could hardly change anything. Ours give no gain on any model and lower accuracy on some (T14a), so the hesitation words are what helps |
 | **Penalty and forced answer compared on the same compressed models** | **Partly new.** Alimaskina compares the penalty with loop rescue at 2 bits |
-| **Calibrating on the moments where the model stops thinking** (T22) | **Appears new** (searched 26 Dec, below), but two draws show no clear gain: +3.7 points (−4.4 to +11.9). Nothing to claim |
+| **Calibrating on the moments where the model stops thinking** (T22) | **Appears new** (searched 26 Dec, below), but three draws show no clear gain: +7.0 points (−0.5 to +14.6). Nothing to claim |
 
 "Appears new" means these searches found nothing. It isn't proof.
 
@@ -89,7 +89,7 @@ point on clean text; they fail to get there on their own. So text around the mar
 uses the whole last stretch, and compares it with the middle of the same chains. A null result is quite possible.
 
 **Result after two draws (26 Dec): no clear difference**, +3.7 points free (−4.4 to +11.9), and the draws disagree (−3.1 and +10.6).
-One third draw is allowed by the rule fixed before the runs. Numbers in LEDGER.md, finding 3.
+**With the third and last draw: +7.0 (−0.5 to +14.6), still no clear difference.** Numbers in LEDGER.md, finding 3.
 
 ## Three more ideas for our own fix (searched 26 Dec; four searches, four papers read, partly via summaries)
 

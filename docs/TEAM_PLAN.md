@@ -51,11 +51,11 @@ comfortable with code.
 4. **T10:** four samples per problem on three models. Ready.
 5. **T09, T14, T12:** Qwen3 low rank and AWQ, two more penalty controls, then the judge.
 
-**Lead:** why our AWQ W3 is worse than Lotfi's (T19 and T21 are done: not the amount of text; our AWQ code differs from the library's, so T23 reruns it with the exact recipe), our own method (T22: calibrate on the stopping moments; no clear gain in two draws, the last one is queued), the choice of our fix (T15),
+**Lead:** why our AWQ W3 is worse than Lotfi's (T19 and T21 are done: not the amount of text; our AWQ code differs from the library's, so T23 reruns it with the exact recipe), our own method (T22: calibrate on the stopping moments; done, no clear gain in three draws), the choice of our fix (T15),
 statistics (T16), and the paper: outline, figures and writing (T17).
 
 **New, 26 December (lead): T27, the swap test.** It asks *why* a shrunk model can't stop: the model itself, or the thinking it has written.
-Prepared in `configs/r1-swap.yaml`, rules in `scripts/swap_test.py`.
+Running since 18:37 (`configs/r1-swap.yaml`), rules in `scripts/swap_test.py`.
 
 A and B never write the same folders, and neither waits for the other.
 
