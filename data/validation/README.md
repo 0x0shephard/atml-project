@@ -12,6 +12,10 @@ This folder checks whether the rule in `src/crs/extract/reasoning_scan.py` finds
 
 Both labellers were Claude models, not people. Treat their labels as a strong-LLM reference, in the same role as Lotfi et al.'s GPT-5 judge, until the human check is done.
 
+**Third Claude check, 27 December 2026 (`model_check_opus56.csv`).** The lead decided not to label the 40 spans by hand, so a fresh Claude Opus 5.6 labelled them from the plain text. It saw the 40 examples and the rule, not the earlier labels or their split. It agrees with the first labels on 38 of 40 (95%, Cohen's kappa 0.90), inside the 15% limit; the two that differ (rows 16 and 28) go in opposite directions, and it marked both as unsure. `score_human.py` prints "human" and "person" for any file it is given; here the labels are a model's.
+
+This shows the labels are repeatable across Claude sessions. It is **not a human check**: Claude models can share the same mistakes. In the paper write "labelled by Claude models". The spans come from R1-1.5B runs without AWQ.
+
 Results: the labellers agreed on 42/42 shared spans.
 
 | Rule | Precision (chain level) | Recall |

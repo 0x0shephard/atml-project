@@ -400,6 +400,7 @@ Each finding cites the run folders it comes from.
      chains still loop without these words ("60 is 2/3 of 90? No, 60 is 2/3 of 90?").
 8. **The method checks hold up.**
    - The answer detector is about 80% precise after its fix; two blind labellers agreed 42/42.
+     A third blind labeller agreed with them on 38 of 40 (27 Dec). All three are Claude models; no person has checked it, and no AWQ chain was in the sample.
    - Continuing cut-off chains to 32k matches fresh 32k runs.
    - KV-int4 is within 1 point of base.
    - AWQ halves R1's 3-bit drift from full size compared with RTN (KL 0.113 against 0.226).
@@ -584,7 +585,7 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T09 | Qwen3 asvd-r95, awq-w4 + forced answers | open (was B) | P1 | 5 | todo | `results/qwen3-1.7b/{asvd-r95,awq-w4-g128}` |
 | T09a | R1 asvd-r95 forced answers for the other 240 problems (`r1-penalty3.yaml`; was part of T09) | Lead | P1 | 0.7 | done 2026-12-24 (all 360) | `results/r1-1.5b/asvd-r95/none/budget_*` |
 | T10 | Variance and voting: R1 base, awq-w3, rtn-w3 with 4 samples and forced answers (`member-b-vote4.yaml`) | open (was B) | P1 | ~18 | todo (ready to launch) | `results/r1-1.5b/*/none-vote4` |
-| T11 | Human check of the answer detector: 40 rows, labelled in the browser with `data/validation/label_page.py --name lead`, scored with `score_human.py` | Lead (was B) | P0 | 0 | page and scorer ready 2026-12-27, made easier to read the same evening before any label was saved (real maths, one-line questions; same 40 spans and same rule), waiting for the lead's 40 labels. A second person would add human-against-human agreement | `data/validation/human_check_<name>.csv` |
+| T11 | Human check of the answer detector: 40 rows, labelled in the browser with `data/validation/label_page.py --name lead`, scored with `score_human.py` | Lead (was B) | P0 | 0 | page and scorer ready 2026-12-27, made easier to read the same evening before any label was saved (real maths, one-line questions; same 40 spans and same rule), **no human check yet:** the lead decided not to label by hand. A fresh, blind Claude Opus 5.6 did it instead and agrees with the first Claude labels on 38 of 40 (kappa 0.90, `model_check_opus56.csv`). Open to any person with about an hour. A second person would add human-against-human agreement | `data/validation/human_check_<name>.csv` |
 | T12 | LLM judge over all runs on Kaggle (`crs.run judge`) | open (was B) | P1 | 2 | todo | `outcome_judged` |
 | T13 | Lotfi's word penalty on R1 (`r1-penalty.yaml`): their exact list on awq-w3, base, rtn-w3, wanda-50, asvd-r95; every word form on all five; λ=1 on awq-w3 | Lead | P0 | 10.6 | done 2026-12-24 (11 runs, 360/360 each, all with forced answers at 4k and 8k; two sessions, `r1-penalty.yaml` and `r1-penalty2.yaml`) | `results/r1-1.5b/*/pen-lotfi*` |
 | T14 | Penalty controls: pen-mined, pen-entropy on R1 rtn-w3 + base | open (was B) | P2 | 5 | todo (unblocked; use Lotfi's list, see the brief) | `results/r1-1.5b/*/pen-{mined,entropy}` |
@@ -647,6 +648,7 @@ One line per Kaggle session or local check. Newest at the bottom.
 | 2026-12-26 | Lead / local CPU | entropy_stop_offline.py (T26) | 0 | pooled gap to a fixed limit −0.7 (−1.8 to +0.3): no better | this commit |
 | 2026-12-26 | Lead / local CPU | ask_twice_offline.py, share_compare.py, figure1.py | 0 | ask twice: +0.3 (−0.6 to +1.2), no better. Can't-stop share: low rank minus RTN +65 points (52 to 80) | this commit |
 | 2026-12-25 | Member A (reported in a message) | scale-7b.yaml baseline, rtn-w4, awq-w3 | not known | 287, 284 and 271 of 360 right, free runs. Files, logs and hours still to be pushed | branch saif |
+| 2026-12-27 | Lead / local | T11 detector labels, blind Claude Opus 5.6 | 0 | 38 of 40 agree with the first Claude labels, kappa 0.90; rows 16 and 28 differ | this commit |
 
 **Kaggle quota** (30 GPU-h per account per week; resets Saturday 05:00 PKT). On 2026-12-22, before
 the T01 launch, jonraza15 and sarfrazahmads each had the full 30 h, expiring Sat 26 Dec. T01 used about 6.4 h of jonraza15's.
@@ -725,6 +727,7 @@ On 26 Dec 09:30 Kaggle showed sarfrazahmads with all 30 h of the new week unused
 | 2026-12-27 | `awq-w3-g128` joins the 7B forced-answer job as the last setting | It was left out only until T23. It is Member A's finished run with our simpler AWQ, and must be labelled so. Its reported free loss is small (4.4 points), so it may be too small to split |
 | 2026-12-27 | The Lead runs R1-7B from scratch, and adds `asvd-r95`; `results/r1-7b/` now belongs to the Lead, A's files go to `results-7b-a/` as a repeat | Decided by the project lead ("Do these runs"): A's files had not arrived, and the 7B result is the paper's biggest gap. Low rank was added because without it 7B would test only the "real damage" half of the claim |
 | 2026-12-27 | T28 runs stronger low rank on R1-7B before T25. The main level is the mildest one whose free loss is clearly above 10 points with at least 10% right, picked on free runs only; the verdict uses the 50% rule on all 660 problems | Approved by the project lead. A's 7B runs show asvd-r95 costs only 2.8 points, too little to split. 660 problems because 360 alone leave even the 1.5B result unclear (63%, 44 to 84). Fixed after seeing A's free 7B runs and before any run at r90 or r85, or any 7B forced answer |
+| 2026-12-27 | The 40 detector examples are labelled by a fresh Claude, not by a person. Never call it a human check | Decided by the project lead ("maybe you label"). It shows the labels repeat, not that a person agrees |
 
 ## Rules
 
