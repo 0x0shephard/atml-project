@@ -38,3 +38,6 @@ Member A's files had not arrived, so the lead runs everything from scratch (`con
 **Note, 27 December 17:00:** Member A's files arrived (`results-7b-a/`) while our session A was running and session B was queued. We have now seen
 A's free runs: low rank loses 2.8 points, AWQ W3 4.4, pruning 5.3, RTN W3 28.1. The rules above are unchanged. No forced answer on a shrunk 7B
 model has been seen.
+
+**Result, 27 December 22:45** (read once, by the rules above): `rtn-w3-g128` **CAN'T STOP**, 67% (55 to 79); `asvd-r95`, `wanda-50` and `awq-w3-g128`
+TOO SMALL TO SPLIT. Details in LEDGER.md, finding 3.
