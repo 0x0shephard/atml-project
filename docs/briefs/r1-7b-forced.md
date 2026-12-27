@@ -25,3 +25,12 @@ library's on 1.5B) runs last, with the same rules. Member A reports a free loss 
 2. Score the free runs. The counts reported by Member A on 25 December were 287 (base), 284 (rtn-w4) and 271 (awq-w3) of 360. They must match.
 3. If RTN W3 and pruning both lose nothing clear in the free runs, don't launch; tell the lead.
 4. Compare the shrunk model that is rebuilt for this step with the one from the free run: `compress_stats` in the logs must agree.
+
+## Changed 27 December, 12:50, still before any 7B result was in our hands
+
+Member A's files had not arrived, so the lead runs everything from scratch (`configs/r1-7b-main.yaml`): `base`, `asvd-r95`, `wanda-50`,
+`rtn-w3-g128` and `awq-w3-g128`, each free (8,192 tokens) and then forced. Rules 1 and 2 above stay, for each method on its own.
+- **`asvd-r95` is new and the most important one.** On 1.5B, 73% (61 to 87) of its loss was "can't stop". CAN'T STOP here would show that
+  half of the claim on a second size; REAL DAMAGE would limit the claim to the small model.
+- These runs go to `results/r1-7b/` and are the ones the paper uses. If Member A's files arrive later, they go to `results-7b-a/`
+  (`scripts/import_7b.py --results results-7b-a`) and serve as an independent repeat. They never replace ours because of what they show.

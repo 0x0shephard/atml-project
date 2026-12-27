@@ -67,3 +67,10 @@ def test_forced_jobs_reserve_both_gpus():
     core = [j for j in jobs if j["group"] == "forced-7b"]
     assert [j["setting"] for j in core] == ["base", "rtn-w3-g128", "wanda-50", "awq-w3-g128"]
     assert all(j["kind"] == "budget" and j["tensor_parallel"] == 2 and j["budgets"] == [4096, 8192] for j in core)
+
+
+def test_7b_sessions_force_each_run_right_after_it():
+    jobs, _ = expand_jobs(ROOT / "configs" / "r1-7b-main.yaml")
+    assert all(j["tensor_parallel"] == 2 for j in jobs)
+    assert [(j["setting"], j["kind"]) for j in jobs] == [
+        (s, k) for s in ("base", "asvd-r95", "wanda-50", "rtn-w3-g128", "awq-w3-g128") for k in ("gen", "budget")]

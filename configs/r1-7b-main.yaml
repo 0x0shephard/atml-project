@@ -1,0 +1,19 @@
+# R1-7B from scratch by the lead (T04, 27 Dec 2026), because Member A's result files had not arrived. Each run is followed
+# by its own forced answers, so a session that is cut short still leaves finished results. One job uses both GPUs, in file order.
+#   session A: POST_HOURS=0 HOURS=10 KERNEL=crs-run-7b-a kaggle/push.sh <user> r1-7b-main.yaml base base-forced asvd asvd-forced wanda wanda-forced
+#   session B: POST_HOURS=0 HOURS=9  KERNEL=crs-run-7b-b kaggle/push.sh <user> r1-7b-main.yaml rtn3 rtn3-forced awq3 awq3-forced
+# asvd and wanda calibrate on base's chains, so base must come first in the same session or be in the upload.
+# awq-w3-g128 is our simpler AWQ (T23: no clear difference from the library's on 1.5B); the library's has not been tried on two GPUs.
+# Read with scripts/recovery.py; rules in docs/briefs/r1-7b-forced.md.
+groups:
+  - {name: base, models: [r1-7b], settings: [base]}
+  - {name: base-forced, kind: budget, models: [r1-7b], settings: [base], budgets: [4096, 8192]}
+  - {name: asvd, models: [r1-7b], settings: [asvd-r95]}
+  - {name: asvd-forced, kind: budget, models: [r1-7b], settings: [asvd-r95], budgets: [4096, 8192]}
+  - {name: wanda, models: [r1-7b], settings: [wanda-50]}
+  - {name: wanda-forced, kind: budget, models: [r1-7b], settings: [wanda-50], budgets: [4096, 8192]}
+
+  - {name: rtn3, models: [r1-7b], settings: [rtn-w3-g128]}
+  - {name: rtn3-forced, kind: budget, models: [r1-7b], settings: [rtn-w3-g128], budgets: [4096, 8192]}
+  - {name: awq3, models: [r1-7b], settings: [awq-w3-g128]}
+  - {name: awq3-forced, kind: budget, models: [r1-7b], settings: [awq-w3-g128], budgets: [4096, 8192]}
