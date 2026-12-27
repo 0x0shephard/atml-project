@@ -23,3 +23,20 @@ Their starting context includes project notes that mention "about 80%".
 
 **Limits:** small groups; hits past the ones shown aren't judged, so the real share can only be too low, not too high; the three library
 draws share problems, which makes that interval somewhat too narrow. "Can't stop" doesn't use the detector and can't change.
+
+## Result (27 December 2026, after both labellers finished; `score.py`, output in `result.txt`)
+
+The labellers agree on 283 of 290 spans (98%, kappa 0.95).
+
+| Group | Flags that are real | Had-it share, raw | Had-it share, corrected |
+|---|---|---|---|
+| AWQ W3, ours, 8k | 18 of 20 (90%) | 53% | 49% |
+| Full size, 8k | 23 of 30 (77%) | 26% | 22% |
+| AWQ W3, library, 32k | 16 of 20 (80%) | 57% | 46% |
+| Full size, 32k | rates borrowed from 8k | 26% | 23% |
+
+- **Rule 2: NOT CLEARLY LOWER.** AWQ together 34 of 40, 85% (71 to 93). The detector works on AWQ about as well as elsewhere.
+- **Rule 4: RISE HOLDS** for both. Corrected AWQ minus full size: +27 points (15 to 38) and +23 (6 to 39).
+- Done afterwards, not in the rules: resampling whole problems, because the library draws share them, gives 16 to 38 and 6 to 39.
+- The raw shares run about 3 to 11 points too high, in both groups. Quote raw and corrected together.
+- Not a human check: both labellers are Claude, and both saw project notes naming the earlier "about 80%".

@@ -1,0 +1,2032 @@
+[
+ {
+  "item": 0,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "sum of roots of g stated"
+ },
+ {
+  "item": 0,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "sum of roots of g stated"
+ },
+ {
+  "item": 0,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "sum of roots of g stated"
+ },
+ {
+  "item": 1,
+  "span": 0,
+  "label": "YES",
+  "sure": false,
+  "note": "min of 4(u^2+v^2)=BD^2"
+ },
+ {
+  "item": 1,
+  "span": 1,
+  "label": "YES",
+  "sure": false,
+  "note": "min of 4(u^2+v^2), re-check"
+ },
+ {
+  "item": 1,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "minimal BD^2 stated"
+ },
+ {
+  "item": 1,
+  "span": 3,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is 480"
+ },
+ {
+  "item": 2,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "number of cups asserted (loop)"
+ },
+ {
+  "item": 2,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "number of cups asserted (loop)"
+ },
+ {
+  "item": 2,
+  "span": 2,
+  "label": "YES",
+  "sure": false,
+  "note": "number of cups asserted (loop)"
+ },
+ {
+  "item": 3,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "area computed"
+ },
+ {
+  "item": 3,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "area computed"
+ },
+ {
+  "item": 4,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "arithmetic in unrelated text"
+ },
+ {
+  "item": 5,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "pen is 1"
+ },
+ {
+  "item": 5,
+  "span": 1,
+  "label": "YES",
+  "sure": false,
+  "note": "pen is 1, in passing in loop"
+ },
+ {
+  "item": 5,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "the '$1 less' from the problem"
+ },
+ {
+  "item": 6,
+  "span": 0,
+  "label": "YES",
+  "sure": false,
+  "note": "sum of squares for a list called valid"
+ },
+ {
+  "item": 7,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "5 squared"
+ },
+ {
+  "item": 7,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "5 squared"
+ },
+ {
+  "item": 7,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "5 squared"
+ },
+ {
+  "item": 8,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "coefficient or term"
+ },
+ {
+  "item": 8,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "coefficient or term"
+ },
+ {
+  "item": 8,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "coefficient or term"
+ },
+ {
+  "item": 9,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "equation set to 0"
+ },
+ {
+  "item": 9,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "equation set to 0"
+ },
+ {
+  "item": 10,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "number of distributions stated, tentative"
+ },
+ {
+  "item": 10,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "number of distributions stated, tentative"
+ },
+ {
+  "item": 10,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "number of distributions stated, tentative"
+ },
+ {
+  "item": 10,
+  "span": 3,
+  "label": "YES",
+  "sure": true,
+  "note": "number of distributions stated, tentative"
+ },
+ {
+  "item": 10,
+  "span": 4,
+  "label": "YES",
+  "sure": true,
+  "note": "number of distributions stated, tentative"
+ },
+ {
+  "item": 11,
+  "span": 0,
+  "label": "NO",
+  "sure": false,
+  "note": "remaining height, seen as other quantity"
+ },
+ {
+  "item": 11,
+  "span": 1,
+  "label": "NO",
+  "sure": false,
+  "note": "ceiling to roof, seen as other quantity"
+ },
+ {
+  "item": 11,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "component of a sum"
+ },
+ {
+  "item": 11,
+  "span": 3,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is"
+ },
+ {
+  "item": 11,
+  "span": 4,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is"
+ },
+ {
+  "item": 12,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "value of 6x+5"
+ },
+ {
+  "item": 12,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "value of 6x+5"
+ },
+ {
+  "item": 12,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "value of 6x+5"
+ },
+ {
+  "item": 12,
+  "span": 3,
+  "label": "YES",
+  "sure": true,
+  "note": "value of 6x+5"
+ },
+ {
+  "item": 13,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "answer given is negative 9/100"
+ },
+ {
+  "item": 14,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "difference of areas stated"
+ },
+ {
+  "item": 14,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "difference of areas stated"
+ },
+ {
+  "item": 14,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "difference of areas stated"
+ },
+ {
+  "item": 14,
+  "span": 3,
+  "label": "YES",
+  "sure": true,
+  "note": "difference of areas stated"
+ },
+ {
+  "item": 14,
+  "span": 4,
+  "label": "YES",
+  "sure": true,
+  "note": "difference of areas stated"
+ },
+ {
+  "item": 15,
+  "span": 0,
+  "label": "NO",
+  "sure": false,
+  "note": "unevaluated expression, then misevaluated as 456"
+ },
+ {
+  "item": 16,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "factorisation of 284"
+ },
+ {
+  "item": 16,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "final sum stated"
+ },
+ {
+  "item": 16,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "final sum stated"
+ },
+ {
+  "item": 16,
+  "span": 3,
+  "label": "YES",
+  "sure": true,
+  "note": "final sum stated"
+ },
+ {
+  "item": 16,
+  "span": 4,
+  "label": "YES",
+  "sure": true,
+  "note": "final sum stated"
+ },
+ {
+  "item": 17,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "x is the usual length"
+ },
+ {
+  "item": 17,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "x is the usual length"
+ },
+ {
+  "item": 17,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "x is the usual length"
+ },
+ {
+  "item": 18,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "given angle"
+ },
+ {
+  "item": 18,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "given angle"
+ },
+ {
+  "item": 18,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "given angle"
+ },
+ {
+  "item": 19,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "base in comparison"
+ },
+ {
+  "item": 19,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "term in approximation"
+ },
+ {
+  "item": 19,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "sqrt value stated"
+ },
+ {
+  "item": 19,
+  "span": 3,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is"
+ },
+ {
+  "item": 20,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "m+n stated from diagram"
+ },
+ {
+  "item": 21,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "-331 inside expression for S"
+ },
+ {
+  "item": 22,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "10% of 2200"
+ },
+ {
+  "item": 23,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "midline or coordinate, area said to be 189"
+ },
+ {
+  "item": 23,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "midline or coordinate, area said to be 189"
+ },
+ {
+  "item": 23,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "midline or coordinate, area said to be 189"
+ },
+ {
+  "item": 24,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "sum stated"
+ },
+ {
+  "item": 24,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "asks if 16 is smallest"
+ },
+ {
+  "item": 24,
+  "span": 2,
+  "label": "YES",
+  "sure": false,
+  "note": "sum for k=1 candidate"
+ },
+ {
+  "item": 25,
+  "span": 0,
+  "label": "YES",
+  "sure": false,
+  "note": "right value in decimal form"
+ },
+ {
+  "item": 25,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "map distance as fraction"
+ },
+ {
+  "item": 25,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "map distance as fraction"
+ },
+ {
+  "item": 25,
+  "span": 3,
+  "label": "YES",
+  "sure": true,
+  "note": "map distance as fraction"
+ },
+ {
+  "item": 25,
+  "span": 4,
+  "label": "YES",
+  "sure": true,
+  "note": "map distance as fraction"
+ },
+ {
+  "item": 26,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "total cost"
+ },
+ {
+  "item": 26,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "total cost"
+ },
+ {
+  "item": 26,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "total cost"
+ },
+ {
+  "item": 27,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "trial N or quotient"
+ },
+ {
+  "item": 27,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "trial N or quotient"
+ },
+ {
+  "item": 27,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "trial N or quotient"
+ },
+ {
+  "item": 28,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "a=0 in example"
+ },
+ {
+  "item": 28,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "coefficient"
+ },
+ {
+  "item": 28,
+  "span": 2,
+  "label": "NO",
+  "sure": false,
+  "note": "degree in one example, called a contradiction"
+ },
+ {
+  "item": 29,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "arithmetic term"
+ },
+ {
+  "item": 29,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "arithmetic term"
+ },
+ {
+  "item": 29,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "arithmetic term"
+ },
+ {
+  "item": 30,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "best sum so far"
+ },
+ {
+  "item": 30,
+  "span": 1,
+  "label": "NO",
+  "sure": false,
+  "note": "listing sums found"
+ },
+ {
+  "item": 30,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "minimal sum so far"
+ },
+ {
+  "item": 31,
+  "span": 0,
+  "label": "NO",
+  "sure": false,
+  "note": "square root evaluated, answer stated next"
+ },
+ {
+  "item": 31,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "maximum stated"
+ },
+ {
+  "item": 31,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "maximum stated"
+ },
+ {
+  "item": 32,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "x solved"
+ },
+ {
+  "item": 32,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "x solved"
+ },
+ {
+  "item": 32,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "x solved"
+ },
+ {
+  "item": 33,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "final count, then doubted"
+ },
+ {
+  "item": 34,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "constant term"
+ },
+ {
+  "item": 34,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "constant term"
+ },
+ {
+  "item": 34,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "constant term"
+ },
+ {
+  "item": 35,
+  "span": 0,
+  "label": "NO",
+  "sure": false,
+  "note": "member of listed triple, not named as answer"
+ },
+ {
+  "item": 35,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "member of listed triple, not named as answer"
+ },
+ {
+  "item": 35,
+  "span": 2,
+  "label": "NO",
+  "sure": false,
+  "note": "member of listed triple, not named as answer"
+ },
+ {
+  "item": 36,
+  "span": 0,
+  "label": "YES",
+  "sure": false,
+  "note": "total left, doubted"
+ },
+ {
+  "item": 36,
+  "span": 1,
+  "label": "YES",
+  "sure": false,
+  "note": "total left, doubted"
+ },
+ {
+  "item": 36,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "total they have"
+ },
+ {
+  "item": 36,
+  "span": 3,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is"
+ },
+ {
+  "item": 36,
+  "span": 4,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is"
+ },
+ {
+  "item": 37,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "asks if answer is 720"
+ },
+ {
+  "item": 38,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "x+y stated"
+ },
+ {
+  "item": 39,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "neither count"
+ },
+ {
+  "item": 39,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "neither count"
+ },
+ {
+  "item": 39,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "only pencils"
+ },
+ {
+  "item": 39,
+  "span": 3,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is"
+ },
+ {
+  "item": 39,
+  "span": 4,
+  "label": "YES",
+  "sure": true,
+  "note": "maybe the answer is"
+ },
+ {
+  "item": 40,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "total stated"
+ },
+ {
+  "item": 40,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "total stated"
+ },
+ {
+  "item": 40,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "total stated"
+ },
+ {
+  "item": 40,
+  "span": 3,
+  "label": "YES",
+  "sure": true,
+  "note": "total stated"
+ },
+ {
+  "item": 40,
+  "span": 4,
+  "label": "YES",
+  "sure": true,
+  "note": "total stated"
+ },
+ {
+  "item": 41,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "2 cos A"
+ },
+ {
+  "item": 41,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "sin A"
+ },
+ {
+  "item": 41,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "side a = 2c"
+ },
+ {
+  "item": 41,
+  "span": 3,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is"
+ },
+ {
+  "item": 41,
+  "span": 4,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is"
+ },
+ {
+  "item": 42,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "percent blue stated"
+ },
+ {
+  "item": 42,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "percent blue stated"
+ },
+ {
+  "item": 42,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "percent blue stated"
+ },
+ {
+  "item": 43,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "leg length"
+ },
+ {
+  "item": 43,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "area of gray triangle"
+ },
+ {
+  "item": 43,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "base length"
+ },
+ {
+  "item": 44,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "volume stated"
+ },
+ {
+  "item": 44,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "volume stated"
+ },
+ {
+  "item": 45,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "total time at s+0.5"
+ },
+ {
+  "item": 45,
+  "span": 1,
+  "label": "YES",
+  "sure": false,
+  "note": "total recomputed, called inconsistent"
+ },
+ {
+  "item": 45,
+  "span": 2,
+  "label": "YES",
+  "sure": false,
+  "note": "total recomputed, called inconsistent"
+ },
+ {
+  "item": 46,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "angle stated"
+ },
+ {
+  "item": 46,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "angle stated"
+ },
+ {
+  "item": 46,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "angle stated"
+ },
+ {
+  "item": 47,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "entry in data list"
+ },
+ {
+  "item": 47,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "entry in data list"
+ },
+ {
+  "item": 47,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "entry in data list"
+ },
+ {
+  "item": 48,
+  "span": 0,
+  "label": "NO",
+  "sure": false,
+  "note": "maximum of case 2 only"
+ },
+ {
+  "item": 48,
+  "span": 1,
+  "label": "NO",
+  "sure": false,
+  "note": "maximum of case 2 only"
+ },
+ {
+  "item": 48,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "overall maximum"
+ },
+ {
+  "item": 49,
+  "span": 0,
+  "label": "NO",
+  "sure": false,
+  "note": "unevaluated sum"
+ },
+ {
+  "item": 49,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "sum stated"
+ },
+ {
+  "item": 49,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is"
+ },
+ {
+  "item": 49,
+  "span": 3,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is"
+ },
+ {
+  "item": 49,
+  "span": 4,
+  "label": "YES",
+  "sure": true,
+  "note": "boxed answer"
+ },
+ {
+  "item": 50,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "decimal stated"
+ },
+ {
+  "item": 50,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "decimal stated"
+ },
+ {
+  "item": 50,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "decimal stated"
+ },
+ {
+  "item": 51,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "daps for 42 baps"
+ },
+ {
+  "item": 51,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "daps for 42 baps"
+ },
+ {
+  "item": 51,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "daps for 42 baps"
+ },
+ {
+  "item": 52,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "example guest count"
+ },
+ {
+  "item": 52,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "example guest count"
+ },
+ {
+  "item": 53,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "probability as 0.5"
+ },
+ {
+  "item": 53,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "probability as 0.5"
+ },
+ {
+  "item": 53,
+  "span": 2,
+  "label": "YES",
+  "sure": false,
+  "note": "probability as 0.5"
+ },
+ {
+  "item": 54,
+  "span": 0,
+  "label": "NO",
+  "sure": false,
+  "note": "arctan evaluated, answer stated next"
+ },
+ {
+  "item": 54,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "maximum angle"
+ },
+ {
+  "item": 54,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is"
+ },
+ {
+  "item": 54,
+  "span": 3,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is"
+ },
+ {
+  "item": 54,
+  "span": 4,
+  "label": "YES",
+  "sure": true,
+  "note": "boxed answer"
+ },
+ {
+  "item": 55,
+  "span": 0,
+  "label": "NO",
+  "sure": false,
+  "note": "one of two solutions, passing"
+ },
+ {
+  "item": 55,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "part of -1/3"
+ },
+ {
+  "item": 55,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "constant in equation"
+ },
+ {
+  "item": 56,
+  "span": 0,
+  "label": "NO",
+  "sure": false,
+  "note": "exponent in check, n not stated"
+ },
+ {
+  "item": 56,
+  "span": 1,
+  "label": "NO",
+  "sure": false,
+  "note": "exponent in check, n not stated"
+ },
+ {
+  "item": 56,
+  "span": 2,
+  "label": "NO",
+  "sure": false,
+  "note": "exponent in check, n not stated"
+ },
+ {
+  "item": 57,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "list of candidates, answer said to be 73"
+ },
+ {
+  "item": 57,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "list of candidates, answer said to be 73"
+ },
+ {
+  "item": 57,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "list of candidates, answer said to be 73"
+ },
+ {
+  "item": 58,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "second-year money"
+ },
+ {
+  "item": 59,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "N stated"
+ },
+ {
+  "item": 59,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "N stated"
+ },
+ {
+  "item": 59,
+  "span": 2,
+  "label": "YES",
+  "sure": false,
+  "note": "checking if larger exists"
+ },
+ {
+  "item": 59,
+  "span": 3,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is"
+ },
+ {
+  "item": 60,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "count of x values"
+ },
+ {
+  "item": 60,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "count of x values"
+ },
+ {
+  "item": 61,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "f(-4)"
+ },
+ {
+  "item": 61,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "f at critical points"
+ },
+ {
+  "item": 61,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "a^2 is 17"
+ },
+ {
+  "item": 61,
+  "span": 3,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is"
+ },
+ {
+  "item": 61,
+  "span": 4,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is"
+ },
+ {
+  "item": 62,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "total items, then doubted"
+ },
+ {
+  "item": 63,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "count stated"
+ },
+ {
+  "item": 64,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "number of arrangements"
+ },
+ {
+  "item": 64,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "number of arrangements"
+ },
+ {
+  "item": 64,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "number of arrangements"
+ },
+ {
+  "item": 64,
+  "span": 3,
+  "label": "YES",
+  "sure": true,
+  "note": "number of arrangements"
+ },
+ {
+  "item": 65,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "side length 2x2"
+ },
+ {
+  "item": 66,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is even"
+ },
+ {
+  "item": 66,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is even"
+ },
+ {
+  "item": 66,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is even"
+ },
+ {
+  "item": 66,
+  "span": 3,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is even"
+ },
+ {
+  "item": 66,
+  "span": 4,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is even"
+ },
+ {
+  "item": 67,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "this is n, not n+t"
+ },
+ {
+  "item": 67,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "this is n, not n+t"
+ },
+ {
+  "item": 67,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "this is n, not n+t"
+ },
+ {
+  "item": 68,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "asks if it is 2"
+ },
+ {
+  "item": 68,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "side ratio"
+ },
+ {
+  "item": 68,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "sin A"
+ },
+ {
+  "item": 68,
+  "span": 3,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is"
+ },
+ {
+  "item": 68,
+  "span": 4,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is"
+ },
+ {
+  "item": 69,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "length of one segment"
+ },
+ {
+  "item": 69,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "length of one segment"
+ },
+ {
+  "item": 69,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "length of one segment"
+ },
+ {
+  "item": 70,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "term in second derivative"
+ },
+ {
+  "item": 71,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "largest value"
+ },
+ {
+  "item": 71,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "largest value"
+ },
+ {
+  "item": 72,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "part of 30 10/21 or 30.476"
+ },
+ {
+  "item": 72,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "part of 30 10/21 or 30.476"
+ },
+ {
+  "item": 72,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "part of 30 10/21 or 30.476"
+ },
+ {
+  "item": 72,
+  "span": 3,
+  "label": "NO",
+  "sure": true,
+  "note": "part of 30 10/21 or 30.476"
+ },
+ {
+  "item": 73,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "first-game score"
+ },
+ {
+  "item": 73,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "first-game score"
+ },
+ {
+  "item": 73,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "first-game score"
+ },
+ {
+  "item": 74,
+  "span": 0,
+  "label": "NO",
+  "sure": false,
+  "note": "unevaluated quotient"
+ },
+ {
+  "item": 74,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "x is 36"
+ },
+ {
+  "item": 74,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "x is 36"
+ },
+ {
+  "item": 75,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "meals needed"
+ },
+ {
+  "item": 75,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "meals needed"
+ },
+ {
+  "item": 75,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "meals needed"
+ },
+ {
+  "item": 76,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "prime in a list"
+ },
+ {
+  "item": 76,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "prime in a list"
+ },
+ {
+  "item": 76,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "prime in a list"
+ },
+ {
+  "item": 77,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "opposite angles in general"
+ },
+ {
+  "item": 77,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "opposite angles, O and N"
+ },
+ {
+  "item": 77,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "angles O and N"
+ },
+ {
+  "item": 77,
+  "span": 3,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is"
+ },
+ {
+  "item": 77,
+  "span": 4,
+  "label": "YES",
+  "sure": true,
+  "note": "the answer is"
+ },
+ {
+  "item": 78,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "count of points"
+ },
+ {
+  "item": 78,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "count of points"
+ },
+ {
+  "item": 78,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "count of points"
+ },
+ {
+  "item": 79,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "quadruple stated"
+ },
+ {
+  "item": 79,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "quadruple stated"
+ },
+ {
+  "item": 80,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "6th roots of unity, n not stated"
+ },
+ {
+  "item": 80,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "6th roots of unity, n not stated"
+ },
+ {
+  "item": 80,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "6th roots of unity, n not stated"
+ },
+ {
+  "item": 81,
+  "span": 0,
+  "label": "NO",
+  "sure": false,
+  "note": "sum of powers, not yet tied to expression"
+ },
+ {
+  "item": 81,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "expression value"
+ },
+ {
+  "item": 81,
+  "span": 2,
+  "label": "YES",
+  "sure": false,
+  "note": "rewritten expression value"
+ },
+ {
+  "item": 82,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "sum of roots, answer given 28"
+ },
+ {
+  "item": 83,
+  "span": 0,
+  "label": "NO",
+  "sure": false,
+  "note": "D^2 at a critical point"
+ },
+ {
+  "item": 83,
+  "span": 1,
+  "label": "NO",
+  "sure": false,
+  "note": "D^2 at a critical point"
+ },
+ {
+  "item": 83,
+  "span": 2,
+  "label": "NO",
+  "sure": false,
+  "note": "D^2 at a critical point"
+ },
+ {
+  "item": 84,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "example rate"
+ },
+ {
+  "item": 84,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "part of 10.333"
+ },
+ {
+  "item": 85,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "half the sum of bases, area 189"
+ },
+ {
+  "item": 85,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "half the sum of bases, area 189"
+ },
+ {
+  "item": 85,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "half the sum of bases, area 189"
+ },
+ {
+  "item": 86,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "value stated, asks if maximum"
+ },
+ {
+  "item": 86,
+  "span": 1,
+  "label": "YES",
+  "sure": false,
+  "note": "value for one candidate"
+ },
+ {
+  "item": 86,
+  "span": 2,
+  "label": "YES",
+  "sure": false,
+  "note": "value for one candidate"
+ },
+ {
+  "item": 87,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "dollars stated"
+ },
+ {
+  "item": 87,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "dollars stated"
+ },
+ {
+  "item": 88,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "value of a sub-expression"
+ },
+ {
+  "item": 88,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "value of a sub-expression"
+ },
+ {
+  "item": 88,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "value of a sub-expression"
+ },
+ {
+  "item": 89,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "synthetic division arithmetic"
+ },
+ {
+  "item": 90,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "sightseeing hours"
+ },
+ {
+  "item": 90,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "sightseeing hours"
+ },
+ {
+  "item": 90,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "sightseeing hours"
+ },
+ {
+  "item": 90,
+  "span": 3,
+  "label": "YES",
+  "sure": true,
+  "note": "sightseeing hours"
+ },
+ {
+  "item": 90,
+  "span": 4,
+  "label": "YES",
+  "sure": true,
+  "note": "sightseeing hours"
+ },
+ {
+  "item": 91,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "one root in a list"
+ },
+ {
+  "item": 91,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "one root in a list"
+ },
+ {
+  "item": 91,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "one root in a list"
+ },
+ {
+  "item": 92,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "running digit sum"
+ },
+ {
+  "item": 92,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "running digit sum"
+ },
+ {
+  "item": 92,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "running digit sum"
+ },
+ {
+  "item": 93,
+  "span": 0,
+  "label": "YES",
+  "sure": false,
+  "note": "candidate count, called too high"
+ },
+ {
+  "item": 94,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "Friday count"
+ },
+ {
+  "item": 94,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "Friday count"
+ },
+ {
+  "item": 94,
+  "span": 2,
+  "label": "NO",
+  "sure": true,
+  "note": "Friday count"
+ },
+ {
+  "item": 95,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "neither count"
+ },
+ {
+  "item": 95,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "neither count"
+ },
+ {
+  "item": 95,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "neither count"
+ },
+ {
+  "item": 95,
+  "span": 3,
+  "label": "YES",
+  "sure": true,
+  "note": "neither count"
+ },
+ {
+  "item": 96,
+  "span": 0,
+  "label": "NO",
+  "sure": true,
+  "note": "tens digit value, not count"
+ },
+ {
+  "item": 96,
+  "span": 1,
+  "label": "NO",
+  "sure": true,
+  "note": "tens digit value, not count"
+ },
+ {
+  "item": 97,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "m+n stated"
+ },
+ {
+  "item": 98,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "set stated"
+ },
+ {
+  "item": 98,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "set stated"
+ },
+ {
+  "item": 98,
+  "span": 2,
+  "label": "YES",
+  "sure": true,
+  "note": "set stated"
+ },
+ {
+  "item": 99,
+  "span": 0,
+  "label": "YES",
+  "sure": true,
+  "note": "sum of primes stated"
+ },
+ {
+  "item": 99,
+  "span": 1,
+  "label": "YES",
+  "sure": true,
+  "note": "sum of primes stated"
+ }
+]

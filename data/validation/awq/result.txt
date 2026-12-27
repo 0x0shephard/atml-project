@@ -1,0 +1,8 @@
+the two labellers agree on 98% of 290 spans, kappa 0.95
+awq: flags that are real 18/20 = 90% (70% to 97%); first three hits only 17/20; missed 2/10 of unflagged chains with the value; had-it share 53% raw, 49% corrected
+awq-lib-32k: flags that are real 16/20 = 80% (58% to 92%); first three hits only 15/20; missed 1/10 of unflagged chains with the value; had-it share 57% raw, 46% corrected
+base: flags that are real 23/30 = 77% (59% to 88%); first three hits only 22/30; missed 2/10 of unflagged chains with the value; had-it share 26% raw, 22% corrected
+base-32k: had-it share 26% raw, 23% corrected
+AWQ together: 34/40 = 85% (71% to 93%) -> NOT CLEARLY LOWER than 80%
+awq minus base, corrected: +27 points (+15 to +38) -> RISE HOLDS
+awq-lib-32k minus base-32k, corrected: +23 points (+6 to +39) -> RISE HOLDS
