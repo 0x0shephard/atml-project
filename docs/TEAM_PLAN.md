@@ -41,7 +41,8 @@ comfortable with code.
 3. **T04, the rest:** low rank, 50% pruned, 4-bit AWQ.
 4. **T05:** a second 8B model, three versions only.
 5. **T06:** longer limit for two 7B versions.
-6. **T25 (new, do it early):** an idea for our own fix: shrink the layers that control stopping less. See `docs/briefs/new-ideas.md`.
+6. **T28 (new, 27 December, do it first):** stronger low rank on R1-7B, because `asvd-r95` hardly hurts it. See `docs/briefs/r1-7b-lowrank.md`.
+7. **T25 (do it early):** an idea for our own fix: shrink the layers that control stopping less. See `docs/briefs/new-ideas.md`.
    (T26 gave no gain and T24 is dropped.)
 
 **Member B (nobody at the moment, so these tasks are open): can the numbers be trusted?** Careful checking and ready-made launches, almost no code.

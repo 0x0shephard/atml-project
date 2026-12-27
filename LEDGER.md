@@ -20,7 +20,7 @@ the same commit as the results it describes. Rules are at the bottom.
 
 _Last updated: 2026-12-27, 17:00 (Lead): **Member A's 7B files are in and checked** (`results-7b-a/`, finding 3). At the same compression strength
 R1-7B loses little: low rank 2.8 points, AWQ W3 4.4, pruning 5.3, RTN W4 0.8. Only RTN W3 breaks it (28.1 points, nearly all of it chains that
-never finish). So low rank and AWQ W3 are probably too mild at 7B to test "can't stop"; stronger low rank is the proposed next step.
+never finish). So low rank and AWQ W3 are probably too mild at 7B to test "can't stop"; stronger low rank (T28, Member A) is ready to run.
 Our own 7B runs with forced answers go on: crs-run-7b-a is running, crs-run-7b-b is queued. The swap test is complete (finding 2)._
 
 ## Status at a glance
@@ -29,7 +29,7 @@ Our own 7B runs with forced answers go on: crs-run-7b-a is running, crs-run-7b-b
 |---|---|---|---|
 | W0 Code and pipeline | Lead | ~95% | Tensor-parallel for 7–8B models (part of W2) |
 | W1 Core results, 1.5B/1.7B | Lead / B | ~80% | Qwen3 leftovers, finishing base-hf |
-| W2 Scale-up to 7–8B | **A** | ~45% | A's 7B free runs are in (`results-7b-a/`: base, rtn-w4, rtn-w3, awq-w3, wanda-50, asvd-r95, base-hf, four penalties on base). 27 Dec: the Lead runs base, asvd-r95, wanda-50, rtn-w3 and awq-w3 from scratch, free and forced (`r1-7b-main.yaml`). A's files serve as a repeat. Proposed: stronger low rank (asvd-r90, r85) on 7B |
+| W2 Scale-up to 7–8B | **A** | ~45% | A's 7B free runs are in (`results-7b-a/`: base, rtn-w4, rtn-w3, awq-w3, wanda-50, asvd-r95, base-hf, four penalties on base). 27 Dec: the Lead runs base, asvd-r95, wanda-50, rtn-w3 and awq-w3 from scratch, free and forced (`r1-7b-main.yaml`). A's files serve as a repeat. Next: stronger low rank (T28) |
 | W3 Like-for-like with Lotfi (AWQ) | Lead | ~90% | T01, T02, T19 and T21 done. T23 done: the official recipe fails the same way. Open: why our AWQ W3 gets fewer right than theirs (22% against 47%) although the had-it share matches |
 | W4 Fixes: word penalty (theirs), stopping rule (ours) | Lead / A | ~50% | T13, T14a and T09a done. Next: T25, our last open idea for our own fix (T26 gave no gain, T24 dropped), then choose (T15) |
 | W5 Variance and fresh problems | **B** | ~45% | T18 (300 fresh problems) done by the Lead: the claim holds. B: T10 (4 samples) next, job file ready |
@@ -601,6 +601,7 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T25 | Our fix, idea "protect the stopping layers": asvd-r95 with 7 of 28 layers left at full size, four blocks against an evenly spread control. Rules in `docs/briefs/new-ideas.md` | A | P0 | ~8 | todo | `results-heldout/r1-1.5b/asvd-r95-keep-*`, `results/r1-1.5b/asvd-r95-keep-*` |
 | T26 | Our fix, idea "notice when thinking stops helping": stop on saved entropy, offline, against fixed limits at equal length. Rules in `docs/briefs/new-ideas.md` | Lead (from A, 26 Dec) | P1 | 0 | **done** 2026-12-26: no better than a fixed limit | `scripts/entropy_stop_offline.py` |
 | T27 | The swap test: after 2,048 thinking tokens, full-size and shrunk model continue each other's thinking (`r1-swap.yaml`): asvd-r95 (main pair), rtn-w3 (contrast), asvd-r95 at 1,024. Read with `scripts/swap_test.py` | Lead | P0 | ~5–6 (cap 8.2) | **done** 2026-12-27 for low rank and RTN W3 (six runs complete): THE MODEL for both. AWQ group (library, three draws) done 2026-12-27: THE MODEL, 77% (72 to 83) | `results-swap/r1-1.5b/*` |
+| T28 | Stronger low rank on R1-7B: asvd-r90 and asvd-r85, free and forced, 360 main + 300 fresh problems, with forced answers for base and asvd-r95. Rules and steps in `docs/briefs/r1-7b-lowrank.md`, read with `scripts/lowrank_7b.py` | A | P0 | ~3–4 on one A100 (guess) | ready 2026-12-27, not started | `results-7b-lowrank/*` |
 | T20 | GPTQ W3 on R1-1.5B, the method shared by Lotfi, Felicio and Shin | Lead | P1 | ~3 | proposed 2026-12-24 (needs GPTQ code) | `results/r1-1.5b/gptq-w3-g128` |
 
 ## Run log
@@ -723,6 +724,7 @@ On 26 Dec 09:30 Kaggle showed sarfrazahmads with all 30 h of the new week unused
 | 2026-12-27 | The hold on AWQ runs is lifted. New 1.5B/1.7B AWQ W3 runs use the library's recipe (`awq-w3-lib-d0`); finished `awq-*` runs stay valid as "our simpler AWQ" | T23: no clear difference between the two, and the can't-stop finding holds in all three library draws |
 | 2026-12-27 | `awq-w3-g128` joins the 7B forced-answer job as the last setting | It was left out only until T23. It is Member A's finished run with our simpler AWQ, and must be labelled so. Its reported free loss is small (4.4 points), so it may be too small to split |
 | 2026-12-27 | The Lead runs R1-7B from scratch, and adds `asvd-r95`; `results/r1-7b/` now belongs to the Lead, A's files go to `results-7b-a/` as a repeat | Decided by the project lead ("Do these runs"): A's files had not arrived, and the 7B result is the paper's biggest gap. Low rank was added because without it 7B would test only the "real damage" half of the claim |
+| 2026-12-27 | T28 runs stronger low rank on R1-7B before T25. The main level is the mildest one whose free loss is clearly above 10 points with at least 10% right, picked on free runs only; the verdict uses the 50% rule on all 660 problems | Approved by the project lead. A's 7B runs show asvd-r95 costs only 2.8 points, too little to split. 660 problems because 360 alone leave even the 1.5B result unclear (63%, 44 to 84). Fixed after seeing A's free 7B runs and before any run at r90 or r85, or any 7B forced answer |
 
 ## Rules
 

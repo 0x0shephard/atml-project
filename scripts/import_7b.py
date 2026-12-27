@@ -23,8 +23,8 @@ import numpy as np
 MODEL, LIMIT = "r1-7b", 8192
 
 
-def unpack(archive: Path, out: Path) -> list[str]:
-    """Extract the run folders of one archive into ``out``; returns their settings."""
+def unpack(archive: Path, out: Path, inside: str = "results") -> list[str]:
+    """Extract the run folders under ``inside``/ of one archive into ``out``; returns their settings."""
     found = set()
     with tarfile.open(archive) as tar:
         for m in tar.getmembers():
@@ -32,7 +32,7 @@ def unpack(archive: Path, out: Path) -> list[str]:
             parts = [x for x in p.parts if x != "."]
             if p.is_absolute() or ".." in parts:
                 raise ValueError(f"{archive.name}: unsafe path {m.name}")
-            if not m.isfile() or parts[:2] != ["results", MODEL] or len(parts) < 5 or parts[3] != "none":
+            if not m.isfile() or parts[:2] != [inside, MODEL] or len(parts) < 5 or parts[3] != "none":
                 continue
             if parts[-1].startswith("._"):  # macOS sidecar files
                 continue
@@ -42,7 +42,7 @@ def unpack(archive: Path, out: Path) -> list[str]:
                 shutil.copyfileobj(src, f)
             found.add(parts[2])
     if not found:
-        raise ValueError(f"{archive.name}: no results/{MODEL}/<setting>/none/ inside")
+        raise ValueError(f"{archive.name}: no {inside}/{MODEL}/<setting>/none/ inside")
     return sorted(found)
 
 
@@ -81,14 +81,15 @@ def main() -> None:
     ap.add_argument("archives", nargs="+", type=Path)
     ap.add_argument("--results", type=Path, default=Path("results"))
     ap.add_argument("--problems", type=Path, default=Path("data/problems.jsonl"))
+    ap.add_argument("--inside", default="results", help="folder in the archive, e.g. results-heldout (with its --problems)")
     ap.add_argument("--check", action="store_true", help="report only, copy nothing")
     a = ap.parse_args()
     ids = {json.loads(x)["id"] for x in a.problems.open() if x.strip()}
     failed = False
     for archive in a.archives:
         with tempfile.TemporaryDirectory() as tmp:
-            for s in unpack(archive, Path(tmp)):
-                run, dst = Path(tmp) / "results" / MODEL / s / "none", a.results / MODEL / s / "none"
+            for s in unpack(archive, Path(tmp), a.inside):
+                run, dst = Path(tmp) / a.inside / MODEL / s / "none", a.results / MODEL / s / "none"
                 c = check(run, s, ids)
                 if dst.exists():
                     c["bad"].append(f"{dst} already exists")

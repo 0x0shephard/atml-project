@@ -6,12 +6,13 @@
 
 > **New task, T25 (26 December): test an idea for our own fix.** Full instructions: `docs/briefs/new-ideas.md`.
 > It uses R1-1.5B and no AWQ. Your order from now on:
-> 1. Send the lead the finished 7B archives (base, rtn-w4, rtn-w3, wanda-50, awq-w3), or push the result folders.
+> 1. **T28 first (new, 27 December):** stronger low rank on R1-7B, one Colab A100, ~3–4 h. Everything is ready: `docs/briefs/r1-7b-lowrank.md`.
 > 2. **T25** (~8 GPU-h): shrink the layers that control stopping less than the others.
-> 3. Nothing more on 7B for now: ask the lead.
+> 3. Nothing else on 7B without asking the lead.
 >
 > **Changed 27 December:** the lead now runs **all** the 7B settings, free and forced, including `asvd-r95`
-> (`configs/r1-7b-main.yaml`), so don't start those. Your finished files are still wanted, as an independent repeat. Your
+> (`configs/r1-7b-main.yaml`), so don't start those. Your finished 7B files arrived on 27 December and are
+> checked: `results-7b-a/`, LEDGER.md finding 3. Your
 > two-GPU code is merged into `main`; branch from there. The KV-cache and 32k notebook is held (LEDGER.md, Decisions).
 
 You are working in the `atml-project` repository, a research harness that studies how compressed
@@ -87,7 +88,7 @@ The hours for 7B are guesses: nothing this size has run yet. The speed test in T
   what the run tests, how long it takes, and what each outcome would mean. Then wait for their go.
 - **Keep the ledger.** After every pulled session, follow the ledger rules: snapshot, task
   status, a Run log line (also for failed sessions), and Decisions for any setting change.
-- **Run the tests.** Run `.venv/bin/python -m pytest -q` before every commit; 79 tests pass
+- **Run the tests.** Run `.venv/bin/python -m pytest -q` before every commit; 84 tests pass
   today. Add tests for new logic.
 - **Stop and ask the lead** if a change would alter results for the existing 1.5B/1.7B runs:
   sampling, scoring, prompts or the compression code paths those runs use.
