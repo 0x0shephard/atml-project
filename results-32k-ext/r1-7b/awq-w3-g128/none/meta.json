@@ -1,0 +1,18 @@
+{
+  "sessions": [
+    {
+      "model": "r1-7b",
+      "setting": "awq-w3-g128",
+      "fix": "none",
+      "samples": 1,
+      "max_tokens": 32768,
+      "extended_from": "/kaggle/temp/exp7-awq-w3-g128/source/results/r1-7b/awq-w3-g128/none",
+      "n_copied": 175,
+      "n_continued": 25,
+      "stopped_looping": 3,
+      "new_tokens": 168924,
+      "seconds": 3029.11235332489,
+      "time": "2026-12-27 14:55:44"
+    }
+  ]
+}

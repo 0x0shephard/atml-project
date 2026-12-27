@@ -1,0 +1,18 @@
+{
+  "sessions": [
+    {
+      "model": "r1-7b",
+      "setting": "base",
+      "fix": "none",
+      "samples": 1,
+      "max_tokens": 32768,
+      "extended_from": "/kaggle/temp/exp7-base/source/results/r1-7b/base/none",
+      "n_copied": 183,
+      "n_continued": 17,
+      "stopped_looping": 0,
+      "new_tokens": 159611,
+      "seconds": 3328.918854236603,
+      "time": "2026-12-27 12:11:28"
+    }
+  ]
+}

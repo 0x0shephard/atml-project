@@ -1,0 +1,35 @@
+{
+  "sessions": [
+    {
+      "model": "r1-7b",
+      "setting": "asvd-r80",
+      "fix": "none",
+      "samples": 1,
+      "max_tokens": 8192,
+      "n_problems": 360,
+      "tokens": 1332189,
+      "seconds": 1251.8369359970093,
+      "tokens_per_s": 1064.1873247964163,
+      "records_with_nonfinite_logprobs": 0,
+      "hesitation_skipped_words": [
+        "Hmmm",
+        "Huh",
+        "Whoa",
+        "Recheck",
+        "Rechecking",
+        "Reconsider",
+        "Reconsidering",
+        "Verifying",
+        "Mistake",
+        "Confused",
+        "Confusing",
+        "Contradiction",
+        "Unclear",
+        "Doubt"
+      ],
+      "logit_bias_tokens": 0,
+      "stopped_looping": 100,
+      "time": "2026-12-27 17:41:43"
+    }
+  ]
+}

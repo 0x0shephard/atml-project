@@ -1,0 +1,18 @@
+{
+  "sessions": [
+    {
+      "model": "r1-7b",
+      "setting": "rtn-w4-g128",
+      "fix": "none",
+      "samples": 1,
+      "max_tokens": 32768,
+      "extended_from": "/kaggle/temp/exp7-rtn-w4-g128/source/results/r1-7b/rtn-w4-g128/none",
+      "n_copied": 181,
+      "n_continued": 19,
+      "stopped_looping": 0,
+      "new_tokens": 168950,
+      "seconds": 3251.632153749466,
+      "time": "2026-12-27 17:57:17"
+    }
+  ]
+}

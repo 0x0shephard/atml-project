@@ -1,0 +1,18 @@
+{
+  "sessions": [
+    {
+      "model": "r1-7b",
+      "setting": "wanda-50",
+      "fix": "none",
+      "samples": 1,
+      "max_tokens": 32768,
+      "extended_from": "/kaggle/temp/exp7-wanda-50/source/results/r1-7b/wanda-50/none",
+      "n_copied": 168,
+      "n_continued": 32,
+      "stopped_looping": 11,
+      "new_tokens": 280509,
+      "seconds": 5338.74862742424,
+      "time": "2026-12-27 16:37:43"
+    }
+  ]
+}

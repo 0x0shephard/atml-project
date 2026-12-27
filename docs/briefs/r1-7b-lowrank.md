@@ -84,3 +84,5 @@ shrunk model is from the original). Push it to your branch `saif` or send it dir
 python scripts/import_7b.py r1-7b-lowrank.tar.gz --results results-7b-lowrank/main
 python scripts/import_7b.py r1-7b-lowrank.tar.gz --results results-7b-lowrank/fresh --inside results-heldout --problems data/problems_math500_heldout.jsonl
 ```
+
+**Result, 27 December 23:45** (by the rules above): r90 and r85 TOO MILD, so r80 was added (rule 4). Main level **80%: CAN'T STOP**, 70% (59 to 80). Details in LEDGER.md, finding 3.
