@@ -18,10 +18,10 @@ the same commit as the results it describes. Rules are at the bottom.
   (late January) is possible only if the scale-up in W2 finishes by early January.
 - **Team plan and briefs for each member:** [docs/TEAM_PLAN.md](docs/TEAM_PLAN.md).
 
-_Last updated: 2026-12-27, 07:10 (Lead): **T23 is done: the official AutoAWQ recipe fails the same way as our simpler AWQ.** 65% of its loss is
-"can't stop" (all three draws above 50%), and its had-it share at 32k matches Lotfi's 52%. AWQ runs are no longer on hold.
-T27, the swap test: the shrunk model itself no longer stops, whoever wrote the thinking (low rank 83%, RTN W3 67% of the gap; finding 2).
-The same swap for the library's AWQ was launched at 07:06 (sarfrazahmads). T22: no clear difference._
+_Last updated: 2026-12-27, 12:10 (Lead): **the swap test is complete: the shrunk model itself no longer stops, whoever wrote the thinking.** The
+model's share of the stopping gap is 83% for low rank, 77% for the library's AWQ W3 (three draws pooled) and 67% for RTN W3 (finding 2).
+T23: the official AutoAWQ recipe fails the same way as our simpler AWQ, 65% of its loss is "can't stop" (finding 3). AWQ runs are no longer on hold.
+Next: forced answers on R1-7B, ready and approved, waiting for Member A's result files._
 
 ## Status at a glance
 

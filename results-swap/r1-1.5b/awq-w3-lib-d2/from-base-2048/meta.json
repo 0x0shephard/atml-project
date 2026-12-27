@@ -1,0 +1,17 @@
+{
+  "sessions": [
+    {
+      "model": "r1-1.5b",
+      "setting": "awq-w3-lib-d2",
+      "fix": "from-base-2048",
+      "samples": 1,
+      "max_tokens": 8192,
+      "writer": "base",
+      "swapped_at": 2048,
+      "n_problems": 188,
+      "new_tokens": 960650,
+      "seconds": 4693.093874692917,
+      "time": "2026-12-27 06:51:37"
+    }
+  ]
+}
