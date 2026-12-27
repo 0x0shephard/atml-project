@@ -43,5 +43,8 @@ def test_missing_label_is_refused(tmp_path):
 
 
 def test_labeller_files_hide_the_group():
-    t = "".join((D / f"labeller_part{k}.md").read_text() for k in (1, 2)).lower()
-    assert not any(w in t for w in ("awq", "results", "flagged", "recall"))
+    t = "".join((D / f"labeller_part{k}.md").read_text() for k in (1, 2))
+    for x in map(json.loads, open(D / "sample.jsonl")):  # drop the sampled text; only our own wording is left
+        for part in [x["problem"].strip(), x["gold"], *(p for s in x["spans"] for p in s["ctx"])]:
+            t = t.replace(part, "", 1) if part else t
+    assert not any(w in t.lower() for w in ("awq", "base", "result", "flag", "recall", "r1-", "none__"))
