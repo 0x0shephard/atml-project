@@ -110,7 +110,7 @@ uses the whole last stretch, and compares it with the middle of the same chains.
 
 1. **The AWQ result now holds in six calibration draws** (T19 and T21); Shin used five. Our main model gets 16.5% where
    Lotfi's gets 47.0%, and using their amount of text doesn't close the gap (39.0, 12.5 and 9.0%). Our AWQ also differs
-   from the AutoAWQ library (found 26 Dec); T23 reruns it with the library's exact recipe.
+   from the AutoAWQ library (found 26 Dec); T23 (27 Dec) reran it with the library's exact recipe: the same failure to stop, no clear difference.
 2. **Add 3-bit GPTQ on R1-1.5B** (proposed T20). Lotfi, Felicio and Shin all have it, so it ties the studies together.
 3. **At 7B, AWQ and low rank matter most.** Felicio already has RTN and Wanda at 8B (T04).
 4. **Fresh problems (T18) and 4 samples (T10) stay essential:** Felicio, Nguyen and Choi use 3–4 samples; we use one.

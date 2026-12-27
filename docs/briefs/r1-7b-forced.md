@@ -14,8 +14,11 @@ and 27% (10 to 42) for pruning.
 2. Otherwise **REAL DAMAGE** if the whole interval of the can't-stop share is below 50%, **CAN'T STOP** if it is all above, else **UNCLEAR**.
 3. Whether forcing changes the order of the two methods is exploratory.
 
-**What it can't show.** The other half of our claim, that AWQ W3 and low rank mostly lose the ability to stop, is not tested here.
-That needs `awq-w3-g128` (waits for T23, because our AWQ is simpler than the library's) and a free run of `asvd-r95` on 7B.
+**What it can't show.** The other half of our claim, that AWQ W3 and low rank mostly lose the ability to stop, is hardly tested here.
+That needs a free run of `asvd-r95` on 7B.
+
+**Added 27 December, after T23 and before any 7B forced answer:** `awq-w3-g128` (our simpler AWQ, which T23 could not tell from the
+library's on 1.5B) runs last, with the same rules. Member A reports a free loss of only 4.4 points, so it may be TOO SMALL TO SPLIT.
 
 **Before launching**
 1. `python scripts/import_7b.py --check <archives>`, then the same without `--check`.

@@ -1,8 +1,8 @@
 # Brief for Member B's agent: robustness, controls and measurement checks
 
-> **Hold AWQ runs (26 December).** Our AWQ code turned out to differ from the AutoAWQ library that others use (LEDGER.md,
-> finding 3). Don't start new `awq-*` runs until the lead has the result of T23. For T10, run `base` and `rtn-w3-g128` first and
-> leave out `awq-w3-g128`; for T09, leave out `awq-w4-g128`. T11 (labelling) and T07 + T08 go on as planned.
+> **AWQ runs are allowed again (27 December).** T23 is done: the official AutoAWQ recipe fails the same way as our simpler AWQ. New AWQ W3
+> runs on the 1.5B and 1.7B models use `awq-w3-lib-d0`. The library version has not been tried on two GPUs, so ask the lead before
+> any new 7B AWQ run.
 
 > **Nobody holds this brief at the moment (26 December).** The team is the lead and one member (A). The tasks here are open; check
 > the owner in LEDGER.md before starting one.

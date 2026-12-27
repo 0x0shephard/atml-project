@@ -26,8 +26,7 @@ Some shrunk models mostly fail because they can't stop thinking. The simplest fi
 | wanda-50 (pruned) | 53.1 | 56.7 | in between |
 | rtn-w3-g128 (plain rounding) | 44.4 | 49.4 | real damage: a stopping fix should help little here |
 
-**Don't use any `awq-*` setting** until the lead reports T23. Our AWQ code differed from the official library (LEDGER.md,
-finding 3).
+**T25 uses no `awq-*` setting.** (T23, 27 Dec: the official AWQ fails the same way as ours; LEDGER.md, finding 3.)
 
 **Two sets of problems, two roles:**
 - **Choosing** (strengths, thresholds, layers): only the 300 fresh problems, `data/problems_math500_heldout.jsonl`, results in
@@ -73,7 +72,7 @@ is **spread over the whole model**, which is also a result for the paper.
 - **IT IS ABOUT STOPPING:** it helps, and the forced@4k difference is less than half the free one.
 - **STRONG:** it also reaches at least the 63.9% that plain asvd-r95 gets with forced@4k, without forcing.
 
-If it helps, tell the lead. The next step would be the same block for the official AWQ, after T23.
+If it helps, tell the lead. The next step would be the same block for the official AWQ (`awq-w3-lib-d0`).
 
 **Your folders:** `results-heldout/r1-1.5b/asvd-r95-keep-*`, `results/r1-1.5b/asvd-r95-keep-*`.
 

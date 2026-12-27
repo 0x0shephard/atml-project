@@ -1,8 +1,8 @@
 # Brief for Member A's agent: scale the study to 7–8B models
 
-> **Hold AWQ runs (26 December).** Our AWQ code turned out to differ from the AutoAWQ library that others use (LEDGER.md,
-> finding 3). Don't start new `awq-*` runs until the lead has the result of T23. Forced answers for your finished 7B AWQ run wait
-> too. Everything else goes on, in the order below.
+> **AWQ runs are allowed again (27 December).** T23 is done: the official AutoAWQ recipe fails the same way as our simpler AWQ. New AWQ W3
+> runs on the 1.5B and 1.7B models use `awq-w3-lib-d0`. The library version has not been tried on two GPUs, so ask the lead before
+> any new 7B AWQ run.
 
 > **New task, T25 (26 December): test an idea for our own fix.** Full instructions: `docs/briefs/new-ideas.md`.
 > It uses R1-1.5B and no AWQ. Your order from now on:

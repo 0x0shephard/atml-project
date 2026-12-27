@@ -18,11 +18,10 @@ the same commit as the results it describes. Rules are at the bottom.
   (late January) is possible only if the scale-up in W2 finishes by early January.
 - **Team plan and briefs for each member:** [docs/TEAM_PLAN.md](docs/TEAM_PLAN.md).
 
-_Last updated: 2026-12-27, 03:55 (Lead): **T27, the swap test, is done: the shrunk model itself no longer stops, whoever wrote the thinking** (low rank 83%, RTN W3 67%
-of the gap; finding 2). Also: **our AWQ is not the AutoAWQ library's AWQ.** Ours leaves out the library's
-weight-based scaling and its begin-of-text tokens. A library-exact version is written and checked; T23 (its three draws)
-runs on jonraza15 since 17:10. Until then, every AWQ result here is about our simpler version. T22 is done: no clear difference (+7.0, −0.5 to +14.6).
-T26 (stop on entropy) and "ask twice" are done: no better than a fixed limit. The methods' can't-stop shares clearly differ (660 problems)._
+_Last updated: 2026-12-27, 07:10 (Lead): **T23 is done: the official AutoAWQ recipe fails the same way as our simpler AWQ.** 65% of its loss is
+"can't stop" (all three draws above 50%), and its had-it share at 32k matches Lotfi's 52%. AWQ runs are no longer on hold.
+T27, the swap test: the shrunk model itself no longer stops, whoever wrote the thinking (low rank 83%, RTN W3 67% of the gap; finding 2).
+The same swap for the library's AWQ is being launched. T22: no clear difference._
 
 ## Status at a glance
 
@@ -31,7 +30,7 @@ T26 (stop on entropy) and "ask twice" are done: no better than a fixed limit. Th
 | W0 Code and pipeline | Lead | ~95% | Tensor-parallel for 7–8B models (part of W2) |
 | W1 Core results, 1.5B/1.7B | Lead / B | ~80% | Qwen3 leftovers, finishing base-hf |
 | W2 Scale-up to 7–8B | **A** | ~25% | 7B free runs reported (base, rtn-w4, awq-w3), not yet in the repo. Next: A sends the files, then the Lead runs forced answers for base, rtn-w3 and wanda-50 |
-| W3 Like-for-like with Lotfi (AWQ) | Lead | ~90% | T01, T02, T19 and T21 done. Open: why our AWQ W3 is worse than theirs (9–39% against 47%). Our AWQ code turned out to differ from the AutoAWQ library; T23 reruns with the exact recipe |
+| W3 Like-for-like with Lotfi (AWQ) | Lead | ~90% | T01, T02, T19 and T21 done. T23 done: the official recipe fails the same way. Open: why our AWQ W3 gets fewer right than theirs (22% against 47%) although the had-it share matches |
 | W4 Fixes: word penalty (theirs), stopping rule (ours) | Lead / A | ~50% | T13, T14a and T09a done. Next: T25, our last open idea for our own fix (T26 gave no gain, T24 dropped), then choose (T15) |
 | W5 Variance and fresh problems | **B** | ~45% | T18 (300 fresh problems) done by the Lead: the claim holds. B: T10 (4 samples) next, job file ready |
 | W6 Measurement validity (human labels, judge) | **B** | ~40% | 40-row human check, judge run |
@@ -109,7 +108,8 @@ Each finding cites the run folders it comes from.
      | awq-w3-g128 minus rtn-w3-g128 | **−32.7** (−36.7 to −28.6) | **+5.6** (+2.1 to +9.1) |
 
      The low-rank pair doesn't depend on our AWQ code. For AWQ, all six Pile draws on the main 360 are 16–33 points behind RTN
-     W3 when free and 1–7 ahead when forced, but only one of the six leads is clear by itself. Waits for T23.
+     W3 when free and 1–7 ahead when forced, but only one of the six leads is clear by itself. With the library's
+     AWQ (T23, main 360): −23.6 free (−33.1 to −13.3), +4.5 forced (0.0 to 9.3), so the reversal is not clear for AWQ.
    - **The shrunk model itself no longer stops; for low rank, its half-written thinking is mostly fine** (T27, the swap test, 27 Dec;
      `results-swap/`, `scripts/swap_test.py`, rules fixed before the runs). After 2,048 thinking tokens the full-size model (F) and the
      shrunk one (C) continue each other's thinking. Share of chains that finish thinking within 8,192 tokens, written "writer→continuer":
@@ -129,7 +129,7 @@ Each finding cites the run folders it comes from.
      - Exploratory: low rank gets stuck by repeating itself (loop stop in 83 of 298 chains that continue full-size text), RTN W3 by running on (9 of 323).
      - Checks: every swapped chain starts with exactly the writer's tokens (2,294 of 2,294). Low rank is THE MODEL on the main and the
        fresh problems alone. RTN W3 is on the main ones (77%, 61 to 100) but BOTH on the fresh ones (58%, 45 to 72). No wrong mark on recomparing.
-     - Limits: one model, one sample per problem, only problems where both models were still thinking at the swap. AWQ isn't in it yet (waits for T23).
+     - Limits: one model, one sample per problem, only problems where both models were still thinking at the swap. The library's AWQ is running (27 Dec).
 
 3. **Lotfi's rise reproduces under their method (AWQ W3 on Pile), but not under plain rounding
    (RTN), and it is a failure to stop.** (T01, 22 Dec, 8k limit; `results/r1-1.5b/awq-*/none`)
@@ -141,9 +141,26 @@ Each finding cites the run folders it comes from.
      - **Search:** the library scores whole attention/MLP blocks on all tokens. Ours scores single layers on a sample.
      - **Size of the difference:** on real layers, our weights differ from the library's by about as much as the library's differ
        from full size (0.6 to 1.5 times).
-     - **What it means:** the results stay valid for *our* AWQ, but don't write "as Lotfi" or "AutoAWQ" about them. Whether the
-       can't-stop finding holds for the library's AWQ is open until T23. We assume, but don't know, that Lotfi used it.
+     - **What it means:** the results stay valid for *our* AWQ, but don't write "as Lotfi" or "AutoAWQ" about them. The
+       can't-stop finding also holds for the library's AWQ (T23, next point). We assume, but don't know, that Lotfi used it.
      - The exact version is `src/crs/compress/awq_ref.py` (`impl: autoawq`), with settings `awq-w3-lib-d0..d2`.
+   - **The official AutoAWQ recipe fails the same way** (T23, 27 Dec; `results*/r1-1.5b/awq-w3-lib-*`, `scripts/calib_draws.py` 8–10,
+     rules fixed before the runs). Three draws of 128 Pile documents, 360 problems:
+
+     | Run | Right, free | Cut off | Forced@4k | Can't-stop share of the loss | 32k: right | 32k: had-it share |
+     |---|---|---|---|---|---|---|
+     | Library, draw 0 | 31.4 | 65.0 | 55.6 | 60% (49 to 70) | 33.5 | 51.9 |
+     | Library, draw 1 | 12.2 | 86.1 | 51.4 | 66% (59 to 74) | 15.5 | 57.4 |
+     | Library, draw 2 | 18.9 | 79.2 | 55.0 | 69% (60 to 77) | 18.0 | 59.8 |
+
+     - **Can't stop: HOLDS** in all three draws. Pooled 65% (56 to 73), clearly more than RTN W3 (+54, 40 to 68) and pruning (+56, 38 to 78)
+       on the same 360 problems, and no different from low rank (+2, −17 to 19).
+     - **Against our simpler AWQ: NO CLEAR DIFFERENCE** (free +1.8, −7.5 to +11.9; forced +2.0, −1.9 to +6.0). So the earlier `awq-*` results stand.
+     - **Against Lotfi at 32k:** the had-it share MATCHES (+4.2 points, −5.8 to +13.6), but the accuracy still DIFFERS: ours is 24.7 points
+       lower (−34.5 to −13.7). So the recipe is not the reason for that gap; it stays unexplained.
+     - **Ranking against RTN W3:** 23.6 points behind when free (−33.1 to −13.3), 4.5 ahead when forced (0.0 to 9.3). The big gap goes away,
+       but the lead is only just at the edge, so don't write that the order is clearly reversed. (Worked out after the runs.)
+     - No wrong mark on recomparing the scores.
    - **AWQ W3 on Pile (as Lotfi):** had-it share **53%** (161 of 302 errors, 95% CI 48–59%), against
      26% (18–34%) at full size. On MATH-500 alone, 64% (110 of 173) against 36% (16 of 45).
    - **It gets only 16.1% right, because 80% of its chains never finish.** 159 of the 161 had-it
@@ -206,7 +223,7 @@ Each finding cites the run folders it comes from.
 
        Right: −26.8 points (−40.5 to −10.4): **DIFFERS**. Had-it: +9.3 (+0.5 to +18.1): **DIFFERS**, ours is higher. The rise
        itself is there in every draw (26% at full size). Our AWQ differs from the AutoAWQ
-       library (see the warning at the top of this finding), which may be part of the reason (T23).
+       library (see the warning at the top of this finding), but T23 shows that this is not the reason.
      - **Two weak spots of the own-chains text** (found 26 Dec): it never contains the end-of-thinking marker, because the saved
        thinking and answer are joined without it, and its chains come from the evaluation problems. T22 fixes both.
      - **The own-chains gain is not only a leak from the evaluation problems** (T22, worked out after the runs, now with three draws).
@@ -446,7 +463,7 @@ inflated for short answers like "2"; it is an upper bound on a lenient judge.
    lower accuracy: 16.5% against their 47.0% at 32k):
    - AWQ calibration: theirs is Pile general text. **Done 26 Nov:** our main AWQ settings now use
      Pile too, and `awq-w3-g128-ind` keeps in-domain chains for comparison. The amount doesn't close the gap either (T21).
-   - **Our own AWQ code: it differs from the AutoAWQ library** (26 Dec, finding 3). T23 tests whether that is the reason.
+   - **Our own AWQ code: it differs from the AutoAWQ library** (26 Dec, finding 3). T23 shows it is not the reason.
    - The luck of the calibration draw: ours range from 9 to 39% at 32k.
    - The GPT-5 judge against our rule.
    - 200 against 500 MATH-500 problems.
@@ -480,6 +497,9 @@ MATH-500 (`results-32k-ext`).
 | results | r1-1.5b | asvd-r95 | 360 | 50.6 (45.4–55.7) | 44.7 | 37.6 | 63.9 | -17.5 (-22.5 to -12.8), n=360 |
 | results | r1-1.5b | awq-w3-g128 | 360 | 16.1 (12.7–20.3) | 80.3 | 53.3 | 51.9 | -51.9 (-57.2 to -46.7), n=360 |
 | results | r1-1.5b | awq-w3-g128-ind | 360 | 41.7 (36.7–46.8) | 48.6 | 35.7 | 54.7 | -26.4 (-31.4 to -21.7), n=360 |
+| results | r1-1.5b | awq-w3-lib-d0 | 360 | 31.4 (26.8–36.4) | 65.0 | 40.1 | 55.6 | -36.7 (-41.7 to -31.4), n=360 |
+| results | r1-1.5b | awq-w3-lib-d1 | 360 | 12.2 (9.2–16.0) | 86.1 | 48.7 | 51.4 | -55.8 (-61.1 to -50.8), n=360 |
+| results | r1-1.5b | awq-w3-lib-d2 | 360 | 18.9 (15.2–23.3) | 79.2 | 49.3 | 55.0 | -49.2 (-54.4 to -43.9), n=360 |
 | results | r1-1.5b | awq-w3-mid-d0 | 360 | 39.2 (34.3–44.3) | 54.2 | 35.6 | 51.4 | -28.9 (-33.9 to -23.9), n=360 |
 | results | r1-1.5b | awq-w3-mid-d1 | 360 | 34.7 (30.0–39.8) | 60.3 | 43.4 | 54.4 | -33.3 (-38.6 to -28.1), n=360 |
 | results | r1-1.5b | awq-w3-mid-d2 | 360 | 28.3 (23.9–33.2) | 67.2 | 43.0 | 55.6 | -39.7 (-45.0 to -34.4), n=360 |
@@ -511,6 +531,9 @@ MATH-500 (`results-32k-ext`).
 | results-heldout | r1-1.5b | wanda-50 | 300 | 60.7 (55.0–66.0) | 29.0 | 30.5 | 69.7 | -17.0 (-22.3 to -11.7), n=300 |
 | results-32k-ext | r1-1.5b | awq-w3-g128 | 200 | 16.5 (12.0–22.3) | 79.5 | 64.7 | – | -66.0 (-73.0 to -59.0), n=200 |
 | results-32k-ext | r1-1.5b | awq-w3-g128-ind | 200 | 50.5 (43.6–57.4) | 37.0 | 44.4 | – | -32.0 (-38.5 to -25.0), n=200 |
+| results-32k-ext | r1-1.5b | awq-w3-lib-d0 | 200 | 33.5 (27.3–40.3) | 63.0 | 51.9 | – | -49.0 (-56.5 to -42.0), n=200 |
+| results-32k-ext | r1-1.5b | awq-w3-lib-d1 | 200 | 15.5 (11.1–21.2) | 83.0 | 57.4 | – | -67.0 (-73.5 to -60.5), n=200 |
+| results-32k-ext | r1-1.5b | awq-w3-lib-d2 | 200 | 18.0 (13.3–23.9) | 80.5 | 59.8 | – | -64.5 (-71.5 to -57.5), n=200 |
 | results-32k-ext | r1-1.5b | awq-w3-pile-128 | 200 | 39.0 (32.5–45.9) | 55.5 | 61.5 | – | -43.5 (-51.0 to -36.0), n=200 |
 | results-32k-ext | r1-1.5b | awq-w3-pile-128-d1 | 200 | 12.5 (8.6–17.8) | 87.0 | 60.6 | – | -70.0 (-76.5 to -63.5), n=200 |
 | results-32k-ext | r1-1.5b | awq-w3-pile-128-d2 | 200 | 9.0 (5.8–13.8) | 89.5 | 63.2 | – | -73.5 (-79.5 to -67.5), n=200 |
@@ -548,17 +571,17 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T14 | Penalty controls: pen-mined, pen-entropy on R1 rtn-w3 + base | open (was B) | P2 | 5 | todo (unblocked; use Lotfi's list, see the brief) | `results/r1-1.5b/*/pen-{mined,entropy}` |
 | T14a | Random-word placebo for `pen-lotfi-all`: two lists (`pen-rand-a/b`) on awq-w3, rtn-w3, asvd-r95, wanda-50, base (`r1-penalty3.yaml`; was part of T14) | Lead | P0 | ~9 | done 2026-12-25 (both lists on all five, 360/360, with forced answers at 4k and 8k) | `results/r1-1.5b/*/pen-rand-*` |
 | T15 | Our fix: early stop. Offline v1 (repeated answer) and v2 (loop stop) are done, as are entropy (T26) and "ask twice": none beats a 4k budget with a forced answer, because loops start too late to matter under a cap. Next: decide whether the fix is simply "budget + forced answer", or use T25 if it works (entropy, T26, does not; T24 is dropped) | Lead | P0 | 0 → 6 | in progress | `scripts/stop_rule_offline.py`, `scripts/loop_stop_offline.py`, `scripts/ask_twice_offline.py` |
-| T16 | Bootstrap CIs and paired tests in every report table (`ledger_table.py` is a start) | Lead | P1 | 0 | mostly done: every table has intervals, and the main claim is tested between methods (`share_compare.py`, 26 Dec). Left: redo with T23 | `reports/` |
+| T16 | Bootstrap CIs and paired tests in every report table (`ledger_table.py` is a start) | Lead | P1 | 0 | mostly done: every table has intervals, and the main claim is tested between methods (`share_compare.py`, 26 Dec). T23 agrees (65%, 56 to 73) | `reports/` |
 | T17 | Paper outline, figure 1 (outcome mix by method), related-work list | Lead | P0 | 0 | related work done 2026-12-24 (`docs/RELATED_WORK.md`); figure 1 drafted 26 Dec; outline todo | `paper/` |
 | T18 | The main comparison on 300 fresh MATH-500 problems: base, awq-w3, rtn-w3, asvd-r95, wanda-50 + forced answers (`heldout.yaml`) | Lead (from B, 25 Dec) | P0 | 5.1 | **done** 26 Dec: the main claim holds, pruning is in between | `results-heldout/r1-1.5b/*` |
 | T19 | AWQ W3 again with other calibration text (`r1-awq-draws.yaml`): two more draws of Pile and three of R1's own chains, 61 blocks each, plus 128 blocks of Pile. Read with `scripts/calib_draws.py` | Lead | P0 | ~9 (cap 10) | done 2026-12-25 (six runs, 360/360, forced answers at all 5 budgets). Both claims hold | `results/r1-1.5b/awq-w3-pile-*`, `results/r1-1.5b/awq-w3-own61-*` |
 | T21 | AWQ W3 with 128 blocks of Pile, the amount Lotfi report: two more draws, then all three to 32k on MATH-500 (`r1-awq-128.yaml`). Read with `scripts/calib_draws.py`, questions 5–7 | Lead | P1 | ~8 (cap 10) | **done** 2026-12-26 (two draws 360/360 with forced answers, all three to 32k 200/200). Can't-stop claim holds; no clear effect of the amount; still differs from Lotfi | `results-32k-ext/r1-1.5b/awq-w3-pile-128*`, `results/r1-1.5b/awq-w3-pile-128-d*` |
 | T22 | Our method: AWQ W3 calibrated on the moments where the full-size model stops thinking, against the middle of the same chains, three draws each (`r1-awq-stop.yaml`, `r1-awq-stop2.yaml`). Read with `scripts/stop_calib.py` | Lead | P0 | ~6.5 (cap 8.5) | **done** 2026-12-26 (six runs, 360/360, forced answers at all 5 budgets): NO CLEAR DIFFERENCE, +7.0 (−0.5 to +14.6). No fourth draw | `results/r1-1.5b/awq-w3-stop-*`, `results/r1-1.5b/awq-w3-mid-*` |
-| T23 | AWQ W3 exactly as the AutoAWQ library makes it: three draws of Pile, forced answers, all three to 32k on MATH-500 (`r1-awq-lib.yaml`). Read with `scripts/calib_draws.py`, questions 8–10 | Lead | P0 | ~9 (cap 10.5) | launched 2026-12-26 17:10 PKT, jonraza15/crs-run-lib | `results/r1-1.5b/awq-w3-lib-*`, `results-32k-ext/r1-1.5b/awq-w3-lib-*` |
+| T23 | AWQ W3 exactly as the AutoAWQ library makes it: three draws of Pile, forced answers, all three to 32k on MATH-500 (`r1-awq-lib.yaml`). Read with `scripts/calib_draws.py`, questions 8–10 | Lead | P0 | ~9 (cap 10.5) | **done** 2026-12-27 (all runs complete): can't stop HOLDS, no clear difference from our AWQ, had-it share matches Lotfi, accuracy differs | `results/r1-1.5b/awq-w3-lib-*`, `results-32k-ext/r1-1.5b/awq-w3-lib-*` |
 | T24 | Our fix, idea "push to finish": a bonus on `</think>` that grows with length, against a constant one and forced@4k (asvd-r95, wanda-50, rtn-w3, base). Rules in `docs/briefs/new-ideas.md` | – | – | ~11 | **dropped** 2026-12-26, never run (little room left for stopping rules, finding 6) | `results/r1-1.5b/*/end-*`, `results-heldout/r1-1.5b/{asvd-r95,base}/end-*` |
 | T25 | Our fix, idea "protect the stopping layers": asvd-r95 with 7 of 28 layers left at full size, four blocks against an evenly spread control. Rules in `docs/briefs/new-ideas.md` | A | P0 | ~8 | todo | `results-heldout/r1-1.5b/asvd-r95-keep-*`, `results/r1-1.5b/asvd-r95-keep-*` |
 | T26 | Our fix, idea "notice when thinking stops helping": stop on saved entropy, offline, against fixed limits at equal length. Rules in `docs/briefs/new-ideas.md` | Lead (from A, 26 Dec) | P1 | 0 | **done** 2026-12-26: no better than a fixed limit | `scripts/entropy_stop_offline.py` |
-| T27 | The swap test: after 2,048 thinking tokens, full-size and shrunk model continue each other's thinking (`r1-swap.yaml`): asvd-r95 (main pair), rtn-w3 (contrast), asvd-r95 at 1,024. Read with `scripts/swap_test.py` | Lead | P0 | ~5–6 (cap 8.2) | **done** 2026-12-27 for low rank and RTN W3 (six runs complete): THE MODEL for both. AWQ group (`swap-awq-lib`, ~5–6 h) approved by the project lead on 27 Dec; starts on sarfrazahmads once T23 is in and shows a stopping failure | `results-swap/r1-1.5b/*` |
+| T27 | The swap test: after 2,048 thinking tokens, full-size and shrunk model continue each other's thinking (`r1-swap.yaml`): asvd-r95 (main pair), rtn-w3 (contrast), asvd-r95 at 1,024. Read with `scripts/swap_test.py` | Lead | P0 | ~5–6 (cap 8.2) | **done** 2026-12-27 for low rank and RTN W3 (six runs complete): THE MODEL for both. AWQ group (`swap-awq-lib`, ~5–6 h) launch started 2026-12-27 07:00 on sarfrazahmads/crs-run-swap-awq | `results-swap/r1-1.5b/*` |
 | T20 | GPTQ W3 on R1-1.5B, the method shared by Lotfi, Felicio and Shin | Lead | P1 | ~3 | proposed 2026-12-24 (needs GPTQ code) | `results/r1-1.5b/gptq-w3-g128` |
 
 ## Run log
@@ -594,7 +617,8 @@ One line per Kaggle session or local check. Newest at the bottom.
 | 2026-12-26 | Lead / sarfrazahmads (crs-run-d) | r1-awq-stop.yaml | 6.7 | all 4 done, with forced answers. Right free: stop 36.1% and 45.3%, middle 39.2% and 34.7%. Forced@4k: 57.2, 55.0, 51.4, 54.4. Calibration text: the first 122 of 234 long-enough chains from T18 | 965b514 (launch) |
 | 2026-12-26 | Lead / jonraza15 (crs-run) | r1-awq-128.yaml | 8.9 | all 5 jobs done. New draws 11.1% and 12.5% free, 50.8% and 52.8% forced@4k; at 32k 39.0, 12.5 and 9.0% (MATH-500) | cdac106 (launch) |
 | 2026-12-26 | Lead / sarfrazahmads (crs-run-e) | r1-awq-stop2.yaml | 3.6 | both done, with forced answers (waited ~2 h in the queue). Third draw of T22: stop 41.9% and middle 28.3% free, 56.4 and 55.6 forced@4k | 110f9f3 (launch), this commit |
-| 2026-12-26 | Lead / jonraza15 (crs-run-lib) | r1-awq-lib.yaml | – | launched 17:10, 21 h left before it. Cap 10.5 h | e809715 (launch) |
+| 2026-12-26 | Lead / jonraza15 (crs-run-lib) | r1-awq-lib.yaml | 10.8 | all done: 3 draws at 8k with forced answers, 3 at 32k (waited ~3 h in the queue) | e809715 (launch), this commit |
+| 2026-12-27 | Lead / sarfrazahmads (crs-run-swap-awq) | r1-swap.yaml (swap-awq-lib) | – | upload started 07:00. Cap 8.2 h. 183, 189 and 188 problems per draw | cf56b4e (launch) |
 | 2026-12-26 | Lead / sarfrazahmads (crs-run-swap) | r1-swap.yaml (swap-lowrank, swap-rtn, swap-lowrank-early) | 6.0 | all six done, 2,294 chains (waited ~3 h in the queue). Low rank 83% and RTN W3 67% of the stopping gap is the model itself | 0568c60 (launch), this commit |
 | 2026-12-26 | Lead / local | our AWQ against AutoAWQ 0.2.9 on two to four real layers of R1-1.5B | 0 | Not the same: no weight-based scaling, no begin-of-text tokens. Library-exact version written; it picks the same scales and clips | this commit |
 | 2026-12-26 | Lead / local CPU | entropy_stop_offline.py (T26) | 0 | pooled gap to a fixed limit −0.7 (−1.8 to +0.3): no better | this commit |
@@ -674,6 +698,8 @@ On 26 Dec 09:30 Kaggle showed sarfrazahmads with all 30 h of the new week unused
 | 2026-12-27 | A's proposed notebook (KV cache on 7B, 32k on 7B) is held | KV: an estimated 8–14 h per run on the slow Hugging Face engine, with no resume and a 12 h session limit, and kv-int4 had no clear effect on 1.5B (−0.8, −4.7 to +3.1). 32k (T06): later, for base and the worst setting only, and no awq-w3 before T23 |
 | 2026-12-27 | The paper may say that a shrunk model fails to stop because of the model, not because of the thinking it has written, for low rank and RTN W3 on R1-1.5B only | T27's fixed rule gives THE MODEL for both. AWQ W3 needs its own swap after T23, and bigger models are untested |
 | 2026-12-27 | The AWQ swap is read from the library's three draws pooled, resampling problems (`scripts/swap_test.py`) | Fixed before T23's results were seen, so one lucky draw can't decide it |
+| 2026-12-27 | The hold on AWQ runs is lifted. New 1.5B/1.7B AWQ W3 runs use the library's recipe (`awq-w3-lib-d0`); finished `awq-*` runs stay valid as "our simpler AWQ" | T23: no clear difference between the two, and the can't-stop finding holds in all three library draws |
+| 2026-12-27 | `awq-w3-g128` joins the 7B forced-answer job as the last setting | It was left out only until T23. It is Member A's finished run with our simpler AWQ, and must be labelled so. Its reported free loss is small (4.4 points), so it may be too small to split |
 
 ## Rules
 

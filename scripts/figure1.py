@@ -3,7 +3,7 @@
     python scripts/figure1.py     # writes paper/figures/figure1.{png,pdf}
 
 Numbers come from share_compare.py (R1-1.5B, main 360 + 300 fresh problems). The AWQ row is one calibration draw of our
-simpler AWQ; replace it with the library-exact runs when T23 is in.
+simpler AWQ. T23's library-exact runs agree with it on the main 360, but were not run on the fresh 300.
 """
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ def main() -> None:
     handles = [plt.Line2D([], [], marker="o", ls="", ms=8, color=c, markeredgecolor="white", label=lab)
                for c, lab in ((FREE, "Running freely (8,192 tokens)"), (FORCED, "Cut at 4,096 tokens and made to answer"))]
     fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.01, 1.0), ncol=2, frameon=False, fontsize=8.5, labelcolor=INK)
-    fig.text(0.012, 0.012, f"R1-Distill-Qwen-1.5B, {n} problems. Brackets: 95% intervals. *Our simpler AWQ, one calibration draw.", color=MUTED, fontsize=7)
+    fig.text(0.012, 0.012, f"R1-Distill-Qwen-1.5B, {n} problems. Brackets: 95% intervals. *Our simpler AWQ, one draw; the official AWQ agrees (360 problems).", color=MUTED, fontsize=7)
     fig.subplots_adjust(left=0.2, right=0.985, top=0.8, bottom=0.21)
     out = Path("paper/figures")
     out.mkdir(parents=True, exist_ok=True)

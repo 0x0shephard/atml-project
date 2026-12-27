@@ -65,5 +65,5 @@ def test_paths_that_leave_the_folder_are_refused(tmp_path):
 def test_forced_jobs_reserve_both_gpus():
     jobs, _ = expand_jobs(ROOT / "configs" / "r1-7b-forced.yaml")
     core = [j for j in jobs if j["group"] == "forced-7b"]
-    assert [j["setting"] for j in core] == ["base", "rtn-w3-g128", "wanda-50"]
+    assert [j["setting"] for j in core] == ["base", "rtn-w3-g128", "wanda-50", "awq-w3-g128"]
     assert all(j["kind"] == "budget" and j["tensor_parallel"] == 2 and j["budgets"] == [4096, 8192] for j in core)
