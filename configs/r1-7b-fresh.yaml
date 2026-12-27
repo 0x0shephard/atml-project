@@ -1,0 +1,13 @@
+# T29 (Lead): does "RTN W3 mostly can't stop at 7B" repeat on the 300 fresh MATH-500 problems? One job uses both GPUs, in file order.
+#   HOME=<account> HOURS=7 POST_HOURS=1 KERNEL=crs-run-7b-fresh kaggle/push.sh <user> r1-7b-fresh.yaml
+# Forced answers (4,096 and 8,192) run after both free runs. Estimate ~5 session hours (the forced step alone took 45 min for rtn-w3 on the main 360), cap ~8.
+# Score: .venv/bin/python -m crs.run score --runs 'results-heldout/r1-7b/*/*' --problems data/problems_math500_heldout.jsonl
+# Rules, fixed before the run: docs/briefs/r1-7b-fresh.md
+groups:
+  - name: fresh-7b
+    models: [r1-7b]
+    settings: [base, rtn-w3-g128]
+    fix: none
+    problems: problems_math500_heldout.jsonl
+    results: results-heldout
+    forced: [4096, 8192]

@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from crs.run import expand_jobs
+
 spec = importlib.util.spec_from_file_location("run_kernel", Path(__file__).parents[1] / "kaggle" / "run_kernel.py")
 rk = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(rk)
@@ -98,3 +100,10 @@ def test_progress_counts_saved_results(tmp_path):
     assert "0/2 saved at 4,096 tokens" in rk.progress_line(forced, 180, str(tmp_path), 360)
     (full / "budget_4096.jsonl").write_text("{}\n{}\n")
     assert "2/2 saved at 4,096 tokens" in rk.progress_line(forced, 180, str(tmp_path), 360)
+
+
+def test_fresh_7b_job_forces_the_fresh_problems():  # T29
+    jobs, _ = expand_jobs(Path(__file__).parents[1] / "configs" / "r1-7b-fresh.yaml")
+    assert [j["setting"] for j in jobs] == ["base", "rtn-w3-g128"] and all(j["tensor_parallel"] == 2 for j in jobs)
+    a = rk.forced_args(jobs[1], "/w/results-heldout")
+    assert a[a.index("--problems") + 1] == "data/problems_math500_heldout.jsonl" and a[a.index("--budgets") + 1:][:2] == ["4096", "8192"]

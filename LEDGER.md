@@ -306,6 +306,10 @@ Each finding cites the run folders it comes from.
        the free test can't tell the two failures apart, and here it gives the same loss for opposite failures.
      - Weak spots: one sample per problem; cut at 8k instead of 4k the share is 51% (38 to 63), which the rule would call UNCLEAR; two model sizes can't
        show that size is the cause.
+     - **Checked for mistakes, 27 Dec, after the lead doubted it: none found** (details in `docs/briefs/r1-7b-fresh.md`). Same rounded model in both steps, and rounding
+       as strong as at 1.5B (error 0.226 and 0.228). Without forcing: on problems both versions finished, RTN W3 gets 95.0% at 7B (full size 95.0%), but 78.5% at 1.5B
+       (93.0%). Stopping loops early doesn't cause it: of 149 looping chains left running at 1.5B, none ended right. Weak point: at the 8k cut the share is only 51%
+       (38 to 63) at 7B, against 4% (−10 to 15) at 1.5B. A repeat on the 300 fresh problems is prepared (T29).
      - **It does not match Felicio at this size.** In their measure our RTN W3 at 7B recovers 59% ((69.2 − 53.9) / (79.7 − 53.9)); theirs is 15%, 18% and 1% on
        Qwen3-4B, Qwen3-8B and R1-Llama-8B (MATH, 16k limit). Different models and limits; unexplained. At 1.5B we agreed (15%).
      - Member A's AWQ W3 run is the same run as ours, not a repeat: all 360 chains are identical (same seed and hardware). Their RTN W3 run is separate
@@ -650,6 +654,7 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T26 | Our fix, idea "notice when thinking stops helping": stop on saved entropy, offline, against fixed limits at equal length. Rules in `docs/briefs/new-ideas.md` | Lead (from A, 26 Dec) | P1 | 0 | **done** 2026-12-26: no better than a fixed limit | `scripts/entropy_stop_offline.py` |
 | T27 | The swap test: after 2,048 thinking tokens, full-size and shrunk model continue each other's thinking (`r1-swap.yaml`): asvd-r95 (main pair), rtn-w3 (contrast), asvd-r95 at 1,024. Read with `scripts/swap_test.py` | Lead | P0 | ~5–6 (cap 8.2) | **done** 2026-12-27 for low rank and RTN W3 (six runs complete): THE MODEL for both. AWQ group (library, three draws) done 2026-12-27: THE MODEL, 77% (72 to 83) | `results-swap/r1-1.5b/*` |
 | T28 | Stronger low rank on R1-7B: asvd-r90 and asvd-r85, free and forced, 360 main + 300 fresh problems, with forced answers for base and asvd-r95. Rules and steps in `docs/briefs/r1-7b-lowrank.md`, read with `scripts/lowrank_7b.py` | A | P0 | ~3–4 on one A100 (guess) | ready 2026-12-27, not started | `results-7b-lowrank/*` |
+| T29 | Repeat of the 7B rounding result on the 300 fresh problems: base and rtn-w3-g128, free and forced (`r1-7b-fresh.yaml`). Rules in `docs/briefs/r1-7b-fresh.md` | Lead | P0 | ~5 (cap 8) | **prepared** 2026-12-27, not launched | `results-heldout/r1-7b/{base,rtn-w3-g128}` |
 | T20 | GPTQ W3 on R1-1.5B, the method shared by Lotfi, Felicio and Shin | Lead | P1 | ~3 | proposed 2026-12-24 (needs GPTQ code) | `results/r1-1.5b/gptq-w3-g128` |
 
 ## Run log
@@ -778,6 +783,7 @@ On 26 Dec 09:30 Kaggle showed sarfrazahmads with all 30 h of the new week unused
 | 2026-12-27 | The paper no longer says that the compression method decides which ability is lost. New wording: method **and** model decide, and the usual test can't tell | T04 by the rule fixed before any forced 7B answer: RTN W3 is CAN'T STOP at 7B (67%, 55 to 79) and was not at 1.5B (12%, −4 to 26; pooled 8%) |
 | 2026-12-27 | The 40 detector examples are labelled by a fresh Claude, not by a person. Never call it a human check | Decided by the project lead ("maybe you label"). It shows the labels repeat, not that a person agrees |
 | 2026-12-27 | Report the had-it share raw and corrected side by side, for AWQ and full size | The AWQ check found the raw shares 3 to 11 points too high in both; the gap between them holds |
+| 2026-12-27 | T29's rules are fixed before its runs. If the 7B share is not clearly above 50% on the fresh problems, the paper drops "mostly" and "opposite"; if the two sizes don't clearly differ, it drops the size claim | The main claim leans on one 7B run with one attempt per problem, and at the 8k cut its share is only 51% |
 
 ## Rules
 
