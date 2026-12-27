@@ -8,6 +8,7 @@ This folder checks whether the rule in `src/crs/extract/reasoning_scan.py` finds
 - `agreement.py` scores the rules against the labels.
 - `human_check.csv` has 40 spans (20 YES, 20 NO by the labellers) for people on the team to label blind. `human_check_key.json` maps each row back to its span.
 - `label_page.py` shows those 40 spans one at a time in the browser and saves YES or NO to `human_check_<name>.csv`. `score_human.py` compares the result with the Claude labels and the detector.
+- The page (`label_page.html`) shows formulas as real maths (KaTeX, needs internet) and splits the text into short lines. `reading_help.json` adds a one-line version of each question, three drawings, and a translation of the one Chinese excerpt. Claude wrote these. The one-line questions use the problem text only, and none of it hints at a label. The original excerpt stays available on the page. The first labellers saw plain text without this help, so say so if the labels are reported.
 
 Both labellers were Claude models, not people. Treat their labels as a strong-LLM reference, in the same role as Lotfi et al.'s GPT-5 judge, until the human check is done.
 

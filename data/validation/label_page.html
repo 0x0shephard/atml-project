@@ -1,0 +1,102 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Human check: 40 examples</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
+<style>
+:root{color-scheme:light dark}
+body{font:18px/1.6 system-ui,sans-serif;max-width:720px;margin:0 auto;padding:16px 20px 150px}
+h2{font-size:15px;margin:26px 0 6px;opacity:.75;font-weight:600}
+p{margin:0 0 10px;overflow-wrap:anywhere}
+.top{display:flex;gap:12px;align-items:center;font-size:15px}progress{flex:1;height:8px}
+.card{padding:14px 16px;border:1px solid #8886;border-radius:10px}.card p:last-child{margin:0}
+.pin{position:sticky;top:8px;background:Canvas;z-index:1}.pin p{margin:0 0 4px}
+.lines{white-space:pre-line}
+.want{font-size:20px;font-weight:600}
+.model p{padding:2px 12px;border-left:4px solid transparent;opacity:.78}
+.model p.here{opacity:1;font-size:21px;border-left-color:#ffd54a;background:#ffd54a1f;padding:10px 12px;border-radius:0 8px 8px 0}
+mark,.katex .hit{background:#ffd54a;color:#000;border-radius:4px;font-weight:700}
+mark{padding:2px 6px}.katex .hit{display:inline-block;padding:3px 5px}mark .katex{color:#000}
+.katex-display{margin:10px 0;overflow-x:auto;overflow-y:hidden}
+svg{display:block;margin:10px 0;max-width:100%}
+details{margin:12px 0}summary{cursor:pointer;font-size:15px}.raw{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;opacity:.8}
+footer{position:fixed;left:0;right:0;bottom:0;background:Canvas;border-top:1px solid #8886;padding:12px 20px}
+footer>div{max-width:720px;margin:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.q{width:100%;font-weight:600}
+button{font:inherit;padding:10px 16px;border-radius:8px;border:1px solid #888;background:transparent;color:inherit;cursor:pointer}
+button.main{flex:1 1 140px;font-weight:600}.top button{padding:4px 12px;font-size:15px}button.on{background:#2563eb;color:#fff;border-color:#2563eb}
+button:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+input{font:inherit;width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #888;background:transparent;color:inherit}
+#err{color:#c62828;font-weight:600}
+</style>
+<main id="main"></main><footer id="foot"></footer>
+<script>
+let rows=[],i=0,busy=false;const $=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s!=null)e.textContent=s;return e};
+const M=document.getElementById('main'),F=document.getElementById('foot');
+const S='\uE000',E='\uE001'; // where the yellow part starts and ends
+const left=()=>rows.filter(r=>!r.label).length;
+function nextOpen(from){for(let k=1;k<=rows.length;k++){const j=(from+k)%rows.length;if(!rows[j].label)return j}return -1}
+
+// Display only: the saved text never changes, and "Show the original text" has it untouched.
+function math(src,display,to){
+ let t=src.trim();if(t.includes(S))t=t.replace(S,'\\htmlClass{hit}{').replace(E,'}');
+ const e=$('span');
+ try{katex.render(t,e,{displayMode:display,strict:'ignore',trust:c=>c.command==='\\htmlClass'})}
+ catch(x){window.mathErrors=(window.mathErrors||0)+1;const [a,b='']=src.split(S),[c,d='']=b.split(E);e.replaceChildren(a);if(b)e.append($('mark','',c),d)}
+ to.append(e)}
+function words(s,to){ // plain typed maths: x^2, log_x, sqrt(5), 3*4
+ s=s.replace(/\bsqrt\(/g,'√(').replace(/ ?\* ?/g,' × ').replace(/<=/g,'≤').replace(/>=/g,'≥');
+ const R=/\^\{([^{}]*)\}|\^\(([^()]*)\)|\^(-?\d+|[A-Za-z])|_\{([^{}]*)\}|_(\d+|[A-Za-z])/g;let at=0,m;
+ while(m=R.exec(s)){to.append(s.slice(at,m.index));const up=m[1]??m[2]??m[3];to.append(up!=null?$('sup','',up):$('sub','',m[4]??m[5]));at=R.lastIndex}
+ to.append(s.slice(at))}
+function show(T,box){
+ const R=/\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]|\$\$([\s\S]*?)\$\$|\$([^$]+?)\$|(\\boxed\{[^{}]*\})/g;
+ let p=$('p'),mark=null,bold=null,at=0,m;box.append(p);const to=()=>bold||mark||p;
+ const plain=s=>{for(const x of s.split(/(\uE000|\uE001| {2,}|\*\*)/)){
+   if(!x)continue;
+   if(x===S){mark=$('mark');p.append(mark);p.classList.add('here')}else if(x===E)mark=null;
+   else if(x==='**'){if(bold)bold=null;else{const b=$('strong');to().append(b);bold=b}}
+   else if(/^ {2,}$/.test(x)){if(!mark&&!bold&&p.hasChildNodes()){p=$('p');box.append(p)}}
+   else words(p.hasChildNodes()?x:x.replace(/^[-*] /,'• '),to())}};
+ while(m=R.exec(T)){plain(T.slice(at,m.index));at=R.lastIndex;const t=m[1]??m[2]??m[3]??m[4]??m[5];
+  if(t.includes(S))p.classList.add('here');math(t,m[2]!=null||m[3]!=null,to())}
+ plain(T.slice(at));for(const q of [...box.querySelectorAll('p')])if(!q.textContent.trim())q.remove()}
+function trim(b,a){ // the excerpt was cut mid-word or mid-formula: start and end at a readable place
+ const c=b.indexOf('\\)'),o=b.indexOf('\\(');
+ if(b.startsWith('...'))b='… '+(c>=0&&(o<0||c<o)?b.slice(c+2):b.replace(/^\S*\s+/,'')).trimStart();
+ const tail=a.replace(/\s*\.\.\.$/,''),k=tail.lastIndexOf('\\(');
+ a=k>tail.lastIndexOf('\\)')&&k>=0?tail.slice(0,k):tail;return [b,a+' …']}
+
+async function save(label){if(busy)return;busy=true;const r=rows[i],note=document.getElementById('note').value;
+ try{const a=await fetch('/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:r.id,label,note})});
+  if(!a.ok)throw 0;r.label=label;r.note=note;const j=nextOpen(i);i=j<0?rows.length:j;draw()}
+ catch(e){document.getElementById('err').textContent='Not saved. Is the labelling program still running?'}finally{busy=false}}
+function draw(){M.replaceChildren();F.replaceChildren();const n=rows.length,done=n-left();
+ const top=$('div','top'),p=$('progress');p.max=n;p.value=done;p.setAttribute('aria-label','Examples done');
+ if(i>=n){top.append(p);M.append(top,$('h1','','All done, thank you'),$('p','',done+' of '+n+' examples are labelled and saved. You can close this page.'));
+  const d=$('div'),b=$('button','','Look back');b.onclick=()=>{i=n-1;draw()};d.append(b);F.append(d);return}
+ const r=rows[i];top.append($('span','','Example '+(i+1)+' of '+n),p,$('span','',done+' done'));M.append(top);
+ if(!window.katex)M.append($('p','','The maths library did not load (no internet?), so formulas are shown as code.'));
+ const h=$('details');h.open=done===0;h.append($('summary','','How to decide, with a small example'));
+ const c=$('div','card');c.append($('p','','Example question: “Sara has 3 red and 4 green apples. How many apples?” Correct answer: 7.'));
+ for(const [a,b,z] of [['YES: “So Sara has ','7',' apples.”'],['YES, even if unsure: “Maybe it is ','7','? Let me check.”'],['NO, a different 7: “There are ','7',' days in a week.”']]){const q=$('p','',a);q.append($('mark','',b),z);c.append(q)}
+ c.append($('p','','You don’t have to solve anything. If you can’t tell, pick your best guess and write a note.'));h.append(c);M.append(h);
+ const q=$('div','card pin'),full=$('div'),t=$('div','lines');show(r.problem.replace(/\[asy\][\s\S]*?\[\/asy\]/,'').trim(),t);full.append(t);
+ if(r.figure){const f=$('div');f.innerHTML=r.figure;full.append(f)}
+ const w=$('p','want','They want: '+r.asks),z=$('p','want','Correct answer: ');math(r.answer,false,z);q.append(w,z);
+ M.append(q,$('h2','','What the model wrote (read the big part first)'));
+ const x=$('div','model'),[b0,a0]=trim(r.before,r.after);show(r.english?r.english.replace('<<<',S).replace('>>>',E):b0+S+r.span+E+a0,x);M.append(x);
+ if(r.english)M.append($('p','','The model wrote this one in Chinese. This is a translation.'));
+ M.append($('h2','','The full question'),full);
+ const o=$('details'),raw=$('div','raw');o.append($('summary','','Show the model’s original text'));raw.append(r.before,$('mark','',r.span),r.after);o.append(raw);M.append(o);
+ M.append($('h2','','Note, only if you are unsure'));const v=$('input');v.id='note';v.value=r.note;v.setAttribute('aria-label','Note');M.append(v);
+ const d=$('div');d.append($('div','q','Is the yellow value given as the answer to the question?'));
+ for(const [k,s] of [['YES','YES (Y)'],['NO','NO (N)']]){const b=$('button','main'+(r.label===k?' on':''),s);b.onclick=()=>save(k);d.append(b)}
+ const b=$('button','','Back');b.disabled=i===0;b.onclick=()=>{i--;draw()};const s=$('button','','Skip');s.onclick=()=>{const j=nextOpen(i);i=j<0?n:j;draw()};
+ const e=$('span');e.id='err';e.setAttribute('role','alert');top.append(b,s);d.append(e);F.append(d);scrollTo(0,0);
+ if(!h.open){ // bring the yellow part between the pinned question and the buttons
+  const k=x.querySelector('mark,.hit').getBoundingClientRect(),hi=q.offsetHeight+16,lo=innerHeight-F.offsetHeight;
+  if(k.bottom+30>lo)scrollTo(0,k.top-(hi+lo)/2)}}
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.metaKey||e.ctrlKey||e.altKey||e.repeat||i>=rows.length)return;
+ const k=e.key.toLowerCase();if(k==='y')save('YES');if(k==='n')save('NO')});
+addEventListener('DOMContentLoaded',()=>fetch('/rows').then(a=>a.json()).then(d=>{rows=d;i=nextOpen(rows.length-1);if(i<0)i=rows.length;draw()}));
+</script></html>

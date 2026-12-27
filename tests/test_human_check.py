@@ -1,6 +1,7 @@
 import csv
 import importlib.util
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -32,7 +33,16 @@ def fill(path, flip=0):
 def test_page_shows_every_row_and_no_verdict():
     rows = [page.view(r) for r in page.load(D / "missing.csv")]
     assert len(rows) == 40 and all(r["span"] and not r["label"] for r in rows)
-    assert set(rows[0]) == {"id", "problem", "answer", "before", "span", "after", "label", "note"}
+    assert set(rows[0]) == {"id", "problem", "answer", "before", "span", "after", "label", "note",
+                            "asks", "figure", "english"}
+    assert all(r["asks"] for r in rows)
+    assert all(r["figure"] for r in rows if "[asy]" in r["problem"])
+
+
+def test_translation_keeps_the_maths():
+    r = page.load(D / "missing.csv")[32]
+    digits = lambda t: re.sub(r"\D", "", t.split("Break it up as:")[-1].split("分解为：")[-1])
+    assert digits(page.HELP["english"]["32"]) == digits(r[page.EXCERPT])
 
 
 def test_saving_keeps_the_other_columns(tmp_path):
