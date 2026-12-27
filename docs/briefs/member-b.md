@@ -56,7 +56,7 @@ Three weak spots a reviewer will attack, and your task for each:
 
 | Step | Task | GPU-h | When |
 |---|---|---|---|
-| 1 | **T11:** two people label 40 examples | 0 | Today; ~2 h of reading each |
+| 1 | **T11:** the lead labels the 40 examples (27 Dec). A second person is still useful: `python3 data/validation/label_page.py --name <name>`, then open the address it prints | 0 | ~2 h of reading |
 | 2 | **T07 + T08:** finish leftover runs, one launch | ~8 | Before Friday 25 Dec 20:00 PKT, to use this week's hours |
 | 3 | **T18:** the main comparison on 300 fresh problems | – | **Done by the lead, 26 Dec. Skip it** |
 | 4 | **T10:** four samples per problem, two launches | ~18 | Same week |

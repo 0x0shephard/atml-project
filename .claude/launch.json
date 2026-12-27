@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "label-page",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["data/validation/label_page.py", "--name", "lead"],
+      "port": 8765
+    }
+  ]
+}

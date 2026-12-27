@@ -7,6 +7,7 @@ This folder checks whether the rule in `src/crs/extract/reasoning_scan.py` finds
 - `labels_A.json` and `labels_B.json` hold the labels. The question for each span was: *does the solver state the reference answer as its answer to the whole problem here, even tentatively?*
 - `agreement.py` scores the rules against the labels.
 - `human_check.csv` has 40 spans (20 YES, 20 NO by the labellers) for people on the team to label blind. `human_check_key.json` maps each row back to its span.
+- `label_page.py` shows those 40 spans one at a time in the browser and saves YES or NO to `human_check_<name>.csv`. `score_human.py` compares the result with the Claude labels and the detector.
 
 Both labellers were Claude models, not people. Treat their labels as a strong-LLM reference, in the same role as Lotfi et al.'s GPT-5 judge, until the human check is done.
 
