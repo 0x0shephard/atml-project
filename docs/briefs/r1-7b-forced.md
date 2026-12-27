@@ -34,3 +34,7 @@ Member A's files had not arrived, so the lead runs everything from scratch (`con
   half of the claim on a second size; REAL DAMAGE would limit the claim to the small model.
 - These runs go to `results/r1-7b/` and are the ones the paper uses. If Member A's files arrive later, they go to `results-7b-a/`
   (`scripts/import_7b.py --results results-7b-a`) and serve as an independent repeat. They never replace ours because of what they show.
+
+**Note, 27 December 17:00:** Member A's files arrived (`results-7b-a/`) while our session A was running and session B was queued. We have now seen
+A's free runs: low rank loses 2.8 points, AWQ W3 4.4, pruning 5.3, RTN W3 28.1. The rules above are unchanged. No forced answer on a shrunk 7B
+model has been seen.

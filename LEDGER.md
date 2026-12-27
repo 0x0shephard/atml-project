@@ -18,11 +18,10 @@ the same commit as the results it describes. Rules are at the bottom.
   (late January) is possible only if the scale-up in W2 finishes by early January.
 - **Team plan and briefs for each member:** [docs/TEAM_PLAN.md](docs/TEAM_PLAN.md).
 
-_Last updated: 2026-12-27, 12:10 (Lead): **the swap test is complete: the shrunk model itself no longer stops, whoever wrote the thinking.** The
-model's share of the stopping gap is 83% for low rank, 77% for the library's AWQ W3 (three draws pooled) and 67% for RTN W3 (finding 2).
-T23: the official AutoAWQ recipe fails the same way as our simpler AWQ, 65% of its loss is "can't stop" (finding 3). AWQ runs are no longer on hold.
-Next: R1-7B from scratch by the Lead (base, low rank, pruning, RTN W3, AWQ W3, free and forced), because A's files had not arrived.
-Both sessions were launched on 27 December (crs-run-7b-a and crs-run-7b-b)._
+_Last updated: 2026-12-27, 17:00 (Lead): **Member A's 7B files are in and checked** (`results-7b-a/`, finding 3). At the same compression strength
+R1-7B loses little: low rank 2.8 points, AWQ W3 4.4, pruning 5.3, RTN W4 0.8. Only RTN W3 breaks it (28.1 points, nearly all of it chains that
+never finish). So low rank and AWQ W3 are probably too mild at 7B to test "can't stop"; stronger low rank is the proposed next step.
+Our own 7B runs with forced answers go on: crs-run-7b-a is running, crs-run-7b-b is queued. The swap test is complete (finding 2)._
 
 ## Status at a glance
 
@@ -30,7 +29,7 @@ Both sessions were launched on 27 December (crs-run-7b-a and crs-run-7b-b)._
 |---|---|---|---|
 | W0 Code and pipeline | Lead | ~95% | Tensor-parallel for 7–8B models (part of W2) |
 | W1 Core results, 1.5B/1.7B | Lead / B | ~80% | Qwen3 leftovers, finishing base-hf |
-| W2 Scale-up to 7–8B | **A** | ~25% | 7B free runs reported (base, rtn-w4, awq-w3), not yet in the repo. 27 Dec: the Lead runs base, asvd-r95, wanda-50, rtn-w3 and awq-w3 from scratch, free and forced (`r1-7b-main.yaml`). A's files, if they come, serve as a repeat |
+| W2 Scale-up to 7–8B | **A** | ~45% | A's 7B free runs are in (`results-7b-a/`: base, rtn-w4, rtn-w3, awq-w3, wanda-50, asvd-r95, base-hf, four penalties on base). 27 Dec: the Lead runs base, asvd-r95, wanda-50, rtn-w3 and awq-w3 from scratch, free and forced (`r1-7b-main.yaml`). A's files serve as a repeat. Proposed: stronger low rank (asvd-r90, r85) on 7B |
 | W3 Like-for-like with Lotfi (AWQ) | Lead | ~90% | T01, T02, T19 and T21 done. T23 done: the official recipe fails the same way. Open: why our AWQ W3 gets fewer right than theirs (22% against 47%) although the had-it share matches |
 | W4 Fixes: word penalty (theirs), stopping rule (ours) | Lead / A | ~50% | T13, T14a and T09a done. Next: T25, our last open idea for our own fix (T26 gave no gain, T24 dropped), then choose (T15) |
 | W5 Variance and fresh problems | **B** | ~45% | T18 (300 fresh problems) done by the Lead: the claim holds. B: T10 (4 samples) next, job file ready |
@@ -260,12 +259,28 @@ Each finding cites the run folders it comes from.
      (39 of about 142 errors), the same as full size. Their 52% is AWQ 3-bit alone: their most
      damaged model, at 47.0% right with 23.4K-token answers. See "How Lotfi et al. count the
      52%" below.
-   - **At 7B the collapse is nearly gone (reported by Member A on 25 Dec, not yet checked against the files).** R1-7B, 360
-     problems, free runs: full size 287 right (79.7%), RTN W4 284 (78.9%), AWQ W3 on Pile 271 (75.3%).
-     - AWQ W3 costs 4.4 points at 7B (about −1.6 to 10.5, unpaired) against 51.9 at 1.5B.
-     - **Lotfi et al. see the same.** Their Table 1 has AWQ W3 taking R1-7B from 93.2 to 91.2 on MATH-500, 91.1 to 90.4 on
-       GSM8K and 45.6 to 30.0 on AIME: about 3.9 points in our mix of problems. At 1.5B MATH-500 falls 85.6 to 47.0.
-     - A gap of 16 problems is too small to split into "can't stop" and real damage with any precision.
+   - **At 7B the collapse is nearly gone, except for RTN W3** (Member A's runs, pushed 27 Dec, all 360/360 and rescored by us with the same
+     marks; `results-7b-a/`; free runs only, 8k limit, one sample per problem; paired 95% CI). Full size: 79.7% right, 15.8% unfinished.
+
+     | R1-7B | right | lost, pts | extra unfinished, pts | newly wrong (of these unfinished) | lost at 1.5B |
+     |---|---|---|---|---|---|
+     | RTN W4 | 78.9 | 0.8 (−1.9 to 3.6) | +1.4 | 15 (9) | 2.5 |
+     | Low rank (asvd-r95) | 76.9 | 2.8 (−0.6 to 6.4) | +3.1 | 26 (20) | 17.5 |
+     | AWQ W3 (our simpler AWQ, one draw) | 75.3 | 4.4 (0.8 to 8.1) | +1.9 | 30 (21) | 51.9 |
+     | wanda-50 | 74.4 | 5.3 (1.7 to 8.9) | +3.1 | 32 (26) | 15.0 |
+     | **RTN W3** | 51.7 | **28.1** (23.3 to 33.1) | **+29.2** (24.2 to 33.9) | 103 (98) | 23.6 |
+
+     - Under rule 1 of `docs/briefs/r1-7b-forced.md` only RTN W3 loses enough to split. Low rank, AWQ W3 and pruning would be TOO SMALL TO
+       SPLIT on these runs. Ours decide.
+     - **Exploratory: RTN W3 at 7B fails by not finishing** (98 of 103 newly wrong answers; 59 of 91 at 1.5B), with no more finished-but-wrong
+       answers than full size (−1.1, −3.6 to 1.4). Unfinished is not the same as "can't stop": at 1.5B forcing recovered only 8%. The forced
+       answers in crs-run-7b-b will tell.
+     - Lotfi et al. also see little loss for AWQ W3 on R1-7B: about 3.9 points in our mix of problems (their Table 1).
+     - Mixed hardware: base, RTN W4 and AWQ W3 ran on two T4s, the others on one large Colab GPU. Same code path, `float16`, seed and vLLM version.
+       The logs of low rank, pruning and RTN W3 don't show how the shrunk models were built (no calibration hash or error figures).
+   - **Word penalties do nothing for the full-size 7B** (`results-7b-a/r1-7b/base/pen-*`, λ=3): as published −1.7 points (−5.0 to 1.7), every form
+     0.0 (−3.3 to 3.3) with 21% fewer tokens, random lists −1.4 and 0.0. Same picture as at 1.5B. Not run on any shrunk 7B model.
+   - The Hugging Face engine without KV compression (`base-hf`) gives 78.3%, 1.4 below vLLM (−1.7 to 4.4). No KV-compressed 7B run exists yet.
 4. **Longer limits help but don't cure it.**
    - At 32k, R1 3-bit reaches 55%, yet 22.5% are still cut off and many loop verbatim.
    - At 32k, 4-bit reaches 80%, close to base's 82.5%. (`results-32k-ext/`)
@@ -561,7 +576,7 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T01 | R1 AWQ main runs + forced answers (`r1-awq.yaml r1-awq-main`): W3 and W4 on Pile (as Lotfi), W3 on in-domain chains | Lead | P0 | 6 | done 2026-12-22 (360/360 each, forced answers at all 5 budgets) | `results/r1-1.5b/awq-*` |
 | T02 | R1 AWQ 32k extend on MATH-500 (`r1-awq-extend`), all three AWQ versions | Lead | P0 | 6 | done 2026-12-23 (200/200 each) | `results-32k-ext/r1-1.5b/awq-*` |
 | T03 | 2-GPU (tensor-parallel) support for 7–8B models | A | P0 | 1 (test) | **done**: reviewed and merged into main 2026-12-27 (reported runs used it) | code |
-| T04 | R1-Distill-Qwen-7B + forced answers. First base, awq-w3, rtn-w3, then a checkpoint with the lead; then asvd-r95, wanda-50, awq-w4 | A | P0 | ~20–30 (guess; T03 measures) | running: base, rtn-w4 and awq-w3 free runs reported 2026-12-25; results not pushed. Forced answers for base, rtn-w3 and wanda-50 prepared by the Lead (`configs/r1-7b-forced.yaml`, rules in `docs/briefs/r1-7b-forced.md`), waiting for A's files. **27 Dec: the Lead reruns everything from scratch** (`configs/r1-7b-main.yaml`, two sessions) | `results/r1-7b/*` (Lead), `results-7b-a/*` (A's files) |
+| T04 | R1-Distill-Qwen-7B + forced answers. First base, awq-w3, rtn-w3, then a checkpoint with the lead; then asvd-r95, wanda-50, awq-w4 | A | P0 | ~20–30 (guess; T03 measures) | running: base, rtn-w4 and awq-w3 free runs reported 2026-12-25; **all of A's files pushed 2026-12-27 and imported to `results-7b-a/`**, no forced answers in them except for two penalty runs. Forced answers for base, rtn-w3 and wanda-50 prepared by the Lead (`configs/r1-7b-forced.yaml`, rules in `docs/briefs/r1-7b-forced.md`), superseded. **27 Dec: the Lead reruns everything from scratch** (`configs/r1-7b-main.yaml`, two sessions) | `results/r1-7b/*` (Lead), `results-7b-a/*` (A's files) |
 | T05 | Second 8B model (Qwen3-8B if fast enough): base, awq-w3, rtn-w4 | A | P1 | set by its speed test | todo. Proposed 2026-12-25: use R1-Distill-**Llama-8B** instead, see Decisions | `results/qwen3-8b/*` |
 | T06 | 7B 32k extend for base and the worst setting | A | P1 | ~6 | blocked on T04 | `results-32k-ext/r1-7b/*` |
 | T07 | Finish R1 base-hf (171 problems) | open (was B) | P1 | 3 | todo | `results/r1-1.5b/base-hf` |
@@ -622,6 +637,7 @@ One line per Kaggle session or local check. Newest at the bottom.
 | 2026-12-26 | Lead / jonraza15 (crs-run) | r1-awq-128.yaml | 8.9 | all 5 jobs done. New draws 11.1% and 12.5% free, 50.8% and 52.8% forced@4k; at 32k 39.0, 12.5 and 9.0% (MATH-500) | cdac106 (launch) |
 | 2026-12-26 | Lead / sarfrazahmads (crs-run-e) | r1-awq-stop2.yaml | 3.6 | both done, with forced answers (waited ~2 h in the queue). Third draw of T22: stop 41.9% and middle 28.3% free, 56.4 and 55.6 forced@4k | 110f9f3 (launch), this commit |
 | 2026-12-26 | Lead / jonraza15 (crs-run-lib) | r1-awq-lib.yaml | 10.8 | all done: 3 draws at 8k with forced answers, 3 at 32k (waited ~3 h in the queue) | e809715 (launch), this commit |
+| 2026-12-25 to 27 | A / Kaggle T4×2 and Colab A100 | 7B free runs, four penalties on base, base-hf | not reported | 11 runs, 360/360 each. Pushed to `saif` 27 Dec 16:28, imported to `results-7b-a/`; our rescoring changes 0 of 3,960 marks | origin/saif 3f8dd87, this commit |
 | 2026-12-27 | Lead / jonraza15 (crs-run-7b-b) | r1-7b-main.yaml (rtn3, awq3, each + forced) | – | launched 15:08. Cap 9 h, 10.3 h left before it | bb9c6c9 (launch) |
 | 2026-12-27 | Lead / sarfrazahmads (crs-run-7b-a) | r1-7b-main.yaml (base, asvd, wanda, each + forced) | – | launched 12:49, started 14:29 on both GPUs. Cap 10 h, 16.4 h left before it | 37fe39a (launch) |
 | 2026-12-27 | Lead / sarfrazahmads (crs-run-swap-awq) | r1-swap.yaml (swap-awq-lib) | 4.0 | all six done, 1,120 chains (183, 189 and 188 problems per draw; waited 45 min in the queue). Pooled: THE MODEL, 77% | cf56b4e (launch), this commit |
