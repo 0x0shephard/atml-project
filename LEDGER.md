@@ -119,17 +119,20 @@ Each finding cites the run folders it comes from.
      | Low rank (asvd-r95), 2,048: main pair | 298 | 59.1 | 37.9 | 56.4 | 30.9 | **83%** (70 to 99) | THE MODEL |
      | Low rank, 1,024 | 526 | 76.4 | 56.8 | 73.4 | 50.8 | 82% (73 to 93) | THE MODEL |
      | RTN W3, 2,048: contrast | 323 | 61.6 | 42.4 | 52.0 | 33.1 | 67% (57 to 78) | THE MODEL |
+     | **Library's AWQ W3, 2,048, three draws pooled** | 560 | 57.3 | 20.9 | 48.2 | 6.2 | **77%** (72 to 83) | THE MODEL |
+     | – draw 0 / 1 / 2 | 183 / 189 / 188 | 57 / 58 / 57 | 29 / 16 / 18 | 49 / 49 / 46 | 11 / 5 / 3 | 72% / 81% / 77% | THE MODEL, each |
 
      - The full-size model finishes low rank's thinking almost as often as its own (56.4 against 59.1).
      - Right answers split the same way for low rank (84%, 69 to 105). For RTN W3 the text matters more: 58% (50 to 68), and its text
-       costs 12.2 points (8.2 to 16.3) against 3.5 (−1.0 to 8.1) for low rank. That fits "RTN W3 damages the thinking itself", but
-       comparing the two methods was not planned, so it is exploratory.
-     - So not stopping is a fault of the model under **both** methods. What separates them is whether a forced answer is right (above),
+       costs 12.2 points (8.2 to 16.3) against 3.5 (−1.0 to 8.1) for low rank. But AWQ W3's text
+       costs 10.1, 10.3 and 11.7 points, about as much as RTN W3's, so this does **not** set RTN W3 apart (corrected 27 Dec). Exploratory.
+     - So not stopping is a fault of the model under **all three** methods. What separates them is whether a forced answer is right (above),
        not where the stopping failure comes from.
-     - Exploratory: low rank gets stuck by repeating itself (loop stop in 83 of 298 chains that continue full-size text), RTN W3 by running on (9 of 323).
-     - Checks: every swapped chain starts with exactly the writer's tokens (2,294 of 2,294). Low rank is THE MODEL on the main and the
+     - Exploratory: low rank gets stuck by repeating itself (loop stop in 83 of 298 chains that continue full-size text), RTN W3 by running on (9 of 323),
+       AWQ W3 mostly by running on too (58 of 560).
+     - Checks: every swapped chain starts with exactly the writer's tokens (3,414 of 3,414). Low rank is THE MODEL on the main and the
        fresh problems alone. RTN W3 is on the main ones (77%, 61 to 100) but BOTH on the fresh ones (58%, 45 to 72). No wrong mark on recomparing.
-     - Limits: one model, one sample per problem, only problems where both models were still thinking at the swap. The library's AWQ is running (27 Dec).
+     - Limits: one model, one sample per problem, only problems where both models were still thinking at the swap. AWQ covers the main 360 only.
 
 3. **Lotfi's rise reproduces under their method (AWQ W3 on Pile), but not under plain rounding
    (RTN), and it is a failure to stop.** (T01, 22 Dec, 8k limit; `results/r1-1.5b/awq-*/none`)
@@ -581,7 +584,7 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T24 | Our fix, idea "push to finish": a bonus on `</think>` that grows with length, against a constant one and forced@4k (asvd-r95, wanda-50, rtn-w3, base). Rules in `docs/briefs/new-ideas.md` | – | – | ~11 | **dropped** 2026-12-26, never run (little room left for stopping rules, finding 6) | `results/r1-1.5b/*/end-*`, `results-heldout/r1-1.5b/{asvd-r95,base}/end-*` |
 | T25 | Our fix, idea "protect the stopping layers": asvd-r95 with 7 of 28 layers left at full size, four blocks against an evenly spread control. Rules in `docs/briefs/new-ideas.md` | A | P0 | ~8 | todo | `results-heldout/r1-1.5b/asvd-r95-keep-*`, `results/r1-1.5b/asvd-r95-keep-*` |
 | T26 | Our fix, idea "notice when thinking stops helping": stop on saved entropy, offline, against fixed limits at equal length. Rules in `docs/briefs/new-ideas.md` | Lead (from A, 26 Dec) | P1 | 0 | **done** 2026-12-26: no better than a fixed limit | `scripts/entropy_stop_offline.py` |
-| T27 | The swap test: after 2,048 thinking tokens, full-size and shrunk model continue each other's thinking (`r1-swap.yaml`): asvd-r95 (main pair), rtn-w3 (contrast), asvd-r95 at 1,024. Read with `scripts/swap_test.py` | Lead | P0 | ~5–6 (cap 8.2) | **done** 2026-12-27 for low rank and RTN W3 (six runs complete): THE MODEL for both. AWQ group (`swap-awq-lib`, ~5–6 h) launched 2026-12-27 07:06 on sarfrazahmads/crs-run-swap-awq | `results-swap/r1-1.5b/*` |
+| T27 | The swap test: after 2,048 thinking tokens, full-size and shrunk model continue each other's thinking (`r1-swap.yaml`): asvd-r95 (main pair), rtn-w3 (contrast), asvd-r95 at 1,024. Read with `scripts/swap_test.py` | Lead | P0 | ~5–6 (cap 8.2) | **done** 2026-12-27 for low rank and RTN W3 (six runs complete): THE MODEL for both. AWQ group (library, three draws) done 2026-12-27: THE MODEL, 77% (72 to 83) | `results-swap/r1-1.5b/*` |
 | T20 | GPTQ W3 on R1-1.5B, the method shared by Lotfi, Felicio and Shin | Lead | P1 | ~3 | proposed 2026-12-24 (needs GPTQ code) | `results/r1-1.5b/gptq-w3-g128` |
 
 ## Run log
@@ -618,7 +621,7 @@ One line per Kaggle session or local check. Newest at the bottom.
 | 2026-12-26 | Lead / jonraza15 (crs-run) | r1-awq-128.yaml | 8.9 | all 5 jobs done. New draws 11.1% and 12.5% free, 50.8% and 52.8% forced@4k; at 32k 39.0, 12.5 and 9.0% (MATH-500) | cdac106 (launch) |
 | 2026-12-26 | Lead / sarfrazahmads (crs-run-e) | r1-awq-stop2.yaml | 3.6 | both done, with forced answers (waited ~2 h in the queue). Third draw of T22: stop 41.9% and middle 28.3% free, 56.4 and 55.6 forced@4k | 110f9f3 (launch), this commit |
 | 2026-12-26 | Lead / jonraza15 (crs-run-lib) | r1-awq-lib.yaml | 10.8 | all done: 3 draws at 8k with forced answers, 3 at 32k (waited ~3 h in the queue) | e809715 (launch), this commit |
-| 2026-12-27 | Lead / sarfrazahmads (crs-run-swap-awq) | r1-swap.yaml (swap-awq-lib) | – | launched 07:06. Cap 8.2 h. 183, 189 and 188 problems per draw | cf56b4e (launch) |
+| 2026-12-27 | Lead / sarfrazahmads (crs-run-swap-awq) | r1-swap.yaml (swap-awq-lib) | 4.0 | all six done, 1,120 chains (183, 189 and 188 problems per draw; waited 45 min in the queue). Pooled: THE MODEL, 77% | cf56b4e (launch), this commit |
 | 2026-12-26 | Lead / sarfrazahmads (crs-run-swap) | r1-swap.yaml (swap-lowrank, swap-rtn, swap-lowrank-early) | 6.0 | all six done, 2,294 chains (waited ~3 h in the queue). Low rank 83% and RTN W3 67% of the stopping gap is the model itself | 0568c60 (launch), this commit |
 | 2026-12-26 | Lead / local | our AWQ against AutoAWQ 0.2.9 on two to four real layers of R1-1.5B | 0 | Not the same: no weight-based scaling, no begin-of-text tokens. Library-exact version written; it picks the same scales and clips | this commit |
 | 2026-12-26 | Lead / local CPU | entropy_stop_offline.py (T26) | 0 | pooled gap to a fixed limit −0.7 (−1.8 to +0.3): no better | this commit |
@@ -696,7 +699,7 @@ On 26 Dec 09:30 Kaggle showed sarfrazahmads with all 30 h of the new week unused
 | 2026-12-26 | T22 is closed: calibrating on the stopping moments is not presented as our method | +7.0 points with an interval that touches 0, 36% of the possible gain, and it uses our simpler AWQ. The rule fixed beforehand allows no fourth draw. Any new try would be a new study with the library's AWQ and its own rules |
 | 2026-12-27 | The Lead runs T04's forced answers for base, rtn-w3 and wanda-50 on their own accounts; A sends the finished free runs and goes on with T25 | Said by the project lead. A's notebook lists archives for five 7B settings, and forcing answers is the step that tests our claim at 7B. Rules fixed before the runs in `docs/briefs/r1-7b-forced.md` |
 | 2026-12-27 | A's proposed notebook (KV cache on 7B, 32k on 7B) is held | KV: an estimated 8–14 h per run on the slow Hugging Face engine, with no resume and a 12 h session limit, and kv-int4 had no clear effect on 1.5B (−0.8, −4.7 to +3.1). 32k (T06): later, for base and the worst setting only, and no awq-w3 before T23 |
-| 2026-12-27 | The paper may say that a shrunk model fails to stop because of the model, not because of the thinking it has written, for low rank and RTN W3 on R1-1.5B only | T27's fixed rule gives THE MODEL for both. AWQ W3 needs its own swap after T23, and bigger models are untested |
+| 2026-12-27 | The paper may say that a shrunk model fails to stop because of the model, not because of the thinking it has written, for low rank, RTN W3 and the library's AWQ W3, on R1-1.5B only | T27's fixed rule gives THE MODEL for all three (AWQ added the same day, three draws pooled). Bigger models are untested |
 | 2026-12-27 | The AWQ swap is read from the library's three draws pooled, resampling problems (`scripts/swap_test.py`) | Fixed before T23's results were seen, so one lucky draw can't decide it |
 | 2026-12-27 | The hold on AWQ runs is lifted. New 1.5B/1.7B AWQ W3 runs use the library's recipe (`awq-w3-lib-d0`); finished `awq-*` runs stay valid as "our simpler AWQ" | T23: no clear difference between the two, and the can't-stop finding holds in all three library draws |
 | 2026-12-27 | `awq-w3-g128` joins the 7B forced-answer job as the last setting | It was left out only until T23. It is Member A's finished run with our simpler AWQ, and must be labelled so. Its reported free loss is small (4.4 points), so it may be too small to split |
