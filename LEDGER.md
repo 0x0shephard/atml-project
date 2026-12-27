@@ -21,7 +21,8 @@ the same commit as the results it describes. Rules are at the bottom.
 _Last updated: 2026-12-27, 12:10 (Lead): **the swap test is complete: the shrunk model itself no longer stops, whoever wrote the thinking.** The
 model's share of the stopping gap is 83% for low rank, 77% for the library's AWQ W3 (three draws pooled) and 67% for RTN W3 (finding 2).
 T23: the official AutoAWQ recipe fails the same way as our simpler AWQ, 65% of its loss is "can't stop" (finding 3). AWQ runs are no longer on hold.
-Next: R1-7B from scratch by the Lead (base, low rank, pruning, RTN W3, AWQ W3, free and forced), because A's files had not arrived._
+Next: R1-7B from scratch by the Lead (base, low rank, pruning, RTN W3, AWQ W3, free and forced), because A's files had not arrived.
+Both sessions were launched on 27 December (crs-run-7b-a and crs-run-7b-b)._
 
 ## Status at a glance
 
@@ -621,7 +622,8 @@ One line per Kaggle session or local check. Newest at the bottom.
 | 2026-12-26 | Lead / jonraza15 (crs-run) | r1-awq-128.yaml | 8.9 | all 5 jobs done. New draws 11.1% and 12.5% free, 50.8% and 52.8% forced@4k; at 32k 39.0, 12.5 and 9.0% (MATH-500) | cdac106 (launch) |
 | 2026-12-26 | Lead / sarfrazahmads (crs-run-e) | r1-awq-stop2.yaml | 3.6 | both done, with forced answers (waited ~2 h in the queue). Third draw of T22: stop 41.9% and middle 28.3% free, 56.4 and 55.6 forced@4k | 110f9f3 (launch), this commit |
 | 2026-12-26 | Lead / jonraza15 (crs-run-lib) | r1-awq-lib.yaml | 10.8 | all done: 3 draws at 8k with forced answers, 3 at 32k (waited ~3 h in the queue) | e809715 (launch), this commit |
-| 2026-12-27 | Lead / sarfrazahmads (crs-run-7b-a) | r1-7b-main.yaml (base, asvd, wanda, each + forced) | – | launched 12:49. Cap 10 h, 16.4 h left before it | 37fe39a (launch) |
+| 2026-12-27 | Lead / jonraza15 (crs-run-7b-b) | r1-7b-main.yaml (rtn3, awq3, each + forced) | – | launched 15:08. Cap 9 h, 10.3 h left before it | bb9c6c9 (launch) |
+| 2026-12-27 | Lead / sarfrazahmads (crs-run-7b-a) | r1-7b-main.yaml (base, asvd, wanda, each + forced) | – | launched 12:49, started 14:29 on both GPUs. Cap 10 h, 16.4 h left before it | 37fe39a (launch) |
 | 2026-12-27 | Lead / sarfrazahmads (crs-run-swap-awq) | r1-swap.yaml (swap-awq-lib) | 4.0 | all six done, 1,120 chains (183, 189 and 188 problems per draw; waited 45 min in the queue). Pooled: THE MODEL, 77% | cf56b4e (launch), this commit |
 | 2026-12-26 | Lead / sarfrazahmads (crs-run-swap) | r1-swap.yaml (swap-lowrank, swap-rtn, swap-lowrank-early) | 6.0 | all six done, 2,294 chains (waited ~3 h in the queue). Low rank 83% and RTN W3 67% of the stopping gap is the model itself | 0568c60 (launch), this commit |
 | 2026-12-26 | Lead / local | our AWQ against AutoAWQ 0.2.9 on two to four real layers of R1-1.5B | 0 | Not the same: no weight-based scaling, no begin-of-text tokens. Library-exact version written; it picks the same scales and clips | this commit |
