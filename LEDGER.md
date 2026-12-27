@@ -298,7 +298,7 @@ Each finding cites the run folders it comes from.
        |---|---|---|---|
        | Lost free, pts | 23.6 (18.9 to 28.3) | 25.8 (20.8 to 30.8) | +2.2 (−4.2 to 8.6) |
        | Lost forced, pts | 20.8 (16.1 to 25.3) | 8.6 (5.3 to 11.9) | **−12.2** (−17.5 to −6.7) |
-       | Can't-stop share | 12% (−4 to 26) | 67% (55 to 79) | **+55** (37 to 74) |
+       | Can't-stop share | 12% (−4 to 26) | 67% (55 to 79) | **+55** (38 to 74) |
 
        Of its 155 unfinished chains, 58 (37%) are right when forced, and 47 of those 58 had already stated the right answer (detector). 96 of its 99
        newly wrong answers are unfinished chains.
