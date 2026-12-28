@@ -32,7 +32,7 @@ method damages depends on the model too, not on the method alone (finding 3). Ou
 Earlier the same day: **Member A's 7B files are in and checked** (`results-7b-a/`, finding 3). At the same compression strength
 R1-7B loses little: low rank 2.8 points, AWQ W3 4.4, pruning 5.3, RTN W4 0.8. Only RTN W3 breaks it (28.1 points, nearly all of it chains that
 never finish). So low rank and AWQ W3 are probably too mild at 7B to test "can't stop"; stronger low rank (T28, Member A) is ready to run.
-With forced answers, low rank, pruning and AWQ W3 are all TOO SMALL TO SPLIT at 7B. The swap test is complete (finding 2). A first full draft of the paper exists (`paper/`, not pushed yet)._
+With forced answers, low rank, pruning and AWQ W3 are all TOO SMALL TO SPLIT at 7B. The swap test is complete (finding 2). The paper draft is in `paper/` ([PDF](paper/main.pdf), pushed 28 Dec)._
 
 ## Status at a glance
 
@@ -45,7 +45,7 @@ With forced answers, low rank, pruning and AWQ W3 are all TOO SMALL TO SPLIT at 
 | W4 Fixes: word penalty (theirs), stopping rule (ours) | Lead / A | ~50% | T13, T14a and T09a done. Next: T25, our last open idea for our own fix (T26 gave no gain, T24 dropped), then choose (T15) |
 | W5 Variance and fresh problems | **B** | ~45% | T18 (300 fresh problems) done by the Lead: the claim holds. B: T10 partly done (finding 9). Open: rest of rtn-w3, forced answers for its attempts |
 | W6 Measurement validity (human labels, judge) | **B** | ~40% | 40-row human check, judge run |
-| W7 Writing and figures | Lead | ~60% | First full draft in `paper/` (27 Dec). Next: comments, author list, stronger 7B evidence |
+| W7 Writing and figures | Lead | ~80% | Full draft with three authors in `paper/` (28 Dec), references checked. Next: comments from the members, T30, and before submission remove names and the repository link |
 | **Overall** | | **~55%** | |
 
 ## Headline findings so far
@@ -711,7 +711,7 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T14a | Random-word placebo for `pen-lotfi-all`: two lists (`pen-rand-a/b`) on awq-w3, rtn-w3, asvd-r95, wanda-50, base (`r1-penalty3.yaml`; was part of T14) | Lead | P0 | ~9 | done 2026-12-25 (both lists on all five, 360/360, with forced answers at 4k and 8k) | `results/r1-1.5b/*/pen-rand-*` |
 | T15 | Our fix: early stop. Offline v1 (repeated answer) and v2 (loop stop) are done, as are entropy (T26) and "ask twice": none beats a 4k budget with a forced answer, because loops start too late to matter under a cap. Next: decide whether the fix is simply "budget + forced answer", or use T25 if it works (entropy, T26, does not; T24 is dropped) | Lead | P0 | 0 → 6 | in progress | `scripts/stop_rule_offline.py`, `scripts/loop_stop_offline.py`, `scripts/ask_twice_offline.py` |
 | T16 | Bootstrap CIs and paired tests in every report table (`ledger_table.py` is a start) | Lead | P1 | 0 | mostly done: every table has intervals, and the main claim is tested between methods (`share_compare.py`, 26 Dec). T23 agrees (65%, 56 to 73) | `reports/` |
-| T17 | Paper outline, figure 1 (outcome mix by method), related-work list | Lead | P0 | 0 | related work done 2026-12-24 (`docs/RELATED_WORK.md`); figure 1 drafted 26 Dec; outline todo | `paper/` |
+| T17 | Paper outline, figure 1 (outcome mix by method), related-work list | Lead | P0 | 0 | related work done 2026-12-24 (`docs/RELATED_WORK.md`); full draft pushed 28 Dec (`paper/main.pdf`; rebuild with `bash paper/build_pdf.sh`) | `paper/` |
 | T18 | The main comparison on 300 fresh MATH-500 problems: base, awq-w3, rtn-w3, asvd-r95, wanda-50 + forced answers (`heldout.yaml`) | Lead (from B, 25 Dec) | P0 | 5.1 | **done** 26 Dec: the main claim holds, pruning is in between | `results-heldout/r1-1.5b/*` |
 | T19 | AWQ W3 again with other calibration text (`r1-awq-draws.yaml`): two more draws of Pile and three of R1's own chains, 61 blocks each, plus 128 blocks of Pile. Read with `scripts/calib_draws.py` | Lead | P0 | ~9 (cap 10) | done 2026-12-25 (six runs, 360/360, forced answers at all 5 budgets). Both claims hold | `results/r1-1.5b/awq-w3-pile-*`, `results/r1-1.5b/awq-w3-own61-*` |
 | T21 | AWQ W3 with 128 blocks of Pile, the amount Lotfi report: two more draws, then all three to 32k on MATH-500 (`r1-awq-128.yaml`). Read with `scripts/calib_draws.py`, questions 5–7 | Lead | P1 | ~8 (cap 10) | **done** 2026-12-26 (two draws 360/360 with forced answers, all three to 32k 200/200). Can't-stop claim holds; no clear effect of the amount; still differs from Lotfi | `results-32k-ext/r1-1.5b/awq-w3-pile-128*`, `results/r1-1.5b/awq-w3-pile-128-d*` |

@@ -1,0 +1,475 @@
+\section{Terms, settings and scoring}\label{app:terms}
+
+\paragraph{Terms used in the main text.} When left alone, the model may write up to 8,192 tokens, thinking and answer together. When forced to answer, its saved thinking is cut at 4,096 tokens, or at another point where stated, and the answer is completed. A chain is unfinished if it has no final answer at the limit or was stopped for repeating itself. The part of a loss that is recovered is given by Eq.~\ref{eq:share}. In the swap, a chain finishes if it writes the end-of-thinking marker within 8,192 tokens in total. A draw is one sample of calibration text, and a block is 512 tokens of it. In the tables, N is the number of problems, or of chains where several models are pooled.
+
+\begin{table}[H]
+\centering
+\caption{Compression settings. All act on the linear layers inside the transformer blocks. Embeddings and the output layer keep full precision. Values are written back into 16-bit floating point.}
+\label{tab:settings}
+\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{6.3cm}>{\raggedright\arraybackslash}p{3.9cm}@{}}
+\toprule
+Setting & Method & Calibration text \\
+\midrule
+Rounding, 3 and 4 bits & nearest value, asymmetric range, groups of 128 & none \\
+AWQ (ours) & scales from mean activation size, 20 grid points, error of single layers, range clipping & Pile, 61 blocks (128 documents) unless noted \\
+AWQ (library) & AutoAWQ 0.2.9 defaults, scales from activations and weights, error of whole attention and MLP blocks & Pile, 128 documents, with begin-of-text tokens \\
+Pruning & Wanda, unstructured, per output row & own reasoning, 128 windows of 2,048 tokens \\
+Low rank & activation-aware SVD, exponent 0.5, the same fraction of rank for every matrix & as for pruning \\
+KV cache & per-channel keys and per-token values in the style of KIVI \citep{liu2024kivi}, newest 128 tokens uncompressed & none \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Low rank.} Plain truncation of the weight matrices destroyed the model. Keeping 95\% or 80\% of the rank gave no right answer. The activation-aware version at 95\% is the mildest setting we ran. At 90\%, on the first 120 problems, the 1.5B model gets 23.3\% right when left alone and 38.3\% when forced, and 50\% (26 to 74) of the loss is recovered. At 85\% it gets 1.7\% right when left alone. At these ranks, storing the two factors of a square matrix takes 1.9 (at 95\%) or 1.6 (at 80\%) times the space of the original, and storing those of the wide matrices takes about as much as the original, so neither setting saves space overall. The 7B model is harder to damage. A rank of 90\% has little effect on it, and at 80\% it still gets 59.2\% right (Table~\ref{tab:lowrank7b}).
+
+\paragraph{Early stopping of loops.} We stop a chain once it has written the same 64 tokens eight times. We tested this rule on 3,988 chains saved before we began to use it, none of them from an AWQ model. It would have stopped one chain that was scored correct, and that chain had already boxed its answer.
+
+\paragraph{Two versions of AWQ.} Our version differs from the AutoAWQ library in four ways. It scales by activations only, and not also by weights. It leaves out the begin-of-text token. It scores single layers, while the library scores blocks. It measures the error on a sample of the tokens.
+
+\paragraph{Generation.} We add the recommended instruction to reason step by step and to box the answer, and sample at temperature 0.6 with top-p 0.95 (and top-k 20 for Qwen3). Forced answers use greedy decoding and at most 48 tokens. The 32,768-token runs continue the saved chains that had reached 8,192 tokens. On a subset, continued chains agreed with new chains written at the longer limit.
+
+\paragraph{Intervals.} The bootstrap resamples problems and keeps all answers to a problem together. For differences between groups of calibration draws (Section~\ref{sec:calib}) it also resamples draws. With three draws this gives only a rough interval, and it treats the draws as independent although some Pile samples overlap. The library row of Table~\ref{tab:felicio} and the pooled swap resample problems only. If we also resample draws, their intervals widen from 56--70 to 54--71 and from 72--83 to 69--84. In the swap, chains of the same problem from different draws are resampled together. Each table uses its own random draws of the bootstrap, so the same interval can differ by about a point between tables. The recovered part can be above 100\% when the forced loss is estimated to be negative.
+
+\FloatBarrier
+\section{Results on each set of problems}\label{app:split}
+
+\begin{table}[H]
+\centering
+\caption{The curves of Figure~\ref{fig:curves} in numbers. The upper part gives the difference, in points, between what a model gets right when forced and what it has finished correctly. The lower part gives the part of the loss recovered when both models are forced at the given cut (the loss when left alone is always that at 8,192 tokens). R1-Distill-Qwen-1.5B, 660 problems, 95\% intervals.}
+\label{tab:cuts}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Cut (tokens) & 512 & 1,024 & 2,048 & 4,096 & 8,192 \\
+\midrule
+\multicolumn{6}{@{}l}{\textbf{Right when forced but not finished (points)}} \\
+\tabrows{generated/tab_cuts_gap}
+\addlinespace
+\multicolumn{6}{@{}l}{\textbf{Loss recovered (\%)}} \\
+\tabrows{generated/tab_cuts_share}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Points lost against the full-size model in each test, and the part recovered. The middle rows show only the MATH-500 problems of the main set, because the fresh set is all MATH-500. Intervals are 95\%.}
+\label{tab:sets}
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Problems & Method & Lost, left alone & Lost, both forced & Recovered (\%) \\
+\midrule
+\tabrows{generated/tab_split_sets}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Differences between methods on all 660 problems, in points. The third column gives wider intervals that correct for six comparisons (Bonferroni). All comparisons in this table were made after the results were known.}
+\label{tab:pairs}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Pair & Recovered & Corrected & Right, left alone & Right, forced \\
+\midrule
+\tabrows{generated/tab_pairs}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{A closer look at the unfinished chains. The left half gives the number of unfinished chains, how many of them are right when an answer is forced at 4,096 tokens (95\% interval), and in how many of these right cases our detector finds the answer already stated before the cut. The right half gives the problems that both the compressed and the full-size model finish, and how often each is right on them. 660 problems per model.}
+\label{tab:unfinished}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{3}{c}{Unfinished chains} & \multicolumn{3}{c}{Both models finish} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+& & Right when & Already & & Full size & Compressed \\
+Model & Number & forced (\%) & stated (\%) & Number & right (\%) & right (\%) \\
+\midrule
+\tabrows{generated/tab_unfinished}
+\bottomrule
+\end{tabular}
+\end{table}
+
+For low rank, 82\% of the loss was recovered on the first 120 problems of the main set, and 63\% on all 360. We report the value of 73\% over all problems. The 60 AIME problems have little effect on any comparison. The full-size model gets about one in six of them right, and AWQ gets none right when left alone.
+
+\paragraph{The order of the methods.} Forcing can change which method looks better. Low rank is 4.1 points below pruning when both are left alone and 6.4 points above it when both are forced. We noticed this after the runs. The advantage of low rank when forced is still clear after a correction for six comparisons (2.0 to 10.6), but its disadvantage when left alone is not ($-$9.2 to 0.9). AWQ shows the same pattern against rounding. It is 32.7 points below when left alone and 5.6 above when forced. Over three draws of the library's AWQ, the advantage when forced is 4.5 points (0.0 to 9.2), which is not clear.
+
+\paragraph{Chains that finish.} Low rank and AWQ finish with a wrong answer on 4.4\% and 2.3\% of all problems, less often than the full-size model (7.4\%). Rounding and pruning do so on 11.5\% and 13.8\%. This is partly because the easier problems finish first.
+
+\FloatBarrier
+\section{Comparison with earlier measures}\label{app:earlier}
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Recovered share, computed as in \citet{felicio2026compression}.} This share is (forced $-$ alone) / (full size $-$ alone), without forcing the full-size model. The model is R1-Distill-Qwen-1.5B on MATH-500. Chains left alone have a 32,768-token limit on 200 problems, except in the last three rows (8,192 tokens, all 500 problems), and answers are forced at 4,096. The last column gives the values of that study for Qwen3-4B, Qwen3-8B and R1-Distill-Llama-8B on MATH, with a 16,384-token limit.}
+\label{tab:felicio}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+& \multicolumn{3}{c}{Right (\%)} & Recovered share, & \citeauthor{felicio2026compression} \\
+\cmidrule(lr){2-4}
+Method & Full size & Alone & Forced & \% (95\% interval) & (\%) \\
+\midrule
+\tabrows{generated/tab_felicio}
+\bottomrule
+\end{tabular}
+\end{table}
+
+For 3-bit GPTQ at 71.6\% accuracy, \citet{lotfi2026quantized} count 39 errors that contain the right answer. This is about 27\% of the errors, which is no increase over full size. Our rounded model shows no increase either (24\%, Table~\ref{tab:hadit}).
+
+\FloatBarrier
+\section{The 7B model}\label{app:7b}
+
+\begin{table}[H]
+\centering
+\caption{\textbf{At 7B, keeping only 80\% of the rank costs 24 points, and forcing recovers most of the loss.} R1-Distill-Qwen-7B on all 660 problems. The row at 95\% uses 360 problems and is a separate run from that of Table~\ref{tab:7b}. Its losses are against full size on those problems. We give points lost against full size and the part recovered (Eq.~\ref{eq:share}), with 95\% intervals. The part recovered is not given where the loss when left alone is not clearly above two points. By the rule we fixed in advance, the conclusion uses the mildest level whose loss is clearly above ten points, which is 80\%.}
+\label{tab:lowrank7b}
+\footnotesize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+& & \multicolumn{3}{c}{Left alone} & \multicolumn{2}{c}{Forced at 4,096} & Recovered \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-7}
+Rank kept & N & Right (\%) & Unfin. (\%) & Lost & Right (\%) & Lost & share (\%) \\
+\midrule
+\tabrows{generated/tab_lowrank7b}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Of the settings used at 1.5B, only 3-bit rounding does large damage at 7B.} R1-Distill-Qwen-7B on the main set. Points lost against full size with 95\% intervals. The last column repeats the loss at 1.5B when left alone. The row marked $\dagger$ comes from a separate set of runs, left alone only, with the same code. It is compared with the full-size run of that set (79.7\%). AWQ is our own version, one draw.}
+\label{tab:7b}
+\footnotesize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{3}{c}{Left alone} & \multicolumn{2}{c}{Forced at 4,096} & 1.5B \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(lr){7-7}
+Setting & Right (\%) & Unfinished (\%) & Lost & Right (\%) & Lost & Lost, alone \\
+\midrule
+\tabrows{generated/tab_7b}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Rounding to 3 bits costs both models about the same, but more of the loss is recovered at 7B.} Points lost against each model's own full-size version, on the same problems, and the part recovered (Eq.~\ref{eq:share}), with 95\% intervals.}
+\label{tab:size}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+3-bit rounding & R1-1.5B & R1-7B & 7B $-$ 1.5B \\
+\midrule
+\tabrows{generated/tab_size}
+\bottomrule
+\end{tabular}
+\end{table}
+
+At 85\% of the rank the loss is 10.2 points. The recovered share is similar to that at 80\% but uncertain (64\%, 44 to 86). With the cut at 8,192 tokens the share at 80\% is 61\% (52 to 71). On the main set the shares of low rank and rounding differ by 3 points ($-$14 to 19). Of the 155 unfinished chains of the rounded model, 58 are right when forced, and in 47 of these our detector finds that the right answer had already been stated. The problems that both models finish are not a random sample, so the comparison on them supports our conclusion but does not prove it. A 4-bit KV cache does no clear harm, with 79.4\% right against 78.3\% for its full-size run on the same engine.
+
+\begin{table}[H]
+\centering
+\caption{R1-Distill-Qwen-7B with a limit of 32,768 tokens, on 200 MATH-500 problems. The chains continue the separate set of runs marked in Table~\ref{tab:7b}. Losses are against full size at the same limit, with 95\% intervals. ``Answer seen'' counts the wrong answers whose reasoning contains the right one according to our detector, without correction for its mistakes. The full-size model makes too few errors to compare shares.}
+\label{tab:7b32}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+& \multicolumn{2}{c}{Right (\%), limit} & Lost at & & Of these, & & Answer \\
+\cmidrule(lr){2-3}
+Setting & 8,192 & 32,768 & 32,768 & Unfinished & in a loop & Errors & seen \\
+\midrule
+\tabrows{generated/tab_7b32}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{Qwen3-1.7B}\label{app:qwen}
+
+\begin{table}[H]
+\centering
+\caption{\textbf{In Qwen3-1.7B, pruning leaves most chains unfinished, but most of its loss is not recovered.} Main set, 360 problems. Points lost against full size and the part recovered (Eq.~\ref{eq:share}), with 95\% intervals. The part recovered is not given where the loss when left alone is not clearly above two points. We did not repeat these runs on the fresh set, and did not write down in advance how we would read them.}
+\label{tab:qwen}
+\footnotesize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{3}{c}{Left alone} & \multicolumn{2}{c}{Forced at 4,096} & Recovered \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}
+Setting & Right (\%) & Unfin. (\%) & Lost & Right (\%) & Lost & share (\%) \\
+\midrule
+\tabrows{generated/tab_qwen}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Rounding and pruning hurt this model more than R1-1.5B. With 3-bit rounding it gets only 0.8\% right. With pruning at 50\%, 154 of its 231 unfinished chains end in a loop, and 57 of the 231 are right when forced. On the 125 problems that both versions finish, the pruned model is right on 76.8\% and the full-size model on 95.2\%, so the pruned model also solves fewer of the problems that it finishes. With the cut at 8,192 tokens the share is 24\% (13 to 35). For 4-bit rounding the estimate is below one half at both cuts, but both intervals include one half. Low rank at 95\% costs R1-1.5B 17.5 points on these problems. It costs this model only 3.1, which is too little to compute a share.
+
+\FloatBarrier
+\section{Four attempts per problem}\label{app:attempts}
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Repeating the full-size model changes its accuracy a little and the recovered part more, but no method moves from one side of one half to the other.} R1-Distill-Qwen-1.5B, main set, \%. Each row uses a different attempt of the full-size model and the same compressed runs.}
+\label{tab:attempts}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{2}{c}{Full size, right} & \multicolumn{4}{c}{Recovered} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-7}
+Full-size run & Left alone & Forced & Low rank & AWQ & Pruning & Rounding \\
+\midrule
+\tabrows{generated/tab_attempts}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Attempt 1 uses the same random seed as the run in the paper and repeats 105 of its 360 chains word for word, so it is not an independent repeat. The full-size model gets 24\% of the problems right in some attempts and wrong in others, but its accuracy changes by at most 3.1 points. The share for low rank varies by 17 points. This is more than the 15 points that we had set in advance as a warning, which is another reason to use all 660 problems together. The share of wrong answers that contain the right one (Appendix~\ref{app:hadit}) also varies, from 19\% to 29\%. The real variation is larger than these numbers show, because the compressed runs were not repeated in full. Four attempts for AWQ and rounding stopped at 295 and 235 problems, without forced answers, and we do not use them.
+
+\FloatBarrier
+\section{All settings}\label{app:full}
+
+\begin{table}[H]
+\centering
+\caption{Results on the main set, left alone and forced, in \% unless noted. ``Answer seen'' is the share of wrong answers whose reasoning contains the right answer according to our detector, without correction for its mistakes. A dash means not run. The KV-cache row uses a different inference engine.}
+\label{tab:full}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+& & & Right, & Un- & Answer & Right, & Alone, against \\
+Model & Setting & N & alone & finished & seen & forced & full size (points) \\
+\midrule
+\tabrows{generated/tab_full}
+\bottomrule
+\end{tabular}
+\end{table}
+
+At 4 bits, neither rounding nor AWQ does clear harm to R1-1.5B. Pruning at 30\% and a 4-bit KV cache do no clear harm either. Qwen3-1.7B has activation outliers that are five to ten times larger, so the same relative error in the weights changes its output more.
+
+\FloatBarrier
+\section{Right answers inside the reasoning}\label{app:hadit}
+
+\begin{table}[H]
+\centering
+\caption{Errors whose reasoning contains the right answer, at the 32,768-token limit on 200 MATH-500 problems. The last column counts how many of these are unfinished chains. \citet{lotfi2026quantized} report 26\% (19 of 72) at full size and 52\% (139 of 265) for 3-bit AWQ, on 500 problems and with a language model as judge.}
+\label{tab:hadit}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& & \multicolumn{2}{c}{Errors} & \multicolumn{3}{c}{Errors with the answer seen} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-7}
+Setting & Right (\%) & all & unfinished & number & share (\%) & unfinished \\
+\midrule
+\tabrows{generated/tab_hadit32}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\citet{lotfi2026quantized} call an error overthinking if the model ``reaches the correct solution at some point in its chain of thought but does not commit to it as the final answer'', and divide by all errors. We count in the same way, but with a rule instead of a judge. For our main AWQ model, 106 unfinished chains contain the right answer, and 85 of them are right when forced at 8,192 tokens.
+
+\paragraph{The detector.}\label{app:detector} The rule collects statements that present a value as the answer (boxed values, ``the answer is'', and conclusions beginning with ``so'' or ``therefore'') and compares each with the reference. In a first check, on 306 passages from 117 failed chains, it was right in 72\% of the chains it flagged. After we removed values copied from the problem, this rose to about 80\%. These chains did not include an AWQ model. We therefore repeated the check on 100 chains and 290 passages from AWQ and full-size runs, with the rules fixed first. Of 40 flagged AWQ chains, 34 were real (85\%, 71 to 93). When we correct for false and missed detections, all shares become lower, but the increase remains. The share is 49\% for AWQ against 22\% at full size with the 8,192-token limit (a difference of 27 points, 15 to 38), and 46\% against 23\% for the library's AWQ at 32,768 tokens (23 points, 6 to 39). The second correction uses the full-size error rates from the shorter limit.
+
+The labels were made by language models, with two independent Claude sessions per check. These sessions did not see the setting or the result of the rule, although in the second check they had seen a note of the earlier 80\%. They agreed on 42 of 42 shared passages in the first check and on 98\% in the second. A third session agreed with the first labels on 38 of 40 passages. No person has checked the labels, and models of one family may make the same mistakes. The main results of the paper use only whether the final answers are correct and do not depend on this detector.
+
+\FloatBarrier
+\section{The swap in full}\label{app:swap}
+
+\paragraph{How we divide the difference.} We write F for the full-size and C for the compressed model, and \mbox{p(F, C)} for the share of chains that finish when F writes the first part and C continues. The difference $\mathrm{p(F,F)-p(C,C)}$ is the sum of two parts. The first part depends on the model that continues,
+\begin{equation}
+\tfrac12\big[\,\mathrm{p(F,F)-p(F,C)}\,\big]+\tfrac12\big[\,\mathrm{p(C,F)-p(C,C)}\,\big],
+\label{eq:model}
+\end{equation}
+and the second part depends on the text. It is the same expression with writer and continuer exchanged.
+
+\begin{table}[H]
+\centering
+\caption{Chains that finish their thinking within 8,192 tokens (\%), by the model that writes and the model that continues. F is the full-size and C the compressed model, and F$\to$C means that F writes and C continues. The model part and the text part are in points and add up to the difference between F$\to$F and C$\to$C. The last column is the model part as a share of this difference. The swap is at 2,048 tokens unless noted, and the first AWQ row combines the three draws.}
+\label{tab:swapfinish}
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Method & N & F$\to$F & F$\to$C & C$\to$F & C$\to$C & Model part & Text part & Share (\%) \\
+\midrule
+\tabrows{generated/tab_swap_finish}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{The same division for right answers (\%).}
+\label{tab:swapright}
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Method & N & F$\to$F & F$\to$C & C$\to$F & C$\to$C & Model part & Text part & Share (\%) \\
+\midrule
+\tabrows{generated/tab_swap_right}
+\bottomrule
+\end{tabular}
+\end{table}
+
+We fixed a rule before the runs. It uses the interval of the model part, as a share of the difference, in Table~\ref{tab:swapfinish}. If the interval is above 50\%, the model is the main cause. If it is below 50\%, the text is. Otherwise it is both. By this rule, the model is the main cause for all three methods. We are less sure about rounding than about the others. On the main problems alone the share is 77\% (62 to 100), and on the fresh ones 58\% (45 to 72), for which the rule alone would say both. The chains without a swap are the saved runs, and we checked that every swapped chain begins with exactly the writer's tokens.
+
+\paragraph{An example.} In the problem of Figure~\ref{fig:overview}, the low-rank model is about to state the right answer for the first time at 2,048 tokens. When left alone, it repeats the calculation until it is stopped. From the same point, the full-size model also checks its work several times (``Wait, but just to make sure, let me verify the calculations once more''), but then answers.
+
+\paragraph{How the chains fail.} After the runs, we also looked at how the chains fail. We counted the chains that continue full-size text, do not finish, and were stopped for exact repetition. These are 83 of 185 for low rank, 9 of 186 for rounding and 58 of 443 for AWQ. The others reached the limit without an exact loop. \citet{felicio2026compression} makes a similar distinction between loops and long traces without a loop.
+
+\FloatBarrier
+\section{All calibration draws}\label{app:calib}
+
+\begin{table}[H]
+\centering
+\caption{Thirteen 3-bit AWQ versions of R1-1.5B on the main set, in \%. ``Answer seen'' as in Table~\ref{tab:full}. The first row is the version used in Section~\ref{sec:split}.}
+\label{tab:calib}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& & Right, & & Right, & Recovered & Answer \\
+Calibration text & Draw & alone & Unfinished & forced & (\%) & seen \\
+\midrule
+\tabrows{generated/tab_calib}
+\bottomrule
+\end{tabular}
+\end{table}
+
+The nine Pile samples come from about five separate parts of the corpus. The library's draws start from the same documents as our 61-block draws, and the first 128-block draw contains two of those. The own-reasoning draws are separate parts of the full-size model's chains, 14, 8 and 7 chains long, all on MATH-500 problems and without the end-of-thinking marker. If we leave these 29 problems out of the evaluation, the gain changes little (21.7 points left alone, 3.2 forced).
+
+\paragraph{Average divergence did not show the difference.} Before running these models we checked how much each differed from full size. We used the KL divergence between next-token distributions on the first 768 tokens of four saved chains. The two kinds of text gave nearly the same value (0.121 for the Pile and 0.113 for own reasoning, against 0.226 for rounding), and we concluded that the text had almost no effect. The runs of these two models then differed by 25.6 points. Part of this comes from the draw and the amount of text, since the mean difference at equal amounts is 22.5. The check did not include any passage near the end of a chain, so it says little about the divergence there.
+
+We fixed a rule for general text in advance. We say that the loss is ``mostly recovered'' (in our notes, ``mostly a failure to stop'') if the recovered part is above 50\% in all three draws of a group. This is true in each of the three Pile groups. With the model's own reasoning the share is lower (38\% to 46\%). This is expected if this text mainly repairs the part of the loss that forcing also recovers.
+
+\FloatBarrier
+\section{Repairs that were not better than a forced answer}\label{app:repairs}
+
+\begin{table}[H]
+\centering
+\caption{Right answers (\%) for the penalties of Table~\ref{tab:tried}, with the two lists of random words shown separately. Main set, 360 problems. ``Forced'' uses no penalty. Best value per row in bold.}
+\label{tab:fixes}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& & \multicolumn{2}{c}{Hesitation words} & \multicolumn{2}{c}{Random words} & Forced at \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Model & Left alone & as published & every form & list A & list B & 4,096 \\
+\midrule
+\tabrows{generated/tab_fixes}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Mean length in thousands of tokens for the runs of Table~\ref{tab:fixes}. Forced answers add at most 48 tokens, which are not counted. In the first column, only AWQ and 240 of the 360 low-rank chains were stopped for repetition while they were written, so the values in the other three rows are slightly too high.}
+\label{tab:tokens}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& & \multicolumn{2}{c}{Hesitation words} & \multicolumn{2}{c}{Random words} & Forced at \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Model & Left alone & as published & every form & list A & list B & 4,096 \\
+\midrule
+\tabrows{generated/tab_fix_tokens}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Word penalties.} The penalty subtracts 3 from the logits of 50 words. We fixed this strength in advance. A weaker one, tried on AWQ only, gave 39.2\%. The original study tries several strengths and reports the best. On average over the four compressed models, the published version is 6.2 points (4.0 to 8.5) below a forced answer, and the version with every form is about the same as a forced answer ($-$0.6 points, $-$2.6 to 1.5).
+
+\paragraph{Choosing the cut.} Forcing can also lower the score of a model that is hardly damaged. The 4-bit AWQ model gets 85.5\% of 200 MATH-500 problems right with a limit of 32,768 tokens and 79.0\% when forced at 4,096, a loss of 6.5 points (2.5 to 11.0). If we knew the right answers and chose the best of five cuts for every problem, we would gain only 4 to 9 points over a fixed cut.
+
+\paragraph{Stopping rules.} We tested all rules on saved chains. The first rule stops when the same answer has been stated twice. It keeps or raises accuracy for most models (the full-size model loses 1.2 points) and uses 5\% to 30\% fewer tokens, but it is worse than a forced answer at 4,096 tokens on almost every model. The second rule stops at repeated text, which we define as 32 tokens written three times, and then forces an answer. It is better than leaving the model alone where loops are common, but not better than a fixed cut at 4,096 tokens ($-$0.1 points, $-$0.3 to 0.1), because most loops begin after 4,000 tokens. The third rule uses entropy. We chose the best of 30 such rules on the fresh problems and tested it once on the main set. It is 0.7 points below a fixed limit of the same mean length ($-$1.8 to 0.3). The fourth rule waits until two forced answers in a row agree. It is 0.3 points above such a limit ($-$0.6 to 1.2).
+
+\paragraph{Calibrating on the end of thinking.} Calibrating on the model's own reasoning partly restores stopping. We therefore asked whether the passages around the end-of-thinking marker work best. We calibrated AWQ on the last 512 tokens around the marker, and for comparison on a passage from the middle of the same chains, with three draws of each and with chains from the fresh problems. The passages around the marker give 36.1\%, 45.3\% and 41.9\% right when left alone, and the middle passages 39.2\%, 34.7\% and 28.3\%. The difference is 7.0 points, with an interval ($-$0.5 to 14.6) that includes zero. We added the third draw after we had seen two, as our rule allowed. By that rule this is not an improvement, and a fourth draw was not allowed.
+
+\FloatBarrier
+\section{Expectations that turned out wrong}\label{app:wrong}
+
+We list these because we changed our conclusions several times, and readers should know this.
+\begin{itemize}
+\item Our first idea was narrower. We thought that a compressed model writes the right answer and then changes it, and that one repair works for every method. The first version of our repository says this, before any result. It is false for rounding at 1.5B. We gave the stopping hypothesis its name and present wording, and the four steps their present form, after we had results.
+\item We expected rounding to harm solving at 7B as it does at 1.5B. But at 7B, forcing recovers much more of the loss (Section~\ref{sec:models}).
+\item After the main set, we grouped pruning with rounding. On the fresh problems, pruning was between rounding and the other methods (Section~\ref{sec:fresh}).
+\item We concluded from KL divergence that the calibration text has almost no effect on AWQ. The scores when left alone then differed by 25.6 points.
+\item We reported from one draw that more general text helps AWQ. After two more draws there was no clear effect.
+\item We found a difference between our AWQ and the library's, and expected it to explain why our accuracy is below the published one. It does not. We have not yet tested a third version, the original implementation.
+\item We hoped to find a rule of our own that is better than a fixed cut. Four stopping rules and one calibration method were not better.
+\end{itemize}
+We wrote down some rules in the repository before the results existed. These cover the further calibration draws, the library's AWQ, the swap, the entropy rule, the calibration on stopping passages, the second detector check and the repeat of the 7B rounding runs on the fresh problems. The rules for the 7B runs were written after we knew their results when left alone, but before we forced any answer. They include the step to 80\% of the rank if 90\% and 85\% did too little damage. We developed the main comparison of Section~\ref{sec:split} on the main set, and then used the same cut and settings on the fresh set. Other analyses were added after the results were known. These are the use of the main and the fresh set together, the curves of Figure~\ref{fig:curves}, the comparisons between methods and their corrected intervals, the comparison of rounding at two sizes on the main set and of low rank with rounding at 7B, the unfinished chains answered when forced, the order of the methods, the calibration gain with chains from other problems, and the ways in which swapped chains fail. We tested the rules based on repeated answers and repeated text, and the rule that asks twice, on saved chains without a rule written in advance.
+
+\FloatBarrier
+\section{All runs}\label{app:runs}
+
+A run is one model with one compression setting that works through one set of problems. We made 124 such runs, with 41,556 chains and about 211 million tokens. We count the 98,340 forced answers separately, because they reuse saved chains. Table~\ref{tab:runs} counts the runs by type, Table~\ref{tab:runsdata} counts the chains by data set, and Table~\ref{tab:runsmethod} counts the runs by compression method.
+
+\begin{table}[H]
+\centering
+\caption{Runs by type and model. The last two rows count single chains and single forced answers.}
+\label{tab:runs}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Type of run & R1-1.5B & R1-7B & Qwen3-1.7B & Total \\
+\midrule
+\tabrows{generated/tab_runs_type}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Chains written, by data set and model. All types of run are included.}
+\label{tab:runsdata}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Data set & Problems & R1-1.5B & R1-7B & Qwen3-1.7B & Total \\
+\midrule
+\tabrows{generated/tab_runs_data}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Runs by compression method, for the first three types of Table~\ref{tab:runs}. ``Long'' is the limit of 32,768 tokens. The many 3-bit AWQ runs at 1.5B differ in their calibration text.}
+\label{tab:runsmethod}
+\small
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{R1-1.5B} & \multicolumn{3}{c}{R1-7B} & Qwen3-1.7B & \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-8}
+Method & Main & Fresh & Long & Main & Fresh & Long & Main & Total \\
+\midrule
+\tabrows{generated/tab_runs_method}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Four low-rank runs at 1.5B cover only the first 120 problems, because they were quick checks of how much damage a setting does. Of the runs with four attempts per problem, those for AWQ and rounding stopped early and we do not use them (Appendix~\ref{app:attempts}). All but one of the long runs continue chains that we already had, and a swapped chain begins with text from an earlier one. A few runs, such as the word penalties at 7B, are not discussed in this paper.
+
+\FloatBarrier
+\section{Environment and cost}\label{app:env}
+
+The code, settings, saved chains, scores and our log of decisions are at \url{https://github.com/0x0shephard/atml-project}. One script makes the result figures and tables from the saved scores.
+
+Every run at 1.5B and 1.7B used one or two Tesla T4 GPUs in 16-bit floating point with vLLM 0.11 \citep{kwon2023vllm}. The KV-cache runs used the Hugging Face implementation. Its full-size run agrees with vLLM on the main set (67.8\% against 68.1\%, a difference of $-$0.3 points, $-$4.2 to 3.6). The 7B runs of Table~\ref{tab:7b} used two T4s. The second set of 7B runs, used for Tables~\ref{tab:lowrank7b} and~\ref{tab:7b32} and for the KV-cache result, used two T4s for some runs and one larger GPU for others (an A100 for low rank at 90\%, 85\% and 80\% and for the KV cache). Appendix~\ref{app:runs} counts every run. Answers are compared with the reference symbolically. We recomputed the scores of the main comparisons and compared them after each run.

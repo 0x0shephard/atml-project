@@ -1,0 +1,254 @@
+\documentclass{article}
+\usepackage[preprint]{neurips_2023}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsmath,amsfonts}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{placeins}
+\usepackage{float}
+\setlist{leftmargin=*,topsep=3pt,partopsep=0pt,itemsep=2.5pt,parsep=0pt}
+% even spacing: pages are not stretched, floats and tables get the same distance everywhere
+\raggedbottom
+\setlength{\textfloatsep}{14pt plus 2pt minus 2pt}
+\setlength{\floatsep}{12pt plus 2pt minus 2pt}
+\setlength{\intextsep}{12pt plus 2pt minus 2pt}
+\renewcommand{\arraystretch}{1.08}
+\makeatletter
+\renewcommand{\paragraph}{\@startsection{paragraph}{4}{\z@}{1.2ex}{-0.8em}{\normalsize\bf}}
+\makeatother
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.9}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.8}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black}
+\makeatletter\newcommand{\tabrows}[1]{\@@input #1.tex }\makeatother % \input breaks before \bottomrule
+\newcommand{\think}{\texttt{</think>}}
+
+\title{Unfinished Is Not Unsolved:\\Separating Stopping from Solving in Compressed Reasoning Models}
+
+% Author list given by the lead, 28 December 2026
+\author{%
+  Muhammad Jon Raza
+  \And
+  Mian Saifullah Shakir Jan \And Asad Ayub
+}
+
+\makeatletter\renewcommand{\@noticestring}{Preprint.}\makeatother
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Compressed reasoning models often think until they run out of tokens and never give an answer. Is such a model unable to solve the problem, or only unable to stop? Accuracy under a token limit does not tell us. We test the stopping hypothesis, which says that compression harms a model's ability to stop and not its ability to solve. If this is true, a compressed model should come close to the full-size model when we cut its thinking and force it to answer. We test this on 660 mathematics problems. Two compressed versions of DeepSeek-R1-Distill-Qwen-1.5B, one with low-rank truncation and one with 3-bit rounding, both get about half of the problems right when left alone. When forced to answer, the low-rank model rises to 69\%, close to the full-size model's 74\%, but the rounded model reaches only 53\%. AWQ, a more careful kind of rounding, harms both abilities at 3 bits. The result also depends on the model. In the 7B model of the same family, forcing recovers more of the accuracy lost by the same rounding. We also let the compressed and the full-size 1.5B model continue each other's unfinished thinking. Whether the thinking finishes depends more on the model that continues than on the text. Finally, we change only the sample text that AWQ reads before it rounds. The model then finishes many more problems correctly, but gets only slightly more right when forced. So two compressed models can have the same score for different reasons, and forcing an answer is a simple way to tell them apart.
+\end{abstract}
+
+\section{Introduction}
+
+Reasoning models write out their thinking before they answer \citep{wei2022cot,deepseek2025r1}. This makes them accurate but slow, so people compress them. They round the weights to three or four bits \citep{frantar2023gptq,lin2024awq}, set some of them to zero \citep{sun2024wanda}, or replace each weight matrix by one of lower rank \citep{yuan2023asvd}. These methods were developed on models that give short answers. When a model writes thousands of tokens, it can fail in a new way. The compressed model keeps thinking, reaches the token limit, and never answers. We call the text that a model writes a chain, and we call a chain without an answer unfinished.
+
+What does this failure mean? Two recent studies disagree. \citet{lotfi2026quantized} study several ways of rounding. In their clearest case, a 1.5B model rounded to 3 bits with AWQ, the model had already reached the right answer in 52\% of its errors, against 26\% at full size. They conclude that the model knows the answer but overthinks, and they reduce these errors with a penalty on words such as ``wait'' and ``but''. \citet{felicio2026compression} cuts the thinking of compressed models and forces an answer. This recovers only about 20\% of the lost accuracy (the median over 12 cases), and the study concludes that stopping is not the main problem. Neither study compares methods that lose the same accuracy.
+
+We write the first view as a hypothesis that we can test.
+\begin{quote}
+\textbf{Stopping hypothesis.} Compression harms a reasoning model's ability to stop, not its ability to solve.
+\end{quote}
+If the hypothesis is true, compressed models are better than their scores suggest, and a simple change when the model is used could repair them. If it is false, forcing an answer will not bring the accuracy back. The usual score cannot tell us which, because in both cases the chain reaches the limit and counts as wrong. Figure~\ref{fig:overview} shows one example of each case.
+
+Our research question is this. \textbf{For which compression methods and models is the stopping hypothesis true?} We study it in four steps.
+\begin{enumerate}
+\item \textbf{Does the lost accuracy come back when the model must answer?} In a 1.5B model, most of it comes back for low rank and almost none for plain rounding, although both score about the same when left alone. AWQ recovers a lot but stays well below the full-size model. For pruning, the result is mixed (Section~\ref{sec:split}).
+\item \textbf{Does the method alone decide?} No. In the 7B model of the same family, low rank gives the same result, but forcing recovers more of the rounding loss than at 1.5B (Section~\ref{sec:models}).
+\item \textbf{Is it the model or its text that keeps a chain from finishing?} We let the full-size and the compressed model continue each other's thinking. Whether the chain finishes depends more on the model that continues than on the text it is given. This is also true for rounding. So rounding harms stopping too, but few of its unfinished chains contain a right answer (Section~\ref{sec:swap}).
+\item \textbf{Can finishing change while solving stays the same?} Almost. When we change only the sample text that AWQ reads before it rounds, the model gets many more problems right when left alone, but only slightly more when forced (Section~\ref{sec:calib}).
+\end{enumerate}
+So the hypothesis is mostly true for low rank, partly true for AWQ, and mostly false for rounding at 1.5B. The usual score does not show this difference. We also compare forcing with a word penalty, four stopping rules and a different calibration, and none is clearly better (Section~\ref{sec:fixes}).
+
+\paragraph{What is new.} \citet{felicio2026compression} already forces answers and lets models continue each other's text, for rounding, GPTQ, Wanda and SparseGPT. We add low rank and 3-bit AWQ, and we compare methods that lose similar accuracy. We also force the full-size model, so that we do not count the effect of the cut as an effect of compression. We also test what happens when only the calibration text changes.
+
+\input{fig_overview}
+
+\section{How we test the hypothesis}\label{sec:framework}
+
+\paragraph{Left alone and forced.} A reasoning model writes its thinking, then a marker (\think), then a short answer. We test every model in two ways.
+\begin{itemize}
+\item \textbf{Left alone.} The model may write up to 8,192 tokens. A chain with no answer by then is unfinished and counts as wrong. This is the usual test. We also stop a chain that has written the same 64 tokens eight times.
+\item \textbf{Forced to answer.} We take the same chain, cut the thinking at 4,096 tokens, and add a fixed sentence that ends the thinking and begins the answer. The same model then completes it.\footnote{The added text is ``I have to give my final answer now.'', the end-of-thinking marker, and ``The final answer is \textbackslash boxed\{''. The answer is completed with greedy decoding. Chains that finished before the cut keep their own answer.}
+\end{itemize}
+The two results can be very different. After 2,048 tokens, the full-size 1.5B model has finished only 38\% of our problems correctly, but it gives the right answer to 70\% if we force it.
+
+\paragraph{Why force an answer?} The hypothesis is about what a model could still answer, so the most direct test is to ask for the answer. Forcing also needs no tuning and treats every model in the same way. We tried other ways to make a model stop. One is a penalty on certain words. The others stop the model when an answer or a passage repeats, when it seems sure, or when two forced answers agree. Each of these has settings that must be chosen, and none is clearly better (Section~\ref{sec:fixes}). Forcing also has limits. A forced answer can be a lucky guess, and a model may have been close to a solution when we cut it. We therefore also force the full-size model and always compare the two.
+
+\paragraph{How much is recovered.} Average accuracy does not show why a model fails, so we use one extra measure. Suppose a compressed model scores 20 points below the full-size model when both are left alone, and 5 points below when both are forced. Then forcing has removed 15 of the 20 points, and we say that 75\% of the loss is recovered.
+\begin{equation}
+\text{recovered} \;=\; 1-\frac{\text{points lost when both are forced}}{\text{points lost when both are left alone}} .
+\label{eq:share}
+\end{equation}
+We say that most of a loss is recovered only if the whole 95\% interval is above one half. This alone does not support the hypothesis, because the model must also be close to full size when forced. We do not set a limit for ``close'', and report the difference instead. We give the measure only where the loss is clearly above two points.
+
+\paragraph{Models and problems.} Our main model is DeepSeek-R1-Distill-Qwen-1.5B \citep{deepseek2025r1}, the model for which \citet{lotfi2026quantized} report the 52\%. We repeat the main test with the 7B model of the same family and, on fewer problems, with Qwen3-1.7B \citep{yang2025qwen3}. The main set has 360 problems, with 200 from MATH-500 \citep{hendrycks2021math,lightman2024verify}, 100 from GSM8K \citep{cobbe2021gsm8k} and 60 from AIME 2024 and 2025. The fresh set is the other 300 problems of MATH-500. We chose the cut at 4,096 tokens on the main set and used the same cut on the fresh set. Our main numbers use all 660 problems, which we decided after seeing both sets.
+
+\paragraph{Compression.} We use four methods, and Table~\ref{tab:settings} gives the details.
+\begin{itemize}
+\item \textbf{Rounding} sets every weight to the nearest of a few allowed values.
+\item \textbf{AWQ} \citep{lin2024awq} also rounds, but first protects the most important weights. Before it rounds, it reads a small sample of text and records which parts of the model are most active. This step is called calibration. The text is not used for training.
+\item \textbf{Pruning} (Wanda, \citealp{sun2024wanda}) sets half of the weights to zero.
+\item \textbf{Low rank} \citep{yuan2023asvd} replaces each weight matrix by a simpler one that keeps 95\% of its rank (80\% in the 7B model).
+\end{itemize}
+We store the compressed values in the normal 16-bit format, so we measure accuracy, and not speed or size. We use low rank to damage a model, not to save space. At 95\% or 80\% of the rank, the two smaller matrices together need about as much space as the original, or more. Unless we say otherwise, ``AWQ'' is our own simple version at 3 bits, calibrated on general text from the Pile \citep{gao2020pile} as in \citet{lotfi2026quantized}. The AWQ version of the AutoAWQ library gives the same result (Section~\ref{sec:library}).
+
+\paragraph{How we keep the test fair.} Each model writes one chain per problem at temperature 0.6. All methods answer the same problems, and intervals are 95\% bootstrap intervals over problems. For the swap, the library's AWQ and the later calibration runs, we wrote down how we would read the result before we had it. For the 7B model we did this before we forced any compressed version, but after we knew its scores when left alone. Appendix~\ref{app:wrong} lists what we fixed in advance, what we added later, and which of our expectations were wrong. Our first idea was narrower. We thought that a compressed model finds the right answer and then changes it. We wrote the hypothesis in its present form after we had results.
+
+\section{Does the lost accuracy come back?}\label{sec:split}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_main.pdf}
+\caption{\textbf{Right answers when models are left alone and when they are forced to answer.} At 1.5B, low rank and rounding score about the same when left alone (grey) but very differently when forced (blue). At 7B, forcing helps both methods. All bars use the same 660 problems. Thin lines are 95\% intervals. Low rank at 7B has its own full-size runs (83\% and 81\%).}
+\label{fig:main}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{How much of each loss forcing recovers.} 660 problems. Points lost are measured against the full-size model, first with both left alone, then with both forced. The last column is Eq.~\ref{eq:share} with its 95\% interval. At 7B we show the two methods that do large damage. Low rank is compared with its own full-size runs (83.2\% and 81.2\% right).}
+\label{tab:main}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lccccc@{\hspace{8pt}}c@{}}
+\toprule
+& Unfinished & \multicolumn{2}{c}{Right (\%)} & \multicolumn{2}{c}{Points lost} & Recovered \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+& (\%) & left alone & forced & left alone & forced & (\%) \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{R1-Distill-Qwen-1.5B}} \\
+\tabrows{generated/tab_main_15}
+\addlinespace
+\multicolumn{7}{@{}l}{\textbf{R1-Distill-Qwen-7B}} \\
+\tabrows{generated/tab_main_7}
+\bottomrule
+\end{tabular}
+\end{table}
+
+If the hypothesis is true, a compressed model should score about as well as the full-size model when both are forced to answer. Figure~\ref{fig:main} and Table~\ref{tab:main} show the results.
+
+\paragraph{Low rank and rounding score the same for different reasons.} When left alone, the two get similar results. They get 52\% and 49\% of the problems right, and about 40\% of their chains are unfinished. When forced to answer, the low-rank model rises to 69\%, close to the full-size model's 74\%. The rounded model reaches only 53\%. The unfinished chains show the same difference. When we force an answer from only these chains, 40\% are right for low rank and 15\% for rounding (Table~\ref{tab:unfinished}). So the low-rank model can still solve most of what the full-size model solves, as the hypothesis says, but not all of it, since 5 points are still missing. The rounded model cannot.
+
+\paragraph{AWQ harms both abilities.} With AWQ, 81\% of the chains are unfinished and only 16\% of the problems are right. Forcing raises this to 58\%. Most of the loss is recovered, but the model is still 16 points below the full-size model, so it has also lost some ability to solve.
+
+\paragraph{Most recovered answers were already written.} We used a simple program to look for the right answer in the thinking before the cut. The program is correct about 80\% of the time (Appendix~\ref{app:hadit}). Among the unfinished chains that are right when forced, it found the answer in 82\% for low rank and 86\% for AWQ (Table~\ref{tab:unfinished}). So forcing mostly makes the model give an answer that it has already written.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_curves.pdf}
+\caption{\textbf{Right answers as the thinking gets longer.} The grey line shows the problems that the model has finished correctly by itself after this many tokens. The blue line shows the problems it gets right if we cut there and force an answer. The shaded area is what the model could answer but has not, and the number is its size at the limit, in points. The dashed line is the full-size model when forced. The model is R1-Distill-Qwen-1.5B, on 660 problems. Table~\ref{tab:cuts} gives the intervals.}
+\label{fig:curves}
+\end{figure}
+
+\paragraph{The difference does not depend on one cut.} Figure~\ref{fig:curves} repeats the test at five lengths. For the full-size model, the two curves are close together at the limit. For rounding they are also close, but both are much lower. The rounded model finishes most of what it can solve, but it can solve less. For low rank, the forced curve stays close to the full-size one, but the grey curve stays far below it. AWQ shows both effects. For low rank and AWQ, most of the loss is recovered at every cut, although for low rank the result at the longest cut only just passes our rule. For rounding, this is not true at any cut. Pruning is different. Its loss grows with longer thinking, so its result depends on the cut (Table~\ref{tab:cuts}).
+
+\paragraph{The fresh problems give the same result, except for pruning.}\label{sec:fresh} The 300 fresh problems were not used in choosing the cut. On them, forcing recovers 83\% of the loss for low rank, 79\% for AWQ and 4\% for rounding (Table~\ref{tab:sets}). We are sure of the difference between the methods, but less sure of the exact values. For low rank the value is 63\% on the main set (44 to 84), which alone would not count as most, and a stronger setting on 120 problems gives 50\% (Appendix~\ref{app:terms}). For pruning, it is 9\% on the main set and 45\% on the fresh set. In Qwen3-1.7B, a model from another family, pruning leaves 64\% of the chains unfinished, which looks like a stopping problem. But forcing recovers only 30\% of the loss (Table~\ref{tab:qwen}). So many unfinished chains do not prove that only stopping is harmed.
+
+\paragraph{This explains part of the disagreement.}\label{sec:accounts} We also let chains on 200 problems run to 32,768 tokens and computed recovery in the same way as \citet{felicio2026compression}. For rounding we get 15\%, close to the values in that study. For AWQ, which that study does not test at 3 bits, we get 63\% (Table~\ref{tab:felicio}). We also see the increase that \citet{lotfi2026quantized} report. In three AWQ models made with the library's method, 52\% to 60\% of the errors contain the right answer, against 26\% at full size. But almost all of these AWQ chains (262 of 264) never finished, while all nine such chains of the full-size model finished with a different answer. So in our AWQ models, the increase comes from chains that do not end, not from models that change their answer.
+
+\section{Does the method alone decide?}\label{sec:models}
+
+If only the method mattered, another model would give the same result. We repeated the test with the 7B model, and fixed the rules before we forced any compressed 7B model to answer. This model is much harder to damage. With the settings of low rank, pruning and AWQ that we used at 1.5B, it loses at most 5 points on the main set. Only 3-bit rounding does large damage, and also low rank when we make it stronger.
+
+\paragraph{Low rank gives the same result at both sizes.} We lowered the rank step by step until the model, left alone, had clearly lost more than ten points. This happened at 80\% of the rank. The model then gets 59\% right when left alone and 74\% when forced. This recovers 70\% of the loss, close to the 73\% at 1.5B. The main and the fresh problems give almost the same value (69\% and 70\%).
+
+\paragraph{Rounding does not.} The 7B model loses about as much from rounding as the 1.5B model. But forcing now raises it from 58\% to 72\%, while at 1.5B it helped very little. We did not expect this, so we ran both models again on the fresh problems, with two rules fixed first. The first rule was that the two sizes should differ, and they did. Forcing recovers 53\% of the loss at 7B and 4\% at 1.5B (a difference of 48 points, 25 to 75, Table~\ref{tab:size}). The second rule was that most of the 7B loss should be recovered. This was not met, because the interval is 36\% to 68\%. With all 660 problems together it would be met (Table~\ref{tab:main}), but these include the main set, where we first saw the effect, so the fresh problems are the fairer test. We therefore claim that more of the rounding loss is recovered at 7B than at 1.5B, but not that most of it is.
+
+A second check, without forcing, gives the same result. On the problems that both the full-size and the rounded model finish, the rounded 7B model is right as often as the full-size one (97\%). At 1.5B it is right less often (84\% against 94\%, Table~\ref{tab:unfinished}). A longer limit does not help the rounded 7B model. With 32,768 tokens it is still 27 points below full size, and 59 of its 200 chains end in a loop (Table~\ref{tab:7b32}).
+
+\paragraph{What this shows.} The result depends on both the method and the model, so each pair has to be tested. We tested only two sizes, so we cannot say that size is the cause. We also cannot explain why \citet{felicio2026compression} recovers only 1\% to 18\% for 3-bit rounding on MATH in three other models of 4 to 8 billion parameters. The models, problems and token limits are different.
+
+\section{Is it the model or its text that keeps a chain from finishing?}\label{sec:swap}
+
+A chain can stay unfinished for two reasons. The model may be unable to end it. Or the text may contain a problem, such as an early mistake, so that any model would find it hard to end. To separate the two we swap the models. After 2,048 tokens of thinking, the full-size model continues the compressed model's text, and the compressed model continues the full-size model's text. We use the problems on which both models are still thinking at that point. \citet{felicio2026compression} swaps in the same way to study how loops begin.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_swap.pdf}
+\caption{\textbf{Chains that finish after a swap at 2,048 tokens.} In each pair of bars the same model continues, and the colour shows which model wrote the first part. The difference between the left and the right pair is larger than the difference within a pair, so the model that continues matters more than the text. Thin lines are 95\% intervals. The bars cover 298 problems for low rank, 323 for rounding, and 560 chains for AWQ. The AWQ chains come from three models made with the library's method, on the main set only. Table~\ref{tab:swapfinish} gives the details.}
+\label{fig:swap}
+\end{figure}
+
+\paragraph{The model matters more than the text.} For low rank (Figure~\ref{fig:swap}, left), the full-size model finishes 59\% of its own chains and 56\% of the chains that the low-rank model began. So the compressed text makes little difference to it. The low-rank model finishes only 38\% of the chains that the full-size model began. AWQ and rounding show the same pattern. Changing the model that continues changes the result by 19 to 42 points, and changing the text by 9 to 15. We decided in advance to call the model the main cause if the interval for its part of the difference was above one half. This is true for all three methods. We are least sure about rounding, because on the fresh problems alone it does not pass this rule (Appendix~\ref{app:swap}).
+
+\paragraph{What this shows.} All three methods make the model worse at ending its thinking, including rounding. Rounding at 1.5B is different because there is less to recover. Only 15\% of its unfinished chains are right when forced, against 40\% for low rank. The text also has an effect. For rounding, it causes a good part of the loss in right answers. This is expected if the text contains mistakes that the full-size model cannot correct (Table~\ref{tab:swapright}).
+
+\section{Can finishing change while solving stays the same?}\label{sec:calib}
+
+If finishing and solving are separate abilities, we should be able to change one without changing the other. We cannot show this by comparing methods, because they differ in many ways. We can show it with calibration. AWQ reads a small sample of text before it rounds (Section~\ref{sec:framework}). We keep the model, the method and the number of bits the same, and change only this text.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/fig_calib.pdf}
+\caption{\textbf{The same AWQ, calibrated on four kinds of text.} From left to right, these are general text, the full-size model's own chains on the test problems, and its chains on other problems, taken from the middle or from the end of the thinking. Bars are means over three samples of each kind of text, and dots are the single samples. Changing the text has a much larger effect when the model is left alone (grey) than when it is forced (blue). The full-size model scores 68\% and 70\% on these 360 problems.}
+\label{fig:calib}
+\end{figure}
+
+\paragraph{The text changes finishing much more than solving.} We compared general text with chains that the full-size model had written itself (Figure~\ref{fig:calib}). When calibrated on these chains, the model gets 42\% right when left alone instead of 19\%, a gain of 22.5 points (17.5 to 27.6). When forced, the gain is only 3.3 points ($-$0.2 to 6.9). These chains were written for the same problems that we test on, which we noticed later. With chains from other problems, the gain is 15 or 22 points when left alone, depending on which part of the chains we use, and 2 or 4 points when forced. About half of the chains are still unfinished.
+
+\paragraph{Single runs of AWQ vary a lot.} Nine models calibrated on different samples of general text get between 11\% and 31\% right when left alone, but between 51\% and 57\% when forced (Table~\ref{tab:calib}). A single run of 3-bit AWQ, including some of ours, is therefore not very reliable.
+
+\paragraph{The library's AWQ gives the same result.}\label{sec:library} Our AWQ is simpler than the one in the AutoAWQ library. We therefore rebuilt the library's method, checked it against the library, and repeated the main test with three samples of text. Forcing recovers 65\% (56 to 74) of the loss on the main set, the same as with our version. One difference is still unexplained. With 32,768 tokens these models get 22\% of 200 MATH-500 problems right, while \citet{lotfi2026quantized} report 47\% on all 500 and \citet{liu2025quantization} 48\%. Neither the amount of text nor our simplifications explain this. The code of \citet{liu2025quantization} follows the original AWQ program, which differs from both of our versions and which we have not tested. Our AWQ models may therefore be more damaged than theirs.
+
+\paragraph{What this shows.} A small choice in compression can change whether a model finishes, with almost no change in what it can solve. The two abilities are mostly separate.
+
+\section{What can repair a model that does not finish?}\label{sec:fixes}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Ways to make a model answer.} Right answers (\%) of R1-Distill-Qwen-1.5B on the main set, 360 problems. The word penalty is that of \citet{lotfi2026quantized} at strength 3. ``As published'' covers only tokens that begin with a space, and ``every form'' covers all of them. Random words appear about as often as the hesitation words. The best value in each column is bold.}
+\label{tab:tried}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Technique & Full size & Low rank & AWQ & Pruning & Rounding \\
+\midrule
+\tabrows{generated/tab_tried}
+\bottomrule
+\end{tabular}
+\end{table}
+
+If the model still has the answers, a simple rule should bring them back, and it should help most where forcing recovers most. Table~\ref{tab:tried} compares the rules we tried.
+
+\paragraph{A penalty on hesitation words.} \citet{lotfi2026quantized} make words such as ``wait'' less likely. As published, this penalty helps AWQ a lot and low rank a little, and has no clear effect on pruning and rounding. On average it is 6 points worse than forcing. Most of this comes from its word list. The list contains only words that follow a space, but in these models ``Wait'' usually starts a new line, which makes it a different token. When we include every form of the words, as \citet{wang2025nowait} do in full-size models, the penalty scores higher than forcing on AWQ and lower on low rank, and on average there is no clear difference. The choice of words matters, since a penalty on random words helps no model. We used one strength, fixed in advance, so tuning may help.
+
+\paragraph{Rules that decide when to stop.} Stopping when the model has stated the same answer twice helps AWQ, but less than forcing does. Three more rules were not clearly better than a fixed cut of about the same length. They stop when the text repeats itself, when the model is sure of its next word, or when two forced answers in a row agree. We also calibrated AWQ on the passages where the full-size model ends its thinking, and this was not a clear improvement either (Appendix~\ref{app:repairs}).
+
+\paragraph{Why we use the forced answer.} It is the simplest of these rules, it needs only one number, and nothing we tried is clearly better. But it only recovers what the model can still solve. Our 3-bit AWQ models stay below 58\% on problems where the full-size model reaches 70\%.
+
+\section{Related work}
+
+\paragraph{Compressed reasoning models that do not stop.} This failure is known. \citet{felicio2026compression} reports it in 48 of 49 cases of strong compression, forces answers and swaps text between models. We reach a different conclusion for low rank and 3-bit AWQ, and in part for rounding at 7B. \citet{nguyen2026stop} find that pruned models recognise where the full-size model's text should stop, but often do not reach such a point themselves. \citet{choi2026rtaq} study mixture-of-experts models near 2 bits. They find that a few experts control stopping, and protect them. \citet{alimaskina2026extreme} study models at 2 bits. They separate chains that never find an answer from chains that find one but do not stop. \citet{fan2026think} show that a limit on thinking restores the accuracy of a 4-bit model.
+
+\paragraph{Compression and the length of reasoning.} \citet{liu2025quantization} find longer chains only after strong quantisation, mainly in small models, whereas \citet{lotfi2026quantized} and \citet{lian2026inflation} find them in more cases. \citet{shin2026calibration} shows for GPTQ that the calibration text can change length, which agrees with our results for AWQ. \citet{liu2025quantization} find that this text matters for GPTQ but not for AWQ. Others build better models by calibrating on the model's own chains \citep{ruan2026recap,lucas2025pruned} or by protecting weights that matter for whole answers \citep{lin2026fisherquant}.
+
+\paragraph{Overthinking and early stopping.} Full-size models also think longer than they need \citep{chen2024overthinking}. Several methods stop them earlier, using a token budget \citep{muennighoff2025s1}, the uncertainty right after the end-of-thinking marker \citep{wang2025eat}, how close that marker is to being chosen \citep{song2025thinkbrake}, or a block on reflection words \citep{wang2025nowait,ding2025thinking}. For quantised models, \citet{liu2026raps} ask for short answers during the thinking and stop when they agree. Many of our chains end in repetition, a known problem \citep{holtzman2020degeneration}.
+
+\section{Discussion and limitations}\label{sec:discussion}
+
+\paragraph{What we suggest.} When a compressed reasoning model scores badly, force an answer from it and from the full-size model at the same cut. If the two then score about the same, the model can still solve the problems, and a limit on thinking with a forced answer is an easy repair. If the compressed model still scores much lower, this repair will not fix it. Do this for every method and model, and report both scores. Test calibration choices on long chains and on more than one sample of text. A common check is the average difference in next-word predictions on a few short passages. It did not warn us of a difference of more than 20 points (Appendix~\ref{app:calib}). Forcing can also do harm. On MATH-500, the 4-bit AWQ model, which is hardly damaged, scores 6.5 points lower when forced than with 32,768 tokens (Appendix~\ref{app:repairs}).
+
+\paragraph{Limitations.} Most of our evidence comes from one model with 1.5 billion parameters. At 7B only two methods do enough damage to test, and we did not run the swap or the calibration test. In Qwen3-1.7B, low rank did too little damage to test, and we did not run AWQ. Each model writes one chain per problem, so our intervals cover the choice of problems but not the randomness of a single chain. We repeated only the full-size model (Appendix~\ref{app:attempts}). All tasks are mathematics with short answers, where forcing is easy. A proof cannot be forced in a few words. All our AWQ models score lower than the published one, and we do not know why. Low rank, pruning and one kind of AWQ were calibrated on chains from the main problems, which may help them there, but not on the fresh problems. The program that looks for right answers in the thinking was checked against labels from language models, not people, but Table~\ref{tab:main} does not depend on it. The swap does not show which weights matter.
+
+\section{Conclusion}
+
+Does compression harm only a reasoning model's ability to stop? This depends on the method and the model. At 1.5B it is mostly true for low rank, partly true for AWQ, and mostly false for rounding, although low rank and rounding score about the same when left alone. At 7B, forcing recovers more of the rounding loss. When the compressed 1.5B model does not finish, the cause is more in the model than in its text. For AWQ, changing the calibration text changes how often it finishes. A low score alone does not show what a compressed model has lost. Forcing an answer is a simple way to find out (code and data in Appendix~\ref{app:env}).
+
+{\renewcommand{\emph}[1]{#1}\let\em\relax\let\it\relax % no italics in the reference list
+\bibliographystyle{plainnat}
+\bibliography{references}}
+
+\appendix
+\input{appendix}
+\end{document}

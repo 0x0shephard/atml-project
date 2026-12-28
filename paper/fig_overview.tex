@@ -1,0 +1,22 @@
+% Figure 1: one real problem, math500-385 (fresh set), R1-Distill-Qwen-1.5B. Quotes are copied from
+% results-heldout/r1-1.5b/{asvd-r95,rtn-w3-g128}/none/{records,budget_4096}.jsonl; "..." marks what is left out.
+\begin{figure}[t]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.75cm}>{\raggedright\arraybackslash}p{5.45cm}>{\raggedright\arraybackslash}p{5.45cm}@{}}
+\toprule
+\multicolumn{3}{@{}p{13.2cm}@{}}{\textbf{Problem.} Kathy changes half of \$300 into pounds and half into euros, at 1 pound = \$1.64 and 1 euro = \$1.32. How many more euros than pounds will she have, to the nearest whole number? \textbf{(It is 22.)}} \\
+\midrule
+& \textbf{Low rank} & \textbf{Rounding to 3 bits} \\
+\midrule
+Thinking, just before token 4,096 & ``So, 22. Therefore, the answer is 22. Wait, but in the initial calculations, 150 / 1.64 is 91.463 and 150 / 1.32 is 113.636.'' & ``150 divided by 1.64 is equal to 92.96. Wait, that's not correct. Wait, hold on. Wait, 1.64 is equal to 164.'' \\
+\addlinespace
+Left alone & goes on, repeats this calculation until it is stopped at 6,912 tokens, \textbf{no answer} & goes on, tries other numbers until the limit of 8,192 tokens, \textbf{no answer} \\
+\addlinespace
+Cut here and forced to answer & ``The final answer is 22''\quad \textbf{right} & ``The final answer is 1 euro more than pounds''\quad \textbf{wrong} \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Two chains that never finish, for different reasons.} Two compressed versions of R1-Distill-Qwen-1.5B work on the same problem, which the full-size model solves. When left alone, both reach no answer. When forced to answer, the low-rank model gives the answer it had already found, but the rounded model gives a wrong one. We chose this example by hand. The problem is shortened, and the quotes are the models' own words. Figure~\ref{fig:main} gives the result over 660 problems.}
+\label{fig:overview}
+\end{figure}
