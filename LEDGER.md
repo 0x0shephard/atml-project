@@ -6,8 +6,9 @@ the same commit as the results it describes. Rules are at the bottom.
 - **Goal:** a NeurIPS-level paper on why compressed reasoning models fail. The working claim (changed
   27 Dec, after our 7B runs): an unfinished chain can mean "can't **stop**" or "can't **solve**", the usual test can't tell which, and
   the answer depends on the method **and the model**. On R1-1.5B, AWQ and low rank mostly lose stopping, plain rounding mostly
-  solving, and pruning sits in between (holds on 300 fresh problems, T18). On R1-7B, both methods that clearly hurt it, plain
-  rounding (T04, 67%) and strong low rank (T28, 70%), mostly lose **stopping**. AWQ and pruning do too little damage there to tell.
+  solving, and pruning sits in between (holds on 300 fresh problems, T18). On R1-7B, strong low rank mostly loses **stopping** (T28, 70%).
+  Plain rounding loses more of its stopping there than at 1.5B, which repeated on fresh problems (T04 67%, T29 53%), but "mostly" is not
+  shown. AWQ and pruning do too little damage at 7B to tell.
 - **Paper we answer:** Lotfi, Kirichenko, Li, Liu, *Quantized Reasoning Models Think They Need to
   Think Longer, but They Do Not*, arXiv [2606.00206](https://arxiv.org/abs/2606.00206), NeurIPS
   2026 oral. They report that the share of failures where the model "had the right answer, then
@@ -19,8 +20,11 @@ the same commit as the results it describes. Rules are at the bottom.
   (late January) is possible only if the scale-up in W2 finishes by early January.
 - **Team plan and briefs for each member:** [docs/TEAM_PLAN.md](docs/TEAM_PLAN.md).
 
-_Last updated: 2026-12-27, 23:45 (Lead): **T28 is in: strong low rank on R1-7B CAN'T STOP** (asvd-r80, 70%, 59 to 80, 660 problems; Member A's run, marked again here).
-So low rank mostly loses stopping at both sizes. Member A also sent 32k continuations of five 7B runs and a KV int4 run (no loss). T29 waits in Kaggle's queue.
+_Last updated: 2026-12-28 (Lead): **T29 is in: the size difference repeats, "mostly" does not.** On 300 fresh problems RTN W3 costs R1-7B 24.7 points and
+forcing brings back 53% (37 to 68) of it: UNCLEAR by the fixed rule. At 1.5B it is 4%, and the two sizes DIFFER (48 points, 25 to 75). So the paper now says "more of
+the loss is stopping at 7B than at 1.5B", without "mostly" or "opposite" (finding 3).
+Earlier, 27 Dec, 23:45: **T28 is in: strong low rank on R1-7B CAN'T STOP** (asvd-r80, 70%, 59 to 80, 660 problems; Member A's run, marked again here).
+So low rank mostly loses stopping at both sizes. Member A also sent 32k continuations of five 7B runs and a KV int4 run (no loss).
 Earlier: **At 7B, RTN W3 mostly CAN'T STOP** (67%, 55 to 79; at 1.5B it was 12%, −4 to 26, on the same problems). So which ability a
 method damages depends on the model too, not on the method alone (finding 3). Our own 7B runs are complete.
 Earlier the same day: **Member A's 7B files are in and checked** (`results-7b-a/`, finding 3). At the same compression strength
@@ -34,8 +38,8 @@ With forced answers, low rank, pruning and AWQ W3 are all TOO SMALL TO SPLIT at 
 |---|---|---|---|
 | W0 Code and pipeline | Lead | ~95% | Tensor-parallel for 7–8B models (part of W2) |
 | W1 Core results, 1.5B/1.7B | Lead / B | ~80% | Qwen3 leftovers, finishing base-hf |
-| W2 Scale-up to 7–8B | **A** | ~70% | A's 7B free runs are in (`results-7b-a/`: base, rtn-w4, rtn-w3, awq-w3, wanda-50, asvd-r95, base-hf, four penalties on base). 27 Dec: the Lead runs base, asvd-r95, wanda-50, rtn-w3 and awq-w3 from scratch, free and forced (`r1-7b-main.yaml`). A's files serve as a repeat. T28 (stronger low rank) and T06 (32k) done. Next: T29, then a second model family (T05) |
-| W3 Like-for-like with Lotfi (AWQ) | Lead | ~90% | T01, T02, T19 and T21 done. T23 done: the official recipe fails the same way. Open: why our AWQ W3 gets fewer right than theirs (22% against 47%) although the had-it share matches |
+| W2 Scale-up to 7–8B | **A** | ~70% | A's 7B free runs are in (`results-7b-a/`: base, rtn-w4, rtn-w3, awq-w3, wanda-50, asvd-r95, base-hf, four penalties on base). 27 Dec: the Lead runs base, asvd-r95, wanda-50, rtn-w3 and awq-w3 from scratch, free and forced (`r1-7b-main.yaml`). A's files serve as a repeat. T28 (stronger low rank) and T06 (32k) done. T29 done 28 Dec. Next: a second model family (T05) |
+| W3 Like-for-like with Lotfi (AWQ) | Lead | ~90% | T01, T02, T19 and T21 done. T23 done: AutoAWQ's recipe fails the same way. The original llm-awq recipe, which Lotfi probably used, is untested (28 Dec). Open: why our AWQ W3 gets fewer right than theirs (22% against 47%) although the had-it share matches |
 | W4 Fixes: word penalty (theirs), stopping rule (ours) | Lead / A | ~50% | T13, T14a and T09a done. Next: T25, our last open idea for our own fix (T26 gave no gain, T24 dropped), then choose (T15) |
 | W5 Variance and fresh problems | **B** | ~45% | T18 (300 fresh problems) done by the Lead: the claim holds. B: T10 (4 samples) next, job file ready |
 | W6 Measurement validity (human labels, judge) | **B** | ~40% | 40-row human check, judge run |
@@ -154,6 +158,11 @@ Each finding cites the run folders it comes from.
        from full size (0.6 to 1.5 times).
      - **What it means:** the results stay valid for *our* AWQ, but don't write "as Lotfi" or "AutoAWQ" about them. The
        can't-stop finding also holds for the library's AWQ (T23, next point). We assume, but don't know, that Lotfi used it.
+     - **Correction, 28 Dec: Lotfi probably did not use the library.** Their appendix cites Liu et al. (2504.04823) for the AWQ calibration
+       recipe and decoding settings. Liu's public code (ruikangliu/Quantized-Reasoning-Models) makes 3-bit AWQ with the original MIT code (llm-awq), not the library:
+       scales from activations only, whole-block scoring, begin-of-text tokens. That mix is in neither of our versions. Liu get
+       48.1 ± 0.3% on MATH-500 with this model, Lotfi 47.0%, ours 22%. In Liu's Table 2 the calibration text moves AWQ W3 by only
+       1.8 points on average. So the implementation is **not** ruled out as the cause of the gap, as T23 was read before. Untested.
      - The exact version is `src/crs/compress/awq_ref.py` (`impl: autoawq`), with settings `awq-w3-lib-d0..d2`.
    - **The official AutoAWQ recipe fails the same way** (T23, 27 Dec; `results*/r1-1.5b/awq-w3-lib-*`, `scripts/calib_draws.py` 8–10,
      rules fixed before the runs). Three draws of 128 Pile documents, 360 problems:
@@ -234,7 +243,7 @@ Each finding cites the run folders it comes from.
 
        Right: −26.8 points (−40.5 to −10.4): **DIFFERS**. Had-it: +9.3 (+0.5 to +18.1): **DIFFERS**, ours is higher. The rise
        itself is there in every draw (26% at full size). Our AWQ differs from the AutoAWQ
-       library (see the warning at the top of this finding), but T23 shows that this is not the reason.
+       library (see the warning at the top of this finding), but T23 shows that AutoAWQ's defaults are not the reason (llm-awq, untested, may be).
      - **Two weak spots of the own-chains text** (found 26 Dec): it never contains the end-of-thinking marker, because the saved
        thinking and answer are joined without it, and its chains come from the evaluation problems. T22 fixes both.
      - **The own-chains gain is not only a leak from the evaluation problems** (T22, worked out after the runs, now with three draws).
@@ -311,7 +320,19 @@ Each finding cites the run folders it comes from.
      - **Checked for mistakes, 27 Dec, after the lead doubted it: none found** (details in `docs/briefs/r1-7b-fresh.md`). Same rounded model in both steps, and rounding
        as strong as at 1.5B (error 0.226 and 0.228). Without forcing: on problems both versions finished, RTN W3 gets 95.0% at 7B (full size 95.0%), but 78.5% at 1.5B
        (93.0%). Stopping loops early doesn't cause it: of 149 looping chains left running at 1.5B, none ended right. Weak point: at the 8k cut the share is only 51%
-       (38 to 63) at 7B, against 4% (−10 to 15) at 1.5B. A repeat on the 300 fresh problems is prepared (T29).
+       (38 to 63) at 7B, against 4% (−10 to 15) at 1.5B.
+     - **Repeated on the 300 fresh problems (T29, 28 Dec, `results-heldout/r1-7b/`, rules fixed before in `docs/briefs/r1-7b-fresh.md`): the size difference holds,
+       "mostly" is not shown.**
+
+       | RTN W3, fresh problems, forced@4k | R1-1.5B | R1-7B | 7B minus 1.5B |
+       |---|---|---|---|
+       | Lost free, pts | 23.0 (17.3 to 28.7) | 24.7 (19.7 to 30.0) | +1.7 (−5.3 to 8.7) |
+       | Lost forced, pts | 22.0 (16.7 to 27.3) | 11.7 (7.7 to 16.0) | **−10.3** (−16.3 to −4.7) |
+       | Can't-stop share | 4% (−18 to 23) | **53%** (36 to 68) | **+48** (25 to 75) |
+
+       Rule 1 (share clearly above 50%): **UNCLEAR**. Rule 2 (the sizes differ): **DIFFER**. So by rule 3: "more of the loss is stopping at 7B than at 1.5B".
+       Reported, not deciding: forced at 8k the share is 68% (54 to 81) at 7B and 0% (−19 to 16) at 1.5B. All 660 problems: 60% (51 to 70) at 4k and 58% (49 to 67)
+       at 8k, against 8% and 2% at 1.5B. On the 186 problems both 7B versions finished: 98.4% right against 99.5%. Full size leaves 31 of 300 unfinished, RTN W3 110.
      - **It does not match Felicio at this size.** In their measure our RTN W3 at 7B recovers 59% ((69.2 − 53.9) / (79.7 − 53.9)); theirs is 15%, 18% and 1% on
        Qwen3-4B, Qwen3-8B and R1-Llama-8B (MATH, 16k limit). Different models and limits; unexplained. At 1.5B we agreed (15%).
      - Member A's AWQ W3 run is the same run as ours, not a repeat: all 360 chains are identical (same seed and hardware). Their RTN W3 run is separate
@@ -332,7 +353,7 @@ Each finding cites the run folders it comes from.
        It holds in each half (main 360: 69%, 55 to 84; fresh 300: 70%, 55 to 86) and at the 8k cut (61%, 52 to 71). 151 of the 166 newly wrong answers never finished.
        On the 405 problems both versions finished: 95.1% right against 98.3%. The 80% level was allowed because 90% and 85% were too mild (rule 4).
        Checked: complete, tokens match, all 10,360 marks of the new files agree when marked again. Limits: one sample, one model family, low rank is stronger here (80%) than at 1.5B (95%).
-     - **At 7B the methods no longer look different:** RTN W3 67%, low rank 70%. That methods differ is shown at 1.5B only.
+     - **At 7B the methods no longer look clearly different:** RTN W3 67% (60% on all 660 problems after T29), low rank 70%. That methods differ is shown at 1.5B only.
      - **More length doesn't rescue the 7B models either** (Member A's 32k continuations, MATH-500, `results-32k-ext/r1-7b/`): RTN W3 loses 27.0 (21.0 to 34.0) at 32k, with 59 of 200 chains
        stuck in loops; AWQ W3 7.0 (3.0 to 11.5), wanda-50 9.5 (5.0 to 14.5), RTN W4 0.0. Had-it share for RTN W3 is 44% of 66 errors; full size has only 12 errors, too few to compare.
      - Lotfi et al. also see little loss for AWQ W3 on R1-7B: about 3.9 points in our mix of problems (their Table 1).
@@ -548,7 +569,7 @@ inflated for short answers like "2"; it is an upper bound on a lenient judge.
    lower accuracy: 16.5% against their 47.0% at 32k):
    - AWQ calibration: theirs is Pile general text. **Done 26 Nov:** our main AWQ settings now use
      Pile too, and `awq-w3-g128-ind` keeps in-domain chains for comparison. The amount doesn't close the gap either (T21).
-   - **Our own AWQ code: it differs from the AutoAWQ library** (26 Dec, finding 3). T23 shows it is not the reason.
+   - **Our own AWQ code: it differs from the AutoAWQ library** (26 Dec, finding 3). T23 shows that AutoAWQ's defaults are not the reason; the original llm-awq recipe is untested (28 Dec).
    - The luck of the calibration draw: ours range from 9 to 39% at 32k.
    - The GPT-5 judge against our rule.
    - 200 against 500 MATH-500 problems.
@@ -556,7 +577,7 @@ inflated for short answers like "2"; it is an upper bound on a lenient judge.
 
 ## Results snapshot
 
-Generated by `python scripts/ledger_table.py --vs-base` on 2026-12-27.
+Generated by `python scripts/ledger_table.py --vs-base` on 2026-12-28.
 - **n:** problems scored.
 - **CI:** Wilson 95% interval.
 - **cut:** no answer because the chain hit the limit, including loop stops.
@@ -619,6 +640,8 @@ MATH-500 (`results-32k-ext`).
 | results-heldout | r1-1.5b | base | 300 | 77.7 (72.6–82.0) | 15.3 | 31.3 | 79.0 | |
 | results-heldout | r1-1.5b | rtn-w3-g128 | 300 | 54.7 (49.0–60.2) | 37.3 | 25.7 | 57.0 | -23.0 (-28.7 to -17.7), n=300 |
 | results-heldout | r1-1.5b | wanda-50 | 300 | 60.7 (55.0–66.0) | 29.0 | 30.5 | 69.7 | -17.0 (-22.3 to -11.7), n=300 |
+| results-heldout | r1-7b | base | 300 | 86.7 (82.4–90.1) | 10.3 | 37.5 | 87.7 | |
+| results-heldout | r1-7b | rtn-w3-g128 | 300 | 62.0 (56.4–67.3) | 36.7 | 46.5 | 76.0 | -24.7 (-30.0 to -19.7), n=300 |
 | results-32k-ext | r1-1.5b | awq-w3-g128 | 200 | 16.5 (12.0–22.3) | 79.5 | 64.7 | – | -66.0 (-73.0 to -59.0), n=200 |
 | results-32k-ext | r1-1.5b | awq-w3-g128-ind | 200 | 50.5 (43.6–57.4) | 37.0 | 44.4 | – | -32.0 (-38.5 to -25.0), n=200 |
 | results-32k-ext | r1-1.5b | awq-w3-lib-d0 | 200 | 33.5 (27.3–40.3) | 63.0 | 51.9 | – | -49.0 (-56.5 to -42.0), n=200 |
@@ -678,7 +701,7 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T26 | Our fix, idea "notice when thinking stops helping": stop on saved entropy, offline, against fixed limits at equal length. Rules in `docs/briefs/new-ideas.md` | Lead (from A, 26 Dec) | P1 | 0 | **done** 2026-12-26: no better than a fixed limit | `scripts/entropy_stop_offline.py` |
 | T27 | The swap test: after 2,048 thinking tokens, full-size and shrunk model continue each other's thinking (`r1-swap.yaml`): asvd-r95 (main pair), rtn-w3 (contrast), asvd-r95 at 1,024. Read with `scripts/swap_test.py` | Lead | P0 | ~5–6 (cap 8.2) | **done** 2026-12-27 for low rank and RTN W3 (six runs complete): THE MODEL for both. AWQ group (library, three draws) done 2026-12-27: THE MODEL, 77% (72 to 83) | `results-swap/r1-1.5b/*` |
 | T28 | Stronger low rank on R1-7B: asvd-r90 and asvd-r85, free and forced, 360 main + 300 fresh problems, with forced answers for base and asvd-r95. Rules and steps in `docs/briefs/r1-7b-lowrank.md`, read with `scripts/lowrank_7b.py` | A | P0 | ~3–4 on one A100 (guess) | **done** 2026-12-27: asvd-r80 (added by rule 4) CAN'T STOP, 70% (59 to 80); r90 and r85 too mild | `results-7b-lowrank/*` |
-| T29 | Repeat of the 7B rounding result on the 300 fresh problems: base and rtn-w3-g128, free and forced (`r1-7b-fresh.yaml`). Rules in `docs/briefs/r1-7b-fresh.md` | Lead | P0 | ~5 (cap 8) | **launched** 2026-12-27 23:05 on sarfrazahmads (crs-run-7b-fresh) | `results-heldout/r1-7b/{base,rtn-w3-g128}` |
+| T29 | Repeat of the 7B rounding result on the 300 fresh problems: base and rtn-w3-g128, free and forced (`r1-7b-fresh.yaml`). Rules in `docs/briefs/r1-7b-fresh.md` | Lead | P0 | ~5 (cap 8) | **done** 2026-12-28 (300/300 each): sizes DIFFER, share at 7B UNCLEAR (53%, 37 to 68) | `results-heldout/r1-7b/{base,rtn-w3-g128}` |
 | T20 | GPTQ W3 on R1-1.5B, the method shared by Lotfi, Felicio and Shin | Lead | P1 | ~3 | proposed 2026-12-24 (needs GPTQ code) | `results/r1-1.5b/gptq-w3-g128` |
 
 ## Run log
@@ -718,7 +741,7 @@ One line per Kaggle session or local check. Newest at the bottom.
 | 2026-12-25 to 27 | A / Kaggle T4×2 and Colab A100 | 7B free runs, four penalties on base, base-hf | not reported | 11 runs, 360/360 each. Pushed to `saif` 27 Dec 16:28, imported to `results-7b-a/`; our rescoring changes 0 of 3,960 marks | origin/saif 3f8dd87, this commit |
 | 2026-12-27 | A / Colab A100 (branch saif, 4688c56) | T28: asvd-r90, r85, r80, free + forced, 660 problems; base fresh; forced for base and r95 | ? | all complete; imported and marked again, no difference | this commit |
 | 2026-12-27 | A / Kaggle T4s, Colab A100 (branch saif, 4688c56) | 7B 32k continuations (five settings, T06) and kv-int4 | ? | all complete; imported and marked again, no difference | this commit |
-| 2026-12-27 | Lead / sarfrazahmads (crs-run-7b-fresh) | r1-7b-fresh.yaml (T29: base, rtn3, each + forced, 300 fresh problems) | – | launched 23:05, in the queue at 23:13; estimate ~5 h, cap ~8 | 763d671 (launch) |
+| 2026-12-27 | Lead / sarfrazahmads (crs-run-7b-fresh) | r1-7b-fresh.yaml (T29: base, rtn3, each + forced, 300 fresh problems) | 4.0 | started 28 Dec 01:07 after 2 h in the queue; both done and forced at 4k and 8k, 300/300 each. Share 53% (37 to 68) UNCLEAR, sizes DIFFER | 763d671 (launch), this commit |
 | 2026-12-27 | Lead / jonraza15 (crs-run-7b-b) | r1-7b-main.yaml (rtn3, awq3, each + forced) | 5.6 | both done and forced at 4k and 8k, 360/360 each; no bad values. RTN W3 CAN'T STOP (67%), AWQ W3 TOO SMALL TO SPLIT | bb9c6c9 (launch), this commit |
 | 2026-12-27 | Lead / sarfrazahmads (crs-run-7b-a) | r1-7b-main.yaml (base, asvd, wanda, each + forced) | 7.0 | all three done and forced at 4k and 8k, 360/360 each; no bad values. Launched 12:49, started 14:29. Low rank and pruning TOO SMALL TO SPLIT | 37fe39a (launch), this commit |
 | 2026-12-27 | Lead / sarfrazahmads (crs-run-swap-awq) | r1-swap.yaml (swap-awq-lib) | 4.0 | all six done, 1,120 chains (183, 189 and 188 problems per draw; waited 45 min in the queue). Pooled: THE MODEL, 77% | cf56b4e (launch), this commit |
@@ -812,6 +835,7 @@ On 26 Dec 09:30 Kaggle showed sarfrazahmads with all 30 h of the new week unused
 | 2026-12-27 | Report the had-it share raw and corrected side by side, for AWQ and full size | The AWQ check found the raw shares 3 to 11 points too high in both; the gap between them holds |
 | 2026-12-27 | T29's rules are fixed before its runs. If the 7B share is not clearly above 50% on the fresh problems, the paper drops "mostly" and "opposite"; if the two sizes don't clearly differ, it drops the size claim | The main claim leans on one 7B run with one attempt per problem, and at the 8k cut its share is only 51% |
 | 2026-12-27 | The paper may say that low rank mostly loses stopping on R1-1.5B and R1-7B. That methods fail differently is claimed for 1.5B only | T28 by its fixed rules: 70% (59 to 80). At 7B, RTN W3 (67%) and low rank (70%) look alike |
+| 2026-12-28 | For RTN W3 the paper says "more of the loss is stopping at 7B than at 1.5B", and drops "mostly" and "opposite" | T29 by its fixed rules: the sizes differ (+48, 25 to 75), but the 7B share on fresh problems is 53% (37 to 68), not clearly above 50% |
 
 ## Rules
 
