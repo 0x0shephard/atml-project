@@ -863,7 +863,7 @@ On 26 Dec 09:30 Kaggle showed sarfrazahmads with all 30 h of the new week unused
 | 2026-12-28 | For RTN W3 the paper says "more of the loss is stopping at 7B than at 1.5B", and drops "mostly" and "opposite" | T29 by its fixed rules: the sizes differ (+48, 25 to 75), but the 7B share on fresh problems is 53% (37 to 68), not clearly above 50% |
 | 2026-12-28 | Proposed by B, for the lead to confirm: quote low rank's can't-stop share from 660 problems, never from the 360 alone | Four full-size attempts move the 360-problem share between 57 and 75% (T10) |
 | 2026-12-28 | T10's AWQ W3 attempts are kept, labelled as our simpler version and unfinished | The run was queued before the AWQ hold, and T23 found no clear difference from the library's recipe |
-| 2026-12-28 | Member B's results go into the paper, except T10's AWQ W3 and RTN W3 attempts | Those two cover 295 and 235 of 360 problems, without AIME or forced answers. Decided in this session after re-marking everything; the paper itself is not updated yet |
+| 2026-12-28 | Member B's results go into the paper, except T10's AWQ W3 and RTN W3 attempts | Those two cover 295 and 235 of 360 problems, without AIME or forced answers. Decided in this session after re-marking everything. The local paper draft now has the rest (28 Dec): Qwen3 and four-attempt tables, engine check on 360 |
 
 ## Rules
 
