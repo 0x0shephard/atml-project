@@ -1,0 +1,35 @@
+# Member B, sprint to 28 Dec 2026: T07, T08, T09 and T10 packed so that neither GPU sits idle.
+#   HOURS=9 POST_HOURS=1.5 kaggle/push.sh <user> member-b-sprint.yaml t08-wanda30 t08-forced t07-basehf t09-qwen3
+#   KERNEL=crs-run-b HOURS=10 POST_HOURS=1 kaggle/push.sh <user> member-b-sprint.yaml t10-vote4
+# Same runs as member-b-week1.yaml and member-b-vote4.yaml; push the same line again to resume.
+groups:
+  - name: t08-wanda30        # 87 of 360 problems left; forced answers follow in the post step
+    models: [qwen3-1.7b]
+    settings: [wanda-30]
+    fix: none
+
+  - name: t08-forced         # W4 covers only 338 of 360, wanda-50 has none
+    kind: budget
+    models: [qwen3-1.7b]
+    settings: [rtn-w4-g128, wanda-50]
+
+  - name: t07-basehf         # 171 of 360 problems left
+    models: [r1-1.5b]
+    settings: [base-hf]
+    fix: none
+
+  - name: t09-qwen3
+    models: [qwen3-1.7b]
+    settings: [asvd-r95, awq-w4-g128]
+    fix: none
+
+  # All three together: base ends early, and RTN W3 then takes its GPU while AWQ W3 runs on the other.
+  # chunk_size: runs with several samples are only saved once a whole chunk is done. The default of 180
+  # problems (720 chains) would lose hours when a session ends; 60 changes when results are saved, not the seeds.
+  - name: t10-vote4
+    models: [r1-1.5b]
+    settings: [base, awq-w3-g128, rtn-w3-g128]
+    fix: none
+    samples: 4
+    chunk_size: 60
+    forced: [4096, 8192]

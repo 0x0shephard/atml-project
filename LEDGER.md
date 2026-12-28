@@ -19,7 +19,9 @@ the same commit as the results it describes. Rules are at the bottom.
   (late January) is possible only if the scale-up in W2 finishes by early January.
 - **Team plan and briefs for each member:** [docs/TEAM_PLAN.md](docs/TEAM_PLAN.md).
 
-_Last updated: 2026-12-27, 23:45 (Lead): **T28 is in: strong low rank on R1-7B CAN'T STOP** (asvd-r80, 70%, 59 to 80, 660 problems; Member A's run, marked again here).
+_Last updated: 2026-12-28 (Member B): **T07 and T08 are complete, T09's low rank is in, and T10 is partly done** (findings 5 and 9, details in
+[docs/member-b-results.md](docs/member-b-results.md)).
+Earlier, 2026-12-27, 23:45 (Lead): **T28 is in: strong low rank on R1-7B CAN'T STOP** (asvd-r80, 70%, 59 to 80, 660 problems; Member A's run, marked again here).
 So low rank mostly loses stopping at both sizes. Member A also sent 32k continuations of five 7B runs and a KV int4 run (no loss). T29 waits in Kaggle's queue.
 Earlier: **At 7B, RTN W3 mostly CAN'T STOP** (67%, 55 to 79; at 1.5B it was 12%, −4 to 26, on the same problems). So which ability a
 method damages depends on the model too, not on the method alone (finding 3). Our own 7B runs are complete.
@@ -33,11 +35,11 @@ With forced answers, low rank, pruning and AWQ W3 are all TOO SMALL TO SPLIT at 
 | Workstream | Owner | Done | Next step |
 |---|---|---|---|
 | W0 Code and pipeline | Lead | ~95% | Tensor-parallel for 7–8B models (part of W2) |
-| W1 Core results, 1.5B/1.7B | Lead / B | ~80% | Qwen3 leftovers, finishing base-hf |
+| W1 Core results, 1.5B/1.7B | Lead / B | ~80% | Qwen3 leftovers and base-hf done (T07, T08). Open: AWQ on Qwen3 (rest of T09) |
 | W2 Scale-up to 7–8B | **A** | ~70% | A's 7B free runs are in (`results-7b-a/`: base, rtn-w4, rtn-w3, awq-w3, wanda-50, asvd-r95, base-hf, four penalties on base). 27 Dec: the Lead runs base, asvd-r95, wanda-50, rtn-w3 and awq-w3 from scratch, free and forced (`r1-7b-main.yaml`). A's files serve as a repeat. T28 (stronger low rank) and T06 (32k) done. Next: T29, then a second model family (T05) |
 | W3 Like-for-like with Lotfi (AWQ) | Lead | ~90% | T01, T02, T19 and T21 done. T23 done: the official recipe fails the same way. Open: why our AWQ W3 gets fewer right than theirs (22% against 47%) although the had-it share matches |
 | W4 Fixes: word penalty (theirs), stopping rule (ours) | Lead / A | ~50% | T13, T14a and T09a done. Next: T25, our last open idea for our own fix (T26 gave no gain, T24 dropped), then choose (T15) |
-| W5 Variance and fresh problems | **B** | ~45% | T18 (300 fresh problems) done by the Lead: the claim holds. B: T10 (4 samples) next, job file ready |
+| W5 Variance and fresh problems | **B** | ~45% | T18 (300 fresh problems) done by the Lead: the claim holds. B: T10 partly done (finding 9). Open: rest of rtn-w3, forced answers for its attempts |
 | W6 Measurement validity (human labels, judge) | **B** | ~40% | 40-row human check, judge run |
 | W7 Writing and figures | Lead | ~60% | First full draft in `paper/` (27 Dec). Next: comments, author list, stronger 7B evidence |
 | **Overall** | | **~55%** | |
@@ -55,7 +57,7 @@ Each finding cites the run folders it comes from.
    - Low-rank (asvd-r95): 50.6% → 63.9% at 4k on all 360 problems (T09a); full size gets 70.3% forced.
    - 3-bit: 44.4% → 49.4%.
    - 50% pruned: 53.1% → 56.7%.
-   - Qwen3 4-bit: 55.9% → 67.5% on the same 338 problems. (`scored_budget_*.jsonl`)
+   - Qwen3 4-bit: 52.5% → 63.6% on all 360 problems (T08). (`scored_budget_*.jsonl`)
    - **How much of the loss is "can't stop"** (24 Dec, `scripts/recovery.py`): force both full size and the
      compressed model at 4k, and see how much of the gap between them goes away.
 
@@ -64,7 +66,8 @@ Each finding cites the run folders it comes from.
      | R1-1.5B | asvd-r95 | 360 | 17.5 | 6.4 | **63%** (44 to 84) |
      | R1-1.5B | awq-w3 (Pile) | 360 | 51.9 | 18.3 | **65%** (56 to 72) |
      | R1-1.5B | awq-w3-ind (own chains) | 360 | 26.4 | 15.6 | 41% (27 to 55) |
-     | Qwen3-1.7B | rtn-w4 | 338 | 15.7 | 9.8 | 38% (11 to 58) |
+     | Qwen3-1.7B | rtn-w4 | 360 | 15.3 | 9.7 | 36% (11 to 57) |
+     | Qwen3-1.7B | wanda-50 | 360 | 41.1 | 28.6 | 30% (20 to 40) |
      | R1-1.5B | rtn-w3 | 360 | 23.6 | 20.8 | 12% (−4 to 26) |
      | R1-1.5B | wanda-50 | 360 | 15.0 | 13.6 | 9% (−12 to 29) |
 
@@ -345,10 +348,15 @@ Each finding cites the run folders it comes from.
 4. **Longer limits help but don't cure it.**
    - At 32k, R1 3-bit reaches 55%, yet 22.5% are still cut off and many loop verbatim.
    - At 32k, 4-bit reaches 80%, close to base's 82.5%. (`results-32k-ext/`)
-5. **Qwen3-1.7B is far more fragile than R1-1.5B.**
+5. **Qwen3-1.7B is far more fragile than R1-1.5B to rounding and pruning, but not to low rank** (T08, T09, 28 Dec).
    - 4-bit: −15 points, against R1's −2.5.
    - 3-bit: broken, 0.8% right.
-   - 50% pruned: −41 points.
+   - 50% pruned: −41 points. **Mostly real damage:** only 30% (20 to 40) of the loss goes away when both are forced at 4k (24%, 14 to 34, at 8k). On the
+     125 problems both finished, it gets 76.8% right against 95.2%.
+   - 4-bit: 36% (11 to 57) of its loss is "can't stop", so probably less than half, but the interval doesn't rule that out.
+   - **Low rank at the same 95% strength costs only 3.1 points (0.0 to 6.4)**, against 17.5 on R1-1.5B: TOO SMALL TO SPLIT. So the low-rank claim can't
+     be tested on Qwen3 at this strength; it would need a stronger level, as in T28.
+   - 30% pruned: 2.8 points (−0.3 to 6.1), also too small to split. (`results/qwen3-1.7b/*/none`)
    - The RTN code has no bug. Qwen3's activation outliers are 5–10× larger, so the same weight
      error moves it about 5× further (KL 0.13 against 0.03 at W4).
 6. **A fixed thinking budget beats our first stopping rule** (offline, 26 Nov;
@@ -359,7 +367,7 @@ Each finding cites the run folders it comes from.
      only where looping is heavy: Qwen3 wanda-50 +13 points, Qwen3 W4 +2.5, R1 asvd-r95 +2.5.
      Counting So/Therefore conclusions too fires far too early (R1 base 68% → 37% at k=2).
    - **Cutting the thinking at 4,096 tokens and forcing an answer does better on almost every
-     model** (R1: +2 to +5 points; Qwen3 W4: +12 on the same 338 problems) and uses fewer tokens.
+     model** (R1: +2 to +5 points; Qwen3 W4: +11) and uses fewer tokens.
    - The 4k budget was picked after seeing the 5 budgets, so it needs a held-out check.
    - **A loop-triggered stop adds nothing on top of a budget** (offline, 27 Nov;
      `scripts/loop_stop_offline.py`). The rule: when the thinking repeats itself (a 32-token
@@ -475,6 +483,18 @@ Each finding cites the run folders it comes from.
    - We read that as "calibration text barely matters". **T01 shows that was wrong:** the two
      differ by 25.6 points in the free run. An average over 4 chains' first 768 tokens doesn't
      test the moment the model should stop, so don't use KL alone to judge a compressed model.
+   - **The Hugging Face engine shows no gap to vLLM on R1-1.5B** (T07, now all 360): `base-hf` 67.8% against 68.1%, −0.3 points (−4.2 to +3.9). The −3.7 at
+     189 problems was within noise. On the same engine KV int4 costs 0.6 points (−3.3 to +4.4): no clear effect.
+9. **One attempt per problem is good enough for the averages, less so for the can't-stop share** (T10, 28 Dec, partly done;
+   `results/r1-1.5b/*/none-vote4`, `scripts/vote_stats.py`).
+   - **Averages move by about 3 points between attempts:** full size 66.9 to 70.0% over four attempts at all 360 problems. The saved single run (68.1%) equals their mean.
+   - **The share moves more.** Swapping in each of the four full-size attempts (compressed runs unchanged) gives low rank 57 to 75%, AWQ W3 62 to 68%,
+     RTN W3 9 to 17%, wanda-50 4 to 18%. Low rank's spread of 17 points is over the 15 we set as a warning, but **none of these four crosses 50%**. Quote the
+     660-problem figures for low rank. Only the full-size side is tested: the compressed attempts have no forced answers yet.
+   - **The had-it share is noisy too:** 19 to 29% for full size over four attempts. AWQ W3 stays at 61 to 63%, so the rise is far outside that noise.
+   - **A majority vote of four helps but costs four times the tokens:** full size +8.8 points (6.7 to 11.0), RTN W3 +11.3 (8.5 to 14.1), AWQ W3 +22.6 (19.0 to 26.4).
+     For AWQ W3 it is still 19.7 points (14.2 to 25.4) below one chain cut at 4k and forced.
+   - **Not finished:** RTN W3 has 235 problems (all MATH-500, 35 GSM8K, no AIME) and AWQ W3, our simpler version, 295 (no AIME). Compare them only with full size on the same problems.
 
 ## How Lotfi et al. count the 52%
 
@@ -571,11 +591,12 @@ MATH-500 (`results-32k-ext`).
 
 | root | model | setting | n | right % (95% CI) | cut % | had-it % of errors | forced@4k % | vs base, pts (95% CI) |
 |---|---|---|---|---|---|---|---|---|
+| results | qwen3-1.7b | asvd-r95 | 360 | 64.7 (59.7–69.5) | 29.2 | 31.5 | 71.7 | -3.1 (-6.4 to +0.0), n=360 |
 | results | qwen3-1.7b | base | 360 | 67.8 (62.8–72.4) | 27.5 | 33.6 | 73.3 | |
 | results | qwen3-1.7b | rtn-w3-g128 | 360 | 0.8 (0.3–2.4) | 89.2 | 2.2 | – | -66.9 (-71.7 to -61.9), n=360 |
-| results | qwen3-1.7b | rtn-w4-g128 | 360 | 52.5 (47.3–57.6) | 45.0 | 39.8 | 67.5 (n=338) | -15.3 (-19.7 to -10.8), n=360 |
-| results | qwen3-1.7b | wanda-30 | 273 | 78.8 (73.5–83.2) | 16.1 | 41.4 | – | -1.5 (-5.1 to +1.8), n=273 |
-| results | qwen3-1.7b | wanda-50 | 360 | 26.7 (22.4–31.5) | 64.2 | 29.2 | – | -41.1 (-46.4 to -35.8), n=360 |
+| results | qwen3-1.7b | rtn-w4-g128 | 360 | 52.5 (47.3–57.6) | 45.0 | 39.8 | 63.6 | -15.3 (-19.7 to -10.8), n=360 |
+| results | qwen3-1.7b | wanda-30 | 360 | 65.0 (59.9–69.7) | 28.3 | 33.3 | 68.6 | -2.8 (-6.1 to +0.3), n=360 |
+| results | qwen3-1.7b | wanda-50 | 360 | 26.7 (22.4–31.5) | 64.2 | 29.2 | 44.7 | -41.1 (-46.4 to -35.8), n=360 |
 | results | r1-1.5b | asvd-r80 | 120 | 0.0 (0.0–3.1) | 96.7 | 3.3 | 4.2 | -51.7 (-60.8 to -42.5), n=120 |
 | results | r1-1.5b | asvd-r85 | 120 | 1.7 (0.5–5.9) | 96.7 | 18.6 | – | -50.0 (-59.2 to -40.8), n=120 |
 | results | r1-1.5b | asvd-r90 | 120 | 23.3 (16.7–31.7) | 70.8 | 20.7 | 38.3 | -28.3 (-36.7 to -19.2), n=120 |
@@ -601,7 +622,7 @@ MATH-500 (`results-32k-ext`).
 | results | r1-1.5b | awq-w3-stop-d2 | 360 | 41.9 (37.0–47.1) | 48.3 | 31.1 | 56.4 | -26.1 (-31.1 to -21.1), n=360 |
 | results | r1-1.5b | awq-w4-g128 | 360 | 65.8 (60.8–70.5) | 28.1 | 26.0 | 69.2 | -2.2 (-6.1 to +1.7), n=360 |
 | results | r1-1.5b | base | 360 | 68.1 (63.1–72.7) | 24.2 | 26.1 | 70.3 | |
-| results | r1-1.5b | base-hf | 189 | 74.1 (67.4–79.8) | 22.8 | 36.7 | 79.4 | -3.7 (-9.0 to +1.6), n=189 |
+| results | r1-1.5b | base-hf | 360 | 67.8 (62.8–72.4) | 25.3 | 24.1 | 70.8 | -0.3 (-4.2 to +3.9), n=360 |
 | results | r1-1.5b | kv-int4 | 360 | 67.2 (62.2–71.9) | 25.6 | 26.3 | 71.4 | -0.8 (-4.7 to +3.1), n=360 |
 | results | r1-1.5b | rtn-w3-g128 | 360 | 44.4 (39.4–49.6) | 41.1 | 17.5 | 49.4 | -23.6 (-28.6 to -18.9), n=360 |
 | results | r1-1.5b | rtn-w4-g128 | 360 | 65.6 (60.5–70.3) | 26.7 | 20.2 | 69.7 | -2.5 (-6.4 to +1.4), n=360 |
@@ -640,7 +661,7 @@ MATH-500 (`results-32k-ext`).
 
 Not in the table:
 - `svd-*` and `asvd-r80/r85` are broken and kept only as a record.
-- R1 `base-hf` (the Hugging Face engine control for KV runs) is at 189/360.
+- `none-vote4` runs (T10, four attempts per problem): see finding 9 and `scripts/vote_stats.py`.
 
 ## Task board
 
@@ -655,11 +676,11 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T04 | R1-Distill-Qwen-7B + forced answers. First base, awq-w3, rtn-w3, then a checkpoint with the lead; then asvd-r95, wanda-50, awq-w4 | A | P0 | ~20–30 (guess; T03 measures) | running: base, rtn-w4 and awq-w3 free runs reported 2026-12-25; **all of A's files pushed 2026-12-27 and imported to `results-7b-a/`**, no forced answers in them except for two penalty runs. Forced answers for base, rtn-w3 and wanda-50 prepared by the Lead (`configs/r1-7b-forced.yaml`, rules in `docs/briefs/r1-7b-forced.md`), superseded. **27 Dec: the Lead reruns everything from scratch** (`configs/r1-7b-main.yaml`, two sessions). **Session A done 27 Dec 21:30** (base, asvd-r95, wanda-50); session B done 22:40 (rtn-w3, awq-w3). All five settings complete | `results/r1-7b/*` (Lead), `results-7b-a/*` (A's files) |
 | T05 | Second 8B model (Qwen3-8B if fast enough): base, awq-w3, rtn-w4 | A | P1 | set by its speed test | todo. Proposed 2026-12-25: use R1-Distill-**Llama-8B** instead, see Decisions | `results/qwen3-8b/*` |
 | T06 | 7B 32k extend for base and the worst setting | A | P1 | ~6 | **done** 2026-12-27 (base, rtn-w4, rtn-w3, awq-w3, wanda-50; 200/200 each) | `results-32k-ext/r1-7b/*` |
-| T07 | Finish R1 base-hf (171 problems) | open (was B) | P1 | 3 | todo | `results/r1-1.5b/base-hf` |
-| T08 | Qwen3 leftovers: wanda-30 (87 left); forced answers for wanda-50, wanda-30 and W4's last 22 | open (was B) | P1 | 4 | todo | `results/qwen3-1.7b/*` |
-| T09 | Qwen3 asvd-r95, awq-w4 + forced answers | open (was B) | P1 | 5 | todo | `results/qwen3-1.7b/{asvd-r95,awq-w4-g128}` |
+| T07 | Finish R1 base-hf (171 problems) | B | P1 | 3 | **done** 2026-12-28 (360/360, forced answers at all 5 budgets): no engine gap | `results/r1-1.5b/base-hf` |
+| T08 | Qwen3 leftovers: wanda-30 (87 left); forced answers for wanda-50, wanda-30 and W4's last 22 | B | P1 | 4 | **done** 2026-12-28 (wanda-30, wanda-50 and rtn-w4 at 360/360, forced answers at all 5 budgets) | `results/qwen3-1.7b/*` |
+| T09 | Qwen3 asvd-r95, awq-w4 + forced answers | B | P1 | 5 | low rank **done** 2026-12-28 (360/360, forced at all 5 budgets): too small to split. AWQ not run; open, use `awq-w3-lib-d0` or a library W4 | `results/qwen3-1.7b/{asvd-r95,awq-w4-g128}` |
 | T09a | R1 asvd-r95 forced answers for the other 240 problems (`r1-penalty3.yaml`; was part of T09) | Lead | P1 | 0.7 | done 2026-12-24 (all 360) | `results/r1-1.5b/asvd-r95/none/budget_*` |
-| T10 | Variance and voting: R1 base, awq-w3, rtn-w3 with 4 samples and forced answers (`member-b-vote4.yaml`) | open (was B) | P1 | ~18 | todo (ready to launch) | `results/r1-1.5b/*/none-vote4` |
+| T10 | Variance and voting: R1 base, awq-w3, rtn-w3 with 4 samples and forced answers (`member-b-vote4.yaml`) | B | P1 | ~18 | **partly done** 2026-12-28: base complete (1,440 answers, forced at 4k and 8k); rtn-w3 235 of 360 problems and awq-w3 (our simpler version) 295, both without forced answers. Open to anyone | `results/r1-1.5b/*/none-vote4` |
 | T11 | Human check of the answer detector: 40 rows, labelled in the browser with `data/validation/label_page.py --name lead`, scored with `score_human.py` | Lead (was B) | P0 | 0 | page and scorer ready 2026-12-27, made easier to read the same evening before any label was saved (real maths, one-line questions; same 40 spans and same rule), **no human check yet:** the lead decided not to label by hand. A fresh, blind Claude Opus 5.6 did it instead and agrees with the first Claude labels on 38 of 40 (kappa 0.90, `model_check_opus56.csv`). Open to any person with about an hour. **AWQ chains checked 2026-12-27** by two blind Claudes: detector holds, rise holds (`data/validation/awq/`). A second person would add human-against-human agreement | `data/validation/human_check_<name>.csv` |
 | T12 | LLM judge over all runs on Kaggle (`crs.run judge`) | open (was B) | P1 | 2 | todo | `outcome_judged` |
 | T13 | Lotfi's word penalty on R1 (`r1-penalty.yaml`): their exact list on awq-w3, base, rtn-w3, wanda-50, asvd-r95; every word form on all five; λ=1 on awq-w3 | Lead | P0 | 10.6 | done 2026-12-24 (11 runs, 360/360 each, all with forced answers at 4k and 8k; two sessions, `r1-penalty.yaml` and `r1-penalty2.yaml`) | `results/r1-1.5b/*/pen-lotfi*` |
@@ -729,6 +750,10 @@ One line per Kaggle session or local check. Newest at the bottom.
 | 2026-12-25 | Member A (reported in a message) | scale-7b.yaml baseline, rtn-w4, awq-w3 | not known | 287, 284 and 271 of 360 right, free runs. Files, logs and hours still to be pushed | branch saif |
 | 2026-12-27 | Lead / local | T11 detector labels, blind Claude Opus 5.6 | 0 | 38 of 40 agree with the first Claude labels, kappa 0.90; rows 16 and 28 differ | f533bfc |
 | 2026-12-27 | Lead / local | T11 detector on AWQ, 100 chains, 290 spans, two blind Claude Opus 5.6 | 0 | 34 of 40 AWQ flags real; corrected rise +27 (15 to 38) and +23 (6 to 39) points | this commit |
+| 2026-12-26 | B / Kaggle asadayub90, notebook by hand | T07 + T08: base-hf, wanda-30, forced answers for both, wanda-50 and rtn-w4 | ~4 | all done, no bad values. First try lost after ~3.5 h: the kernel died and Kaggle kept no files | 112cf43 (code), this commit |
+| 2026-12-26 | B / Kaggle asadayub90, notebook by hand | T09 low rank, two tries | ~1.5 | failed: out of GPU memory with 256 chains at once, then the kernel died. Nothing kept | 112cf43 (code) |
+| 2026-12-26/27 | B / Kaggle asadayub90, saved version | T09 low rank (asvd-r95), half the problems on each GPU, 128 chains at once | ~3.5 | done, 360/360 with forced answers, no bad values | 112cf43 (code), this commit |
+| 2026-12-26/27 | B / Kaggle asadayub90 (crs-run-b) | member-b-sprint.yaml t10-vote4 | 11.6 | base done and forced; awq-w3 (295 problems) and rtn-w3 (235) stopped at the time budget. Queued before the AWQ hold (waited ~8 h) | 112cf43 (code), this commit |
 
 **Kaggle quota** (30 GPU-h per account per week; resets Saturday 05:00 PKT). On 2026-12-22, before
 the T01 launch, jonraza15 and sarfrazahmads each had the full 30 h, expiring Sat 26 Dec. T01 used about 6.4 h of jonraza15's.
@@ -812,6 +837,8 @@ On 26 Dec 09:30 Kaggle showed sarfrazahmads with all 30 h of the new week unused
 | 2026-12-27 | Report the had-it share raw and corrected side by side, for AWQ and full size | The AWQ check found the raw shares 3 to 11 points too high in both; the gap between them holds |
 | 2026-12-27 | T29's rules are fixed before its runs. If the 7B share is not clearly above 50% on the fresh problems, the paper drops "mostly" and "opposite"; if the two sizes don't clearly differ, it drops the size claim | The main claim leans on one 7B run with one attempt per problem, and at the 8k cut its share is only 51% |
 | 2026-12-27 | The paper may say that low rank mostly loses stopping on R1-1.5B and R1-7B. That methods fail differently is claimed for 1.5B only | T28 by its fixed rules: 70% (59 to 80). At 7B, RTN W3 (67%) and low rank (70%) look alike |
+| 2026-12-28 | Proposed by B, for the lead to confirm: quote low rank's can't-stop share from 660 problems, never from the 360 alone | Four full-size attempts move the 360-problem share between 57 and 75% (T10) |
+| 2026-12-28 | T10's AWQ W3 attempts are kept, labelled as our simpler version and unfinished | The run was queued before the AWQ hold, and T23 found no clear difference from the library's recipe |
 
 ## Rules
 
