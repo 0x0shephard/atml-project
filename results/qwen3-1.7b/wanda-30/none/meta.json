@@ -1,0 +1,35 @@
+{
+  "sessions": [
+    {
+      "model": "qwen3-1.7b",
+      "setting": "wanda-30",
+      "fix": "none",
+      "samples": 1,
+      "max_tokens": 8192,
+      "n_problems": 87,
+      "tokens": 587066,
+      "seconds": 7779.317949771881,
+      "tokens_per_s": 75.46497055274814,
+      "records_with_nonfinite_logprobs": 0,
+      "hesitation_skipped_words": [
+        "Hmmm",
+        "Huh",
+        "Whoa",
+        "Recheck",
+        "Rechecking",
+        "Reconsider",
+        "Reconsidering",
+        "Verifying",
+        "Mistake",
+        "Confused",
+        "Confusing",
+        "Contradiction",
+        "Unclear",
+        "Doubt"
+      ],
+      "logit_bias_tokens": 0,
+      "stopped_looping": 0,
+      "time": "2026-12-26 14:19:26"
+    }
+  ]
+}
