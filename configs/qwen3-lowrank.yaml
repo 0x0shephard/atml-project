@@ -1,0 +1,30 @@
+# T30 (Lead): does low rank's loss stay recoverable in a second model family (Qwen3-1.7B)? Two steps; rules fixed before: docs/briefs/qwen3-lowrank.md
+# Step 1, find a level that hurts (free runs only, first 120 problems as in calib.yaml; POST_HOURS=0 so nobody sees a forced answer before the level is picked):
+#   HOME=<account> HOURS=4.7 POST_HOURS=0 KERNEL=crs-run-qwen3-lr kaggle/push.sh <user> qwen3-lowrank.yaml screen base-fresh
+#   .venv/bin/python scripts/lowrank_qwen3.py pick
+# Step 2, the picked level in full (both groups of that level) and full size on the fresh problems, all with forced answers. Resumes step 1's chains:
+#   HOME=<account> HOURS=9 POST_HOURS=1.5 KERNEL=crs-run-qwen3-lr2 kaggle/push.sh <user> qwen3-lowrank.yaml base-fresh r85-main r85-fresh
+#   .venv/bin/python scripts/lowrank_qwen3.py verdict
+# Estimates at Qwen3's measured ~85 tokens/s per GPU: step 1 ~4.5 h, step 2 ~8 h (cap 10.5).
+# Score the fresh set with:  .venv/bin/python -m crs.run score --runs 'results-heldout/qwen3-1.7b/*/*' --problems data/problems_math500_heldout.jsonl
+groups:
+  - name: screen              # mildest first; r80 only matters if the other two are too mild
+    models: [qwen3-1.7b]
+    settings: [asvd-r90, asvd-r85, asvd-r80]
+    fix: none
+    limit: 120
+
+  - name: base-fresh          # fills the free GPU in step 1; step 2 finishes it
+    models: [qwen3-1.7b]
+    settings: [base]
+    fix: none
+    problems: problems_math500_heldout.jsonl
+    results: results-heldout
+    forced: [4096, 8192]
+
+  - {name: r90-main, models: [qwen3-1.7b], settings: [asvd-r90], fix: none, forced: [4096, 8192]}
+  - {name: r90-fresh, models: [qwen3-1.7b], settings: [asvd-r90], fix: none, forced: [4096, 8192], problems: problems_math500_heldout.jsonl, results: results-heldout}
+  - {name: r85-main, models: [qwen3-1.7b], settings: [asvd-r85], fix: none, forced: [4096, 8192]}
+  - {name: r85-fresh, models: [qwen3-1.7b], settings: [asvd-r85], fix: none, forced: [4096, 8192], problems: problems_math500_heldout.jsonl, results: results-heldout}
+  - {name: r80-main, models: [qwen3-1.7b], settings: [asvd-r80], fix: none, forced: [4096, 8192]}
+  - {name: r80-fresh, models: [qwen3-1.7b], settings: [asvd-r80], fix: none, forced: [4096, 8192], problems: problems_math500_heldout.jsonl, results: results-heldout}

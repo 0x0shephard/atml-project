@@ -723,6 +723,7 @@ Kaggle T4×2 session hours. Status: `todo` / `running` / `done` / `blocked`.
 | T27 | The swap test: after 2,048 thinking tokens, full-size and shrunk model continue each other's thinking (`r1-swap.yaml`): asvd-r95 (main pair), rtn-w3 (contrast), asvd-r95 at 1,024. Read with `scripts/swap_test.py` | Lead | P0 | ~5–6 (cap 8.2) | **done** 2026-12-27 for low rank and RTN W3 (six runs complete): THE MODEL for both. AWQ group (library, three draws) done 2026-12-27: THE MODEL, 77% (72 to 83) | `results-swap/r1-1.5b/*` |
 | T28 | Stronger low rank on R1-7B: asvd-r90 and asvd-r85, free and forced, 360 main + 300 fresh problems, with forced answers for base and asvd-r95. Rules and steps in `docs/briefs/r1-7b-lowrank.md`, read with `scripts/lowrank_7b.py` | A | P0 | ~3–4 on one A100 (guess) | **done** 2026-12-27: asvd-r80 (added by rule 4) CAN'T STOP, 70% (59 to 80); r90 and r85 too mild | `results-7b-lowrank/*` |
 | T29 | Repeat of the 7B rounding result on the 300 fresh problems: base and rtn-w3-g128, free and forced (`r1-7b-fresh.yaml`). Rules in `docs/briefs/r1-7b-fresh.md` | Lead | P0 | ~5 (cap 8) | **done** 2026-12-28 (300/300 each): sizes DIFFER, share at 7B UNCLEAR (53%, 37 to 68) | `results-heldout/r1-7b/{base,rtn-w3-g128}` |
+| T30 | Low rank in a second family: Qwen3-1.7B at 90, 85 and 80% of the rank. Step 1 finds a level that hurts (120 problems, free), step 2 tests it on 660, free and forced (`qwen3-lowrank.yaml`, `scripts/lowrank_qwen3.py`). Rules in `docs/briefs/qwen3-lowrank.md` | Lead | P0 | ~4.5 + ~8 | **prepared** 2026-12-28, not launched | `results/qwen3-1.7b/asvd-r{90,85,80}`, `results-heldout/qwen3-1.7b/{base,asvd-r*}` |
 | T20 | GPTQ W3 on R1-1.5B, the method shared by Lotfi, Felicio and Shin | Lead | P1 | ~3 | proposed 2026-12-24 (needs GPTQ code) | `results/r1-1.5b/gptq-w3-g128` |
 
 ## Run log
@@ -783,6 +784,7 @@ the T01 launch, jonraza15 and sarfrazahmads each had the full 30 h, expiring Sat
 After T13 (24 Dec) jonraza15 had about 9.9 h left, and T09a + T14a used 9.3: under 1 h until the reset.
 On 25 Dec sarfrazahmads still had all 30 h, expiring 26 Dec 05:00, so T19 (10.3 h) and the rest of T14a (4.0 h) ran there, and T18 took 5.1. T22 (6.7 h) started on the ~10 h left there.
 On 26 Dec 09:30 Kaggle showed sarfrazahmads with all 30 h of the new week unused, until Sat 2 Jan 05:00.
+On 28 Dec, after T29, jonraza15 had 4.7 h left and sarfrazahmads 5.4 h, both until Sat 2 Jan 05:00.
 
 ## Decisions
 
@@ -864,6 +866,8 @@ On 26 Dec 09:30 Kaggle showed sarfrazahmads with all 30 h of the new week unused
 | 2026-12-28 | Proposed by B, for the lead to confirm: quote low rank's can't-stop share from 660 problems, never from the 360 alone | Four full-size attempts move the 360-problem share between 57 and 75% (T10) |
 | 2026-12-28 | T10's AWQ W3 attempts are kept, labelled as our simpler version and unfinished | The run was queued before the AWQ hold, and T23 found no clear difference from the library's recipe |
 | 2026-12-28 | Member B's results go into the paper, except T10's AWQ W3 and RTN W3 attempts | Those two cover 295 and 235 of 360 problems, without AIME or forced answers. Decided in this session after re-marking everything. The local paper draft now has the rest (28 Dec): Qwen3 and four-attempt tables, engine check on 360 |
+| 2026-12-28 | T30's rules are fixed before its runs. The level is picked on free runs only; if most of the loss stays, the paper limits its low-rank claim to the R1 models | The claim is untested outside one model family, the strongest objection a reviewer can raise now |
+| 2026-12-28 | Qwen3-1.7B runs at most 128 chains at once in vLLM instead of 256 | Its low-rank run ran out of T4 memory at 256 (T09). Seeds are fixed per problem |
 
 ## Rules
 

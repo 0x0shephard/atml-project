@@ -166,7 +166,7 @@ def test_r1_7b_caps_vllm_sampler_warmup(tmp_path, monkeypatch):
         settings[kwargs["tokenizer_path"]] = kwargs
 
     monkeypatch.setattr(run, "make_backend", capture_backend)
-    for key, parallel, cap in (("r1-7b", 2, 32), ("r1-1.5b", 1, 256), ("qwen3-1.7b", 1, 256)):
+    for key, parallel, cap in (("r1-7b", 2, 32), ("r1-1.5b", 1, 256), ("qwen3-1.7b", 1, 128)):
         run.open_backend(key, "base", 4096, tmp_path, tmp_path)
         kwargs = settings[config.models()[key].tokenizer_path]
         assert kwargs["tensor_parallel"] == parallel
