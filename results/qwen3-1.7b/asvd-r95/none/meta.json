@@ -1,0 +1,66 @@
+{
+  "sessions": [
+    {
+      "model": "qwen3-1.7b",
+      "setting": "asvd-r95",
+      "fix": "none",
+      "samples": 1,
+      "max_tokens": 8192,
+      "n_problems": 180,
+      "tokens": 802909,
+      "seconds": 8831.993143081665,
+      "tokens_per_s": 90.90915119527011,
+      "records_with_nonfinite_logprobs": 0,
+      "hesitation_skipped_words": [
+        "Hmmm",
+        "Huh",
+        "Whoa",
+        "Recheck",
+        "Rechecking",
+        "Reconsider",
+        "Reconsidering",
+        "Verifying",
+        "Mistake",
+        "Confused",
+        "Confusing",
+        "Contradiction",
+        "Unclear",
+        "Doubt"
+      ],
+      "logit_bias_tokens": 0,
+      "stopped_looping": 3,
+      "time": "2026-12-26 22:47:12"
+    },
+    {
+      "model": "qwen3-1.7b",
+      "setting": "asvd-r95",
+      "fix": "none",
+      "samples": 1,
+      "max_tokens": 8192,
+      "n_problems": 180,
+      "tokens": 857287,
+      "seconds": 9585.028098344803,
+      "tokens_per_s": 89.44021772330967,
+      "records_with_nonfinite_logprobs": 0,
+      "hesitation_skipped_words": [
+        "Hmmm",
+        "Huh",
+        "Whoa",
+        "Recheck",
+        "Rechecking",
+        "Reconsider",
+        "Reconsidering",
+        "Verifying",
+        "Mistake",
+        "Confused",
+        "Confusing",
+        "Contradiction",
+        "Unclear",
+        "Doubt"
+      ],
+      "logit_bias_tokens": 0,
+      "stopped_looping": 0,
+      "time": "2026-12-26 22:59:45"
+    }
+  ]
+}

@@ -4,8 +4,8 @@
 > runs on the 1.5B and 1.7B models use `awq-w3-lib-d0`. The library version has not been tried on two GPUs, so ask the lead before
 > any new 7B AWQ run.
 
-> **Nobody holds this brief at the moment (26 December).** The team is the lead and one member (A). The tasks here are open; check
-> the owner in LEDGER.md before starting one.
+> **Asad holds this brief (28 December).** T07, T08 and T09's low rank are done, and T10 is partly done: see `docs/member-b-results.md`. Check
+> LEDGER.md for what is still open.
 
 You are working in the `atml-project` repository, a research harness that studies how compressed
 reasoning LLMs fail. Your job is to make every number in the paper **defensible**:
